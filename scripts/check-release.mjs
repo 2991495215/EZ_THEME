@@ -680,9 +680,22 @@ try {
   await page.evaluate(() => window.tickNoticeRotation());
   assert.equal(await page.locator('.notice-modal .popup-title').textContent(), 'VPS buying guide');
   await page.locator('.notice-modal .popup-close-btn').click();
-  await page.evaluate(() => window.tickNoticeRotation());
+  await page.evaluate(() => {
+    window.noticeSlideDistances = [];
+    document.addEventListener('transitionrun', event => {
+      if (event.propertyName !== 'transform' || !event.target.matches('.notice-item')) return;
+      const animation = event.target.getAnimations().find(animation => animation.transitionProperty === 'transform');
+      if (!animation) return;
+      const [start, end] = animation.effect.getKeyframes();
+      window.noticeSlideDistances.push(new DOMMatrix(end.transform).m41 - new DOMMatrix(start.transform).m41);
+    });
+    window.tickNoticeRotation();
+  });
   await page.locator('.notice-item .notice-title').getByText('Next notice', { exact: true }).waitFor();
+  await page.waitForFunction(() => window.noticeSlideDistances.length === 2);
   await page.locator('.notice-item .btn-notice').first().click();
+  await page.waitForFunction(() => window.noticeSlideDistances.length === 4);
+  assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, 1, 1]);
   await changeLanguage('简体中文');
   await page.getByText('当前出口检测', { exact: true }).waitFor();
   await page.getByText('服务器购买建议', { exact: true }).waitFor();

@@ -68,7 +68,7 @@
           <div class="skeleton-row"></div>
         </div>
         <div v-else-if="notices?.data?.length" class="card-body">
-          <transition name="fade-slide" mode="out-in">
+          <transition :name="noticeSlide" mode="out-in">
             <div class="notice-item" v-if="notices.data[currentNoticeIndex]" :key="currentNoticeIndex">
               <div class="notice-title">{{ translateContent(notices.data[currentNoticeIndex].title) }}</div>
               <div class="notice-footer">
@@ -952,6 +952,7 @@ export default {
     const currencySymbol = ref('$');
     const hasPlan = ref(true);
     const currentNoticeIndex = ref(0);
+    const noticeSlide = ref('notice-next');
     const showNoticeDetails = ref(false);
     const showImportCard = ref(false);
     const showQrCode = ref(false);
@@ -1511,12 +1512,14 @@ export default {
 
     const prevNotice = () => {
       if (currentNoticeIndex.value > 0) {
+        noticeSlide.value = 'notice-prev';
         currentNoticeIndex.value--;
       }
     };
 
     const nextNotice = () => {
       if (currentNoticeIndex.value < notices.value.data.length - 1) {
+        noticeSlide.value = 'notice-next';
         currentNoticeIndex.value++;
       }
     };
@@ -1933,6 +1936,7 @@ export default {
       hasPendingItems,
       router,
       currentNoticeIndex,
+      noticeSlide,
       prevNotice,
       nextNotice,
       showImportCard,
@@ -2866,19 +2870,25 @@ export default {
 }
 
 
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition: all 0.3s ease;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .notice-next-enter-active,
+  .notice-next-leave-active,
+  .notice-prev-enter-active,
+  .notice-prev-leave-active {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
 
-.fade-slide-enter-from {
-  opacity: 0;
-  transform: translateX(20px);
-}
+  .notice-next-enter-from,
+  .notice-prev-leave-to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
 
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateX(-20px);
+  .notice-next-leave-to,
+  .notice-prev-enter-from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
 }
 
 
