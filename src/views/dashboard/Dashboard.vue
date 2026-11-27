@@ -57,7 +57,7 @@
       <AppCard class="dashboard-card notice-card"
            v-if="loading.notices || notices?.data?.length > 0" hoverable no-padding>
         <div class="card-header">
-          <h2 class="card-title">{{ $t('dashboard.siteAnnouncement') }}</h2>
+          <h2 class="card-title" tabindex="-1">{{ $t('dashboard.siteAnnouncement') }}</h2>
           <div v-if="notices?.data?.length" class="notice-counter">
             {{ $t('common.noticeCount', {current: currentNoticeIndex + 1, total: notices.data.length}) }}
           </div>
@@ -102,13 +102,16 @@
       </AppCard>
 
       <!-- 公告弹窗 -->
-      <transition name="fade">
-        <div v-if="showNoticeDetails" class="notice-modal-overlay" style="overflow: hidden; overscroll-behavior: contain" @click="closeNoticeModal">
+      <transition name="fade" @after-leave="restoreNoticeFocus">
+        <dialog v-if="showNoticeDetails" class="notice-modal-overlay" aria-labelledby="dashboard-notice-title"
+                style="overflow: hidden; overscroll-behavior: contain; margin: 0; border: 0; max-width: none; max-height: none"
+                @vue:mounted="({ el }) => el.showModal()" @vue:before-unmount="({ el }) => el.close()"
+                @cancel.prevent="closeNoticeModal" @keydown="keepNoticeFocus" @click="closeNoticeModal">
           <transition name="popup-slide">
             <div v-if="showNoticeDetails" class="notice-modal" @click.stop>
               <div class="notice-modal-header">
-                <h2 class="popup-title">{{ translateContent(notices.data[currentNoticeIndex].title) }}</h2>
-                <button class="popup-close-btn" @click="closeNoticeModal">
+                <h2 id="dashboard-notice-title" class="popup-title">{{ translateContent(notices.data[currentNoticeIndex].title) }}</h2>
+                <button class="popup-close-btn" autofocus :aria-label="$t('common.close')" @click="closeNoticeModal">
                   <IconX :size="20"/>
                 </button>
               </div>
@@ -132,7 +135,7 @@
               </div>
             </div>
           </transition>
-        </div>
+        </dialog>
       </transition>
 
       <!-- 套餐信息卡片 -->
@@ -1528,6 +1531,23 @@ export default {
       showNoticeDetails.value = true;
     };
 
+    const restoreNoticeFocus = () => {
+      if (document.activeElement === document.body) {
+        const card = document.querySelector('.dashboard-container .notice-card');
+        (card?.querySelector('.btn-notice:nth-child(2)') || card?.querySelector('.card-title'))?.focus({ preventScroll: true });
+      }
+    };
+
+    const keepNoticeFocus = (event) => {
+      if (event.key !== 'Tab') return;
+      const first = event.currentTarget.querySelector('.popup-close-btn');
+      const last = event.currentTarget.querySelector('.notice-modal-footer button:last-child');
+      if (event.target === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+
     const closeNoticeModal = () => {
       showNoticeDetails.value = false;
     };
@@ -1967,6 +1987,8 @@ export default {
       qrCodeLoading,
       showNoticeModal,
       closeNoticeModal,
+      keepNoticeFocus,
+      restoreNoticeFocus,
       showNoticeDetails,
       checkForPopupNotices,
       openResetTrafficModal,
