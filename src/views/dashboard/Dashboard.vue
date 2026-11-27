@@ -103,7 +103,7 @@
 
       <!-- 公告弹窗 -->
       <transition name="fade">
-        <div v-if="showNoticeDetails" class="notice-modal-overlay" @click="closeNoticeModal">
+        <div v-if="showNoticeDetails" class="notice-modal-overlay" style="overflow: hidden; overscroll-behavior: contain" @click="closeNoticeModal">
           <transition name="popup-slide">
             <div v-if="showNoticeDetails" class="notice-modal" @click.stop>
               <div class="notice-modal-header">
