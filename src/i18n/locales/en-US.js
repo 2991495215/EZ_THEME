@@ -2,6 +2,9 @@
 
 export default {
     site: {
+    serverTraffic: 'Server traffic (used / limit)',
+    traffic_low: 'Server traffic is nearly exhausted',
+    traffic_exhausted: 'Server traffic quota exhausted',
         "exitTitle": "Current exit IP check",
         "exitSubtitle": "Check your current IP, location and risk status",
         "viewScore": "View score",

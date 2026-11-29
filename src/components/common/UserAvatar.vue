@@ -43,7 +43,8 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { useToast } from '@/composables/useToast';
+import { useToast } from '@/composables/useToast';
+import { useAuthStore } from '@/stores';
 import { isXiaoV2board } from '@/utils/baseConfig';
 import IconUser from '@/components/icons/IconUser.vue';
 import IconLogout from '@/components/icons/IconLogout.vue';
@@ -86,7 +87,7 @@ export default {
     
     const logout = async () => {
       try {
-        localStorage.removeItem('token'); 
+        useAuthStore().clearUser();
         isDropdownOpen.value = false;
         
         showToast(t('auth.logoutSuccess'), 'success', 3000);

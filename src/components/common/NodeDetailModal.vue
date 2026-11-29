@@ -56,7 +56,7 @@
                   </div>
                 </div>
                 <span class="probe-status-badge" :class="statusClass">
-                  {{ t('site.serverStatus', { status: statusText }) }}
+                  {{ statusText }}
                 </span>
               </div>
 
@@ -127,54 +127,15 @@
               </section>
 
               <div class="probe-side-stack">
-                <section class="probe-panel probe-metrics">
+                <section v-if="trafficQuota" class="probe-panel probe-traffic">
                   <div class="probe-panel-head">
-                    <div>
-                      <IconActivity :size="18" />
-                      <h4>{{ t('site.currentLoad') }}</h4>
-                    </div>
+                    <div><IconActivity :size="18" /><h4>{{ t('site.serverTraffic') }}</h4></div>
+                    <strong>{{ trafficQuota.used_bytes == null ? '—' : formatBytes(trafficQuota.used_bytes) }} / {{ trafficQuota.limit_bytes ? formatBytes(trafficQuota.limit_bytes) : '∞' }}</strong>
                   </div>
-
-                  <div class="probe-metric-row">
-                    <div class="probe-metric-head">
-                      <span><IconCpu :size="16" />CPU</span>
-                      <strong>{{ percentText(cpuUsage) }}</strong>
-                    </div>
-                    <div class="probe-meter">
-                      <span :style="{ width: meterWidth(cpuUsage) }"></span>
-                    </div>
+                  <div v-if="trafficQuota.limit_bytes && trafficQuota.used_bytes != null" class="probe-meter">
+                    <span :style="{ width: meterWidth(100 * trafficQuota.used_bytes / trafficQuota.limit_bytes), backgroundColor: trafficQuota.status ? '#f59e0b' : undefined }"></span>
                   </div>
-
-                  <div class="probe-metric-row">
-                    <div class="probe-metric-head">
-                      <span><IconDeviceDesktop :size="16" />{{ t('site.memory') }}</span>
-                      <strong>{{ bytePairText(memoryMetric) }}</strong>
-                    </div>
-                    <div class="probe-meter">
-                      <span :style="{ width: meterWidth(memoryUsage) }"></span>
-                    </div>
-                  </div>
-
-                  <div class="probe-metric-row">
-                    <div class="probe-metric-head">
-                      <span><IconDatabase :size="16" />{{ t('site.disk') }}</span>
-                      <strong>{{ bytePairText(diskMetric) }}</strong>
-                    </div>
-                    <div class="probe-meter">
-                      <span :style="{ width: meterWidth(diskUsage) }"></span>
-                    </div>
-                  </div>
-
-                  <div class="probe-speed-row">
-                    <div>
-                      <span><IconArrowDown :size="15" />{{ t('site.downloadSpeed') }}</span>
-                      <strong>{{ speedText(netInSpeed) }}</strong>
-                    </div>
-                    <div>
-                      <span><IconArrowUp :size="15" />{{ t('site.uploadSpeed') }}</span>
-                      <strong>{{ speedText(netOutSpeed) }}</strong>
-                    </div>
-                  </div>
+                  <small v-if="trafficQuota.status">{{ t('site.traffic_' + trafficQuota.status) }}</small>
                 </section>
 
                 <section class="probe-panel probe-related">
@@ -194,7 +155,7 @@
                       :class="{ current: isCurrentNode(item) }"
                     >
                       <div class="probe-related-main">
-                        <span class="probe-related-dot" :class="{ online: isNodeOnline(item) }"></span>
+                        <span class="probe-related-dot" :class="{ warning: item.traffic_status, online: !item.traffic_status && isNodeOnline(item) }" :title="item.traffic_status ? t('site.traffic_' + item.traffic_status) : undefined"></span>
                         <strong>{{ translateContent(item.name) || t('site.unnamedNode') }}</strong>
                         <span v-if="isCurrentNode(item)" class="probe-current-label">{{ t('site.currentNode') }}</span>
                       </div>
@@ -237,8 +198,6 @@ import {
   IconActivity,
   IconAlertCircle,
   IconAffiliate,
-  IconArrowDown,
-  IconArrowUp,
   IconChartLine,
   IconCpu,
   IconDatabase,
@@ -331,12 +290,14 @@ const normalizeLoadStatus = (status) => {
 };
 
 const machine = computed(() => {
+  if (!auth.isLoggedIn) return null;
   if (props.machineDetail && Object.prototype.hasOwnProperty.call(props.machineDetail, 'machine')) {
     return props.machineDetail.machine;
   }
 
   return props.node?.machine || null;
 });
+const trafficQuota = computed(() => auth.isLoggedIn ? machine.value?.traffic_quota : null);
 const loadStatus = computed(() => normalizeLoadStatus(machine.value?.load_status));
 const historyRows = computed(() => {
   const rows = props.machineDetail?.history;
@@ -377,17 +338,17 @@ const isOnline = computed(() => {
 });
 
 const statusText = computed(() => {
-  if (!isMachineActive.value) {
-    return t('site.disabled');
-  }
+  if (trafficQuota.value?.status) return t('site.traffic_' + trafficQuota.value.status);
 
-  return isOnline.value ? t('site.online') : t('site.offline');
+  const status = !isMachineActive.value ? 'disabled' : isOnline.value ? 'online' : 'offline';
+  return t('site.serverStatus', { status: t('site.' + status) });
 });
 
-const statusClass = computed(() => ({
-  online: isOnline.value,
-  offline: !isOnline.value
-}));
+const statusClass = computed(() => {
+  if (trafficQuota.value?.status) return 'warning';
+  if (!isMachineActive.value) return 'disabled';
+  return isOnline.value ? 'online' : 'offline';
+});
 
 const heartbeatText = computed(() => {
   if (!lastSeenAt.value) {
@@ -505,14 +466,6 @@ function formatBytes(value) {
 
   const decimals = size >= 10 || unitIndex === 0 ? 0 : 1;
   return `${size.toFixed(decimals)} ${units[unitIndex]}`;
-}
-
-function bytePairText(metric) {
-  if (!metric.total) {
-    return '-';
-  }
-
-  return `${formatBytes(metric.used)} / ${formatBytes(metric.total)}`;
 }
 
 function speedText(value) {
@@ -1137,7 +1090,19 @@ onBeforeUnmount(() => {
     background-color: rgba(22, 132, 58, 0.11);
   }
 
+  &.warning {
+    color: #854d0e;
+    border: 1px solid rgba(180, 83, 9, 0.25);
+    background-color: rgba(245, 158, 11, 0.15);
+  }
+
   &.offline {
+    color: #b91c1c;
+    border: 1px solid rgba(185, 28, 28, 0.22);
+    background-color: rgba(239, 68, 68, 0.12);
+  }
+
+  &.disabled {
     color: var(--text-muted);
     border: 1px solid var(--node-modal-border);
     background-color: var(--node-modal-soft-surface);
@@ -1150,7 +1115,19 @@ onBeforeUnmount(() => {
   background-color: rgba(34, 197, 94, 0.12);
 }
 
+:global(body.dark-theme .probe-status-badge.warning) {
+  color: #fde68a;
+  border-color: rgba(253, 230, 138, 0.28);
+  background-color: rgba(245, 158, 11, 0.18);
+}
+
 :global(body.dark-theme .probe-status-badge.offline) {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.24);
+  background-color: rgba(239, 68, 68, 0.16);
+}
+
+:global(body.dark-theme .probe-status-badge.disabled) {
   color: var(--text-muted);
   border-color: var(--node-modal-border);
   background-color: var(--node-modal-soft-surface);
@@ -1316,44 +1293,15 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 
-.probe-metrics {
+.probe-traffic {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
+  gap: 10px;
 
-.probe-metric-row {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.probe-metric-head,
-.probe-speed-row > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text-color);
-}
-
-.probe-metric-head span,
-.probe-speed-row span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1;
-}
-
-.probe-metric-head strong,
-.probe-speed-row strong {
-  color: var(--text-color);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: right;
+  strong {
+    flex-shrink: 0;
+    font-size: 13px;
+  }
 }
 
 .probe-meter {
@@ -1368,21 +1316,6 @@ onBeforeUnmount(() => {
     min-width: 2px;
     border-radius: inherit;
     background-color: var(--theme-color);
-  }
-}
-
-.probe-speed-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding-top: 2px;
-
-  > div {
-    min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--node-modal-border);
-    border-radius: 9px;
-    background-color: var(--node-modal-surface);
   }
 }
 
@@ -1444,6 +1377,8 @@ onBeforeUnmount(() => {
   font-weight: 750;
   line-height: 1;
 }
+
+.probe-related-dot.warning { background: #f59e0b; box-shadow: none; }
 
 .probe-related-dot {
   width: 8px;
@@ -1566,8 +1501,7 @@ onBeforeUnmount(() => {
     font-size: 0;
   }
 
-  .probe-meta-grid,
-  .probe-speed-row {
+  .probe-meta-grid {
     grid-template-columns: 1fr;
   }
 

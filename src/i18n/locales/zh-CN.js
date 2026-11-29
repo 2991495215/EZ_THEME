@@ -2,6 +2,9 @@ import {SITE_CONFIG} from '../../utils/baseConfig';
 
 export default {
     site: {
+    serverTraffic: '服务器流量（已用 / 上限）',
+    traffic_low: '服务器流量限制',
+    traffic_exhausted: '服务器流量已达上限',
         "exitTitle": "当前出口检测",
         "exitSubtitle": "实时查看当前 IP、归属地与风险状态",
         "viewScore": "查看评分",

@@ -83,8 +83,9 @@
           <div v-for="node in displayNodes" :key="node.id" class="node-item">
             <div class="node-card-top">
               <div class="node-meta">
-                <div class="node-status" :class="{ offline: node.is_online !== 1 }" :title="node.is_online === 1 ? 'Online' : 'Offline'">
-                  <div class="status-indicator" :class="{ 'online': node.is_online === 1 }"></div>
+                <div class="node-status" :class="{ warning: node.traffic_status, offline: !node.traffic_status && node.is_online !== 1 }"
+                  :title="node.traffic_status ? t('site.traffic_' + node.traffic_status) : (node.is_online === 1 ? 'Online' : 'Offline')">
+                  <div class="status-indicator" :class="{ online: !node.traffic_status && node.is_online === 1 }"></div>
                 </div>
 
                 <div class="node-info">
@@ -163,7 +164,7 @@
 <script setup>
 import { localizeText } from '@/utils/localizedContent';
 
-import { ref, computed, onMounted, onUnmounted, inject } from 'vue';
+import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -190,6 +191,7 @@ import { NODES_CONFIG } from '@/utils/baseConfig';
 import { formatNodeName, formatNodeTags } from '@/utils/formatters';
 
 import NodeDetailModal from '@/components/common/NodeDetailModal.vue';
+import { useAuthStore } from '@/stores';
 
 
 
@@ -199,6 +201,8 @@ const translateContent = value => localizeText(value, locale.value);
 const $toast = inject('$toast');
 
 
+
+const auth = useAuthStore();
 
 const loading = ref(true);
 
@@ -321,6 +325,11 @@ const fetchNodeMachineDetail = async node => {
   }
 };
 onUnmounted(closeNodeDetail);
+watch(() => auth.token, (_, previous) => {
+  if (!previous) return;
+  closeNodeDetail();
+  selectedMachineDetail.value = null;
+});
 
 const fetchNodes = async () => {
 
@@ -375,6 +384,7 @@ const fetchNodes = async () => {
 onMounted(() => {
 
   fetchNodes();
+
 
 });
 
@@ -1340,6 +1350,21 @@ onMounted(() => {
   background-color: #58b957;
   animation: none;
   box-shadow: none;
+}
+
+.nodes-container .node-status.warning {
+  border-color: rgba(217, 119, 6, 0.28);
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+.nodes-container .node-status.warning .status-indicator {
+  --status-pulse-rgb: 245, 158, 11;
+  background-color: #f59e0b;
+  animation: pulse 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodes-container .node-status.warning .status-indicator { animation: none; }
 }
 
 .nodes-container .node-status.offline {
