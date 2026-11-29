@@ -29,7 +29,7 @@ test('guest browsing uses public APIs and never requests account or machine data
   request.mockClear();
   for (const read of publicReads) await read();
   expect(request.mock.calls.map(([config]) => config.url))
-    .toEqual(guestURLs.map(url => url.replace('/guest/', '/user/')));
+    .toEqual(guestURLs.map(url => url === '/guest/server/fetch' ? url : url.replace('/guest/', '/user/')));
   request.mockClear();
   for (const read of privateReads) await read();
   expect(request.mock.calls.map(([config]) => config.url)).toEqual([

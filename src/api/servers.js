@@ -6,7 +6,7 @@
 
 export function fetchServerNodes() {
   return request({
-    url: `/${localStorage.getItem('token') ? 'user' : 'guest'}/server/fetch`,
+    url: '/guest/server/fetch',
     method: 'get',
     params: {
       _t: Date.now()
