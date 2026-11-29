@@ -579,7 +579,11 @@ try {
   const nextNotice = noticeModal.getByRole('button', { name: 'Next', exact: true });
   const noticeBody = noticeModal.locator('.notice-modal-content');
   const noticeLayout = () => noticeModal.evaluate(async modal => {
-    await Promise.allSettled(modal.getAnimations().map(animation => animation.finished));
+    // Responsive button padding transitions can temporarily wrap the footer.
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    await Promise.allSettled(modal.getAnimations({ subtree: true })
+      .filter(animation => Number.isFinite(animation.effect.getComputedTiming().endTime))
+      .map(animation => animation.finished));
     const { x, y, width, height } = modal.getBoundingClientRect();
     return [x, y, width, height, modal.querySelector('.notice-modal-footer').getBoundingClientRect().top];
   });
