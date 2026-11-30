@@ -137,11 +137,12 @@
                 <section v-if="trafficQuota" class="probe-panel probe-traffic">
                   <div class="probe-panel-head">
                     <div><IconActivity :size="18" /><h4>{{ t('site.serverTraffic') }}</h4></div>
-                    <strong>{{ trafficQuota.used_bytes == null ? '—' : formatBytes(trafficQuota.used_bytes) }} / {{ trafficQuota.limit_bytes ? formatBytes(trafficQuota.limit_bytes) : '∞' }}</strong>
+                    <strong>{{ trafficQuota.used_bytes == null || (trafficQuota.coverage === 'partial' && !trafficQuota.used_bytes) ? '—' : (trafficQuota.coverage === 'partial' ? '≥ ' : '') + formatBytes(trafficQuota.used_bytes) }} / {{ trafficQuota.limit_bytes ? formatBytes(trafficQuota.limit_bytes) : '∞' }}</strong>
                   </div>
                   <div v-if="!trafficQuota.limit_bytes || trafficQuota.used_bytes != null" class="probe-meter" aria-hidden="true">
                     <span v-if="trafficQuota.limit_bytes" :style="{ width: meterWidth(100 * trafficQuota.used_bytes / trafficQuota.limit_bytes), backgroundColor: '#f59e0b' }"></span>
                   </div>
+                  <div v-if="trafficQuota.coverage === 'partial'"><small>{{ t('site.trafficPartial') }}</small></div>
                   <small v-if="trafficQuota.status">{{ t('site.traffic_' + trafficQuota.status) }}</small>
                 </section>
 

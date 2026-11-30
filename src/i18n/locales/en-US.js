@@ -4,6 +4,7 @@ export default {
     site: {
     nodeTrafficMonth: 'Node traffic (this month)',
     serverTraffic: 'Server traffic',
+    trafficPartial: 'Partial data for this cycle',
     traffic_low: 'Server traffic is nearly exhausted',
     traffic_exhausted: 'Server traffic quota exhausted',
         "exitTitle": "Current exit IP check",
