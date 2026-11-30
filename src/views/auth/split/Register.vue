@@ -1349,7 +1349,20 @@ export default {
 
 
 
-      if (config.is_recaptcha === 1 && captchaConfig.siteKey) {
+      if (config.is_recaptcha === 1 && config.captcha_type === 'turnstile') {
+        if (!captchaResponse.value) {
+          showToast(t('auth.captchaRequired'), 'info');
+          formTurnstile.value?.$el.scrollIntoView({ block: 'center' });
+          return;
+        }
+        const token = captchaResponse.value;
+        try {
+          await sendVerificationCodeWithCaptcha(token);
+        } finally {
+          // Turnstile tokens are single use; registration needs a fresh token.
+          formTurnstile.value?.reset();
+        }
+      } else if (config.is_recaptcha === 1 && captchaConfig.siteKey) {
 
         showCaptchaModalDialog();
 
@@ -4180,6 +4193,8 @@ export default {
 
 
 .captcha-container {
+
+  .cloudflare-captcha { width: 100%; min-width: 0; }
 
   display: flex;
 

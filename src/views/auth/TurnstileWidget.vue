@@ -48,7 +48,7 @@ let size;
 let resizeObserver;
 
 function widgetSize() {
-  return container.value.clientWidth < 300 ? 'compact' : 'normal';
+  return container.value.clientWidth < 300 ? 'compact' : 'flexible';
 }
 
 async function render() {
@@ -129,7 +129,6 @@ defineExpose({ reset });
 <style scoped>
 .turnstile-widget {
   width: 100%;
-  max-width: 300px;
   min-width: 0;
 }
 </style>

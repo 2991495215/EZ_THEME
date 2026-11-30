@@ -98,7 +98,7 @@
               <button type="button" @click="loadLoginCaptcha">{{ $t('common.retry') }}</button>
             </div>
             <div v-if="loginCaptchaKey" class="form-group">
-              <div>{{ $t('auth.captcha') }}</div>
+              <label>{{ $t('auth.captcha') }}</label>
               <TurnstileWidget ref="loginCaptcha" :site-key="loginCaptchaKey" @verified="loginCaptchaToken = $event" />
             </div>
             <button

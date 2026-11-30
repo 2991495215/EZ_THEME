@@ -52,7 +52,7 @@ const machine = { machine: { id: 1, name: 'Test server', is_active: true, last_s
 const context = await browser.newContext({ locale: 'zh-CN', colorScheme: 'light', viewport: { width: 1440, height: 900 } });
 const requests = [], errors = [], unexpected = [];
 let languageRegression = false;
-let loginAttempts = 0;
+let loginAttempts = 0, verificationAttempts = 0;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -179,6 +179,11 @@ try {
         } else data = { Test: [{ id: 1, title: ++docVersion === 1 ? '中文初始文档' : '中文最新文档', updated_at: now }] };
       }
       else if (endpoint === '/user/checkLogin') data = { is_login: true };
+      else if (endpoint === '/passport/comm/sendEmailVerify') {
+        assert.equal(new URLSearchParams(request.postData()).get('turnstile_token'), 'regression-captcha');
+        verificationAttempts++;
+        data = true;
+      }
       else if (endpoint === '/guest/auth/login') {
         assert.equal(new URLSearchParams(request.postData()).get('turnstile_token'), 'regression-captcha');
         if (++loginAttempts === 1) return route.fulfill({ status: 400, json: { message: 'Mock password rejected' } });
@@ -269,11 +274,14 @@ try {
   await page.locator('.language-btn').click();
   assert.deepEqual(await page.locator('.language-item .lang-name').allTextContents(), ['简体中文', 'English']);
   assert.equal(await page.locator('[data-test-captcha]').getAttribute('data-test-captcha'), 'zh-cn');
-  await page.locator('[data-test-captcha][data-size="normal"]').waitFor();
+  await page.locator('[data-test-captcha][data-size="flexible"]').waitFor();
+  const loginBounds = await page.locator('.auth-form .turnstile-widget').boundingBox();
+  const emailBounds = await page.locator('#email').boundingBox();
+  assert(Math.abs(loginBounds.x - emailBounds.x) < 2 && Math.abs(loginBounds.width - emailBounds.width) < 2);
   await page.setViewportSize({ width: 320, height: 900 });
   await page.locator('[data-test-captcha][data-size="compact"]').waitFor();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator('[data-test-captcha][data-size="normal"]').waitFor();
+  await page.locator('[data-test-captcha][data-size="flexible"]').waitFor();
 
   for (const [label, language] of [['English', 'en'], ['简体中文', 'zh-cn']]) {
     await page.locator('.language-item .lang-name').getByText(label, { exact: true }).click();
@@ -287,6 +295,20 @@ try {
     await navigate(route);
     await page.locator('#verificationCode').waitFor();
     assert.equal(await page.locator('#verificationCode').getAttribute('placeholder'), '请输入验证码');
+    if (route === '/register') {
+      const inline = page.locator('.captcha-container [data-test-captcha][data-size="flexible"]');
+      await inline.waitFor();
+      await page.locator('#email').fill('test@example.test');
+      await page.locator('.send-code-btn').click();
+      await page.getByText('请完成人机验证', { exact: true }).waitFor();
+      assert.equal(verificationAttempts, 0);
+      assert.equal(await page.locator('.captcha-modal').count(), 0);
+      await inline.click();
+      await page.locator('.send-code-btn').click();
+      await page.waitForFunction(() => /\d+s/.test(document.querySelector('.send-code-btn')?.textContent || ''));
+      assert.equal(verificationAttempts, 1);
+      assert.equal(await page.locator('.captcha-modal').count(), 0);
+    }
     if (route === '/forgot-password') assert.match(await page.locator('label[for="newPassword"]').textContent(), /新密码/);
   }
   await navigate('/login');
