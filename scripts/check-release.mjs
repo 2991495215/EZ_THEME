@@ -43,7 +43,7 @@ const plan = { id: 1, name: 'Test plan', transfer_enable: 100, capacity_limit: n
   month_price: 1000, quarter_price: 2500, half_year_price: null, year_price: null,
   two_year_price: null, three_year_price: null, onetime_price: null };
 const nodes = ['US 美国S12', 'US 美国S16', 'HK 香港S1'].map((name, index) => ({
-  id: index + 1, name, type: 'vless', rate: 1, is_online: index === 1 ? 0 : 1, tags: [], machine_id: index + 1
+  id: index + 1, name, type: 'vless', rate: 1, is_online: index === 0 ? 1 : 0, ...(index === 2 ? { traffic_status: 'exhausted' } : {}), tags: [], machine_id: index + 1
 }));
 const machine = { machine: { id: 1, name: 'Test server', is_active: true, last_seen_at: now,
   load_status: { cpu: 20, mem: { used: 1, total: 4 }, disk: { used: 1, total: 8 } } },
@@ -319,6 +319,8 @@ try {
         <= document.querySelector('.static-layout .top-toolbar').getBoundingClientRect().left), 'mobile header overlap: ' + width);
     }
   }
+  assert.equal(await page.locator('.node-item .more-btn').count(), 0);
+  assert(await page.locator('.node-item').nth(2).locator('.node-status.warning:not(.offline)').isVisible());
   const cards = await page.locator('.node-item').allTextContents();
   assert.match(cards[0], /CN2/); assert.match(cards[0], /CMIN2/); assert(!cards[0].includes('9929'));
   assert.match(cards[1], /CN2/); assert.match(cards[1], /9929/); assert.match(cards[1], /CMIN2/);
