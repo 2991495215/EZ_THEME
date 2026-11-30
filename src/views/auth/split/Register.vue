@@ -612,6 +612,7 @@ import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 import IconChevronDown from '@/components/icons/IconChevronDown.vue';
 
 import { register, checkLoginStatus, getWebsiteConfig, sendEmailVerify } from '@/api/auth';
+import { authEmailErrorMessage } from '@/api/client/errors';
 
 
 
@@ -1311,7 +1312,7 @@ export default {
 
       } catch (error) {
 
-        showToast(error.response?.message || error.message || t('auth.sendCodeFailed'), 'error');
+        showToast(authEmailErrorMessage(error, t, 'auth.sendCodeFailed'), 'error');
 
       } finally {
 
@@ -1608,7 +1609,7 @@ export default {
 
       } catch (error) {
 
-        showToast(error.response?.message || error.message || t('auth.registerFailed'), 'error');
+        showToast(authEmailErrorMessage(error, t, 'auth.registerFailed'), 'error');
         formTurnstile.value?.reset();
 
         if (window.grecaptcha) {

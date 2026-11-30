@@ -25,3 +25,10 @@ export const normalizeRequestError = (error) => {
 
   return error;
 };
+
+export const authEmailErrorMessage = (error, t, fallback) => {
+  const message = error.response?.message || error.message;
+  return message === 'Please use a permanent email address.'
+    ? t('auth.permanentEmailRequired')
+    : message || t(fallback);
+};
