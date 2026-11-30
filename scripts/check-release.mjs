@@ -156,7 +156,7 @@ try {
         data = single ? selectedPlan : [selectedPlan];
       }
       else if (endpoint.endsWith('/comm/config') || endpoint === '/g/conf') {
-        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
+        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
       }
       else if (endpoint === '/user/order/save') {
         if (resetOrderScenario) {
