@@ -140,7 +140,7 @@ try {
     if (url.pathname.startsWith('/api/v1/')) {
       const endpoint = url.pathname.slice('/api/v1'.length);
       let data;
-      if (request.method() !== 'GET' && !['/guest/auth/login', '/user/order/save', '/user/order/cancel', '/user/order/checkout'].includes(endpoint)) {
+      if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout'].includes(endpoint)) {
         unexpected.push(request.method() + ' ' + endpoint);
         return route.abort();
       }
