@@ -2,7 +2,6 @@
 
 export default {
     site: {
-    nodeTrafficMonth: 'Node traffic (this month)',
     serverTraffic: 'Server traffic',
     traffic_low: 'Server traffic is nearly exhausted',
     traffic_exhausted: 'Server traffic quota exhausted',

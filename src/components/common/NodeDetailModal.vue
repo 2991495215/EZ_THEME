@@ -40,13 +40,6 @@
             {{ machineError }}
           </div>
 
-          <section v-if="nodeTraffic" class="probe-panel probe-traffic probe-node-traffic">
-            <div class="probe-panel-head">
-              <div><IconActivity :size="18" /><h4>{{ t('site.nodeTrafficMonth') }}</h4></div>
-              <strong>{{ nodeTraffic.used_bytes == null ? '—' : formatBytes(nodeTraffic.used_bytes) }}</strong>
-            </div>
-          </section>
-
           <template v-if="machine">
             <div v-if="chartLoading" class="probe-inline-state" role="status">{{ t('site.chartLoading') }}</div>
             <div v-else-if="chartError" class="probe-inline-state is-error" role="alert">
@@ -306,7 +299,6 @@ const machine = computed(() => {
 
   return props.node?.machine || null;
 });
-const nodeTraffic = computed(() => auth.isLoggedIn ? props.machineDetail?.node_traffic : null);
 const trafficQuota = computed(() => auth.isLoggedIn ? machine.value?.traffic_quota : null);
 const loadStatus = computed(() => normalizeLoadStatus(machine.value?.load_status));
 const historyRows = computed(() => {
@@ -1312,10 +1304,6 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
     font-size: 13px;
   }
-}
-
-.probe-node-traffic .probe-panel-head {
-  margin-bottom: 0;
 }
 
 .probe-meter {

@@ -2,7 +2,6 @@ import {SITE_CONFIG} from '../../utils/baseConfig';
 
 export default {
     site: {
-    nodeTrafficMonth: '节点流量（本月）',
     serverTraffic: '服务器流量',
     traffic_low: '服务器流量限制',
     traffic_exhausted: '服务器流量已达上限',
