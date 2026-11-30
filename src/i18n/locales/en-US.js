@@ -183,6 +183,7 @@ export default {
         codeRequired: 'Please enter the verification code',
         codeInvalid: 'Invalid verification code',
         codeSent: 'Verification code sent',
+        checkSpam: 'If you did not receive the code, check your spam folder.',
         sendCodeFailed: 'Failed to send verification code',
         passwordResetSuccess: 'Password reset successful',
         passwordResetFailed: 'Password reset failed, please try again later',

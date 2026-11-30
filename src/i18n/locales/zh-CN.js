@@ -183,6 +183,7 @@ export default {
         codeRequired: '请输入验证码',
         codeInvalid: '验证码无效',
         codeSent: '验证码已发送',
+        checkSpam: '如果没收到验证码，请检查垃圾邮件。',
         sendCodeFailed: '验证码发送失败',
         passwordResetSuccess: '密码重置成功',
         passwordResetFailed: '密码重置失败，请稍后重试',
