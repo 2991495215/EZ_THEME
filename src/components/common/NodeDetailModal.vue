@@ -40,6 +40,13 @@
             {{ machineError }}
           </div>
 
+          <section v-if="nodeTraffic" class="probe-panel probe-traffic probe-node-traffic">
+            <div class="probe-panel-head">
+              <div><IconActivity :size="18" /><h4>{{ t('site.nodeTrafficMonth') }}</h4></div>
+              <strong>{{ nodeTraffic.used_bytes == null ? '—' : formatBytes(nodeTraffic.used_bytes) }}</strong>
+            </div>
+          </section>
+
           <template v-if="machine">
             <div v-if="chartLoading" class="probe-inline-state" role="status">{{ t('site.chartLoading') }}</div>
             <div v-else-if="chartError" class="probe-inline-state is-error" role="alert">
@@ -132,8 +139,8 @@
                     <div><IconActivity :size="18" /><h4>{{ t('site.serverTraffic') }}</h4></div>
                     <strong>{{ trafficQuota.used_bytes == null ? '—' : formatBytes(trafficQuota.used_bytes) }} / {{ trafficQuota.limit_bytes ? formatBytes(trafficQuota.limit_bytes) : '∞' }}</strong>
                   </div>
-                  <div v-if="trafficQuota.limit_bytes && trafficQuota.used_bytes != null" class="probe-meter">
-                    <span :style="{ width: meterWidth(100 * trafficQuota.used_bytes / trafficQuota.limit_bytes), backgroundColor: trafficQuota.status ? '#f59e0b' : undefined }"></span>
+                  <div v-if="!trafficQuota.limit_bytes || trafficQuota.used_bytes != null" class="probe-meter" aria-hidden="true">
+                    <span v-if="trafficQuota.limit_bytes" :style="{ width: meterWidth(100 * trafficQuota.used_bytes / trafficQuota.limit_bytes), backgroundColor: '#f59e0b' }"></span>
                   </div>
                   <small v-if="trafficQuota.status">{{ t('site.traffic_' + trafficQuota.status) }}</small>
                 </section>
@@ -174,11 +181,13 @@
 
           </template>
 
-          <section v-else class="probe-empty">
-            <IconAlertCircle :size="36" />
-            <h4>{{ auth.isLoggedIn ? t('site.unbound') : t('auth.guestMachineTitle') }}</h4>
-            <p>{{ auth.isLoggedIn ? t('site.bindingHint') : t('auth.guestMachineHint') }}</p>
-          </section>
+          <template v-else>
+            <section class="probe-empty">
+              <IconAlertCircle :size="36" />
+              <h4>{{ auth.isLoggedIn ? t('site.unbound') : t('auth.guestMachineTitle') }}</h4>
+              <p>{{ auth.isLoggedIn ? t('site.bindingHint') : t('auth.guestMachineHint') }}</p>
+            </section>
+          </template>
         </div>
       </div>
     </div>
@@ -297,6 +306,7 @@ const machine = computed(() => {
 
   return props.node?.machine || null;
 });
+const nodeTraffic = computed(() => auth.isLoggedIn ? props.machineDetail?.node_traffic : null);
 const trafficQuota = computed(() => auth.isLoggedIn ? machine.value?.traffic_quota : null);
 const loadStatus = computed(() => normalizeLoadStatus(machine.value?.load_status));
 const historyRows = computed(() => {
@@ -1302,6 +1312,10 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
     font-size: 13px;
   }
+}
+
+.probe-node-traffic .probe-panel-head {
+  margin-bottom: 0;
 }
 
 .probe-meter {

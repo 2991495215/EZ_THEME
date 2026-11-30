@@ -2,7 +2,8 @@
 
 export default {
     site: {
-    serverTraffic: 'Server traffic (used / limit)',
+    nodeTrafficMonth: 'Node traffic (this month)',
+    serverTraffic: 'Server traffic',
     traffic_low: 'Server traffic is nearly exhausted',
     traffic_exhausted: 'Server traffic quota exhausted',
         "exitTitle": "Current exit IP check",
