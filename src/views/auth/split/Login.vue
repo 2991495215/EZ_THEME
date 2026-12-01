@@ -116,7 +116,7 @@
             </button>
           </form>
 
-          <GoogleAuthorization />
+          <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" />
 
           <div class="auth-footer">
             <div class="auth-divider">

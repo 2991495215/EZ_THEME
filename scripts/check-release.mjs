@@ -56,6 +56,7 @@ const requests = [], errors = [], unexpected = [];
 let languageRegression = false;
 let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
+let googleSignup = false, googleCompleted = 0;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -148,14 +149,19 @@ try {
         const action = endpoint.split('/').pop();
         assert.equal(Boolean(request.headers().authorization), account);
         assert.equal(request.method(), action === 'status' ? 'GET' : 'POST');
-        if (action === 'status') data = { enabled: googleEnabled, bound: googleBound, eligible: true };
+        if (action === 'status') data = { enabled: googleEnabled, bound: googleBound, eligible: true, signup: googleSignup };
         else if (action === 'start') {
           if (account) assert.equal(request.postDataJSON().password, 'mock-password');
+          else assert.equal(request.postDataJSON().allow_signup, googleSignup);
           googleStarts++;
           data = { url: 'https://accounts.google.com/mock?target=' + (account ? 'profile' : 'login') };
         } else if (action === 'finish') {
           if (account) googleBound = true;
-          data = account ? true : { token: 'regression-only', auth_data: 'regression-only' };
+          data = account ? true : googleSignup ? { next: 'signup', email: 'new@example.test', captcha: true } : { token: 'regression-only', auth_data: 'regression-only' };
+        } else if (action === 'complete') {
+          assert.deepEqual(request.postDataJSON(), { turnstile_token: 'regression-captcha' });
+          googleCompleted++;
+          data = { token: 'regression-only', auth_data: 'regression-only' };
         } else if (action === 'unlink') {
           assert.equal(request.postDataJSON().password, 'mock-password');
           googleBound = false;
@@ -843,6 +849,17 @@ try {
   await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
   await page.waitForURL('**/#/dashboard');
   assert.equal(googleStarts, 2);
+  googleSignup = true;
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(origin + '#/login');
+  await page.reload();
+  await page.getByRole('link', { name: '服务条款', exact: true }).waitFor();
+  await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
+  await page.getByText('new@example.test', { exact: true }).waitFor();
+  assert.equal(googleCompleted, 0);
+  await page.getByRole('button', { name: 'Mock CAPTCHA', exact: true }).click();
+  await page.waitForURL('**/#/dashboard');
+  assert.equal(googleCompleted, 1);
   console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);

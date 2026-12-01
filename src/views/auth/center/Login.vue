@@ -184,7 +184,7 @@
 
       </form>
 
-      <GoogleAuthorization />
+      <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" />
 
 
 
