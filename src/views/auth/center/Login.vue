@@ -189,7 +189,6 @@
 
 
       <div class="auth-footer">
-        <router-link to="/dashboard" class="btn btn-secondary btn-block guest-browse-btn">{{ $t('auth.continueAsGuest') }}</router-link>
 
         <div class="auth-divider">
 
@@ -204,6 +203,7 @@
           {{ $t('auth.createAccount') }}
 
         </router-link>
+        <router-link to="/dashboard" class="btn btn-secondary btn-block guest-browse-btn">{{ $t('auth.continueAsGuest') }}</router-link>
 
       </div>
 
@@ -1168,6 +1168,10 @@ export default {
 }
 
 
+
+.guest-browse-btn {
+  margin-top: 12px;
+}
 
 .btn.btn-secondary.btn-block {
 

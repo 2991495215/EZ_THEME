@@ -119,7 +119,6 @@
           <GoogleAuthorization />
 
           <div class="auth-footer">
-        <router-link to="/dashboard" class="btn btn-secondary btn-block guest-browse-btn">{{ $t('auth.continueAsGuest') }}</router-link>
             <div class="auth-divider">
               <span class="auth-divider-text">{{ $t('auth.noAccount') }}</span>
             </div>
@@ -127,6 +126,7 @@
             <router-link to="/register" class="btn btn-secondary btn-block" replace>
               {{ $t('auth.createAccount') }}
             </router-link>
+            <router-link to="/dashboard" class="btn btn-secondary btn-block guest-browse-btn">{{ $t('auth.continueAsGuest') }}</router-link>
           </div>
         </div>
       </div>
@@ -859,6 +859,10 @@ export default {
     height: 45px !important;
     line-height: normal !important;
   }
+}
+
+.guest-browse-btn {
+  margin-top: 12px;
 }
 
 .btn.btn-secondary.btn-block {
