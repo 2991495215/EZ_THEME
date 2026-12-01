@@ -902,6 +902,7 @@ export default {
     const notices = ref([]);
     const autoRotateNotices = ref(true);
     const subscriptionDomains = ref(null);
+    const subscriptionUrls = ref([]);
     const userPlan = ref({
       deviceLimit: null,
       aliveIp: 0,
@@ -1401,6 +1402,7 @@ export default {
             userPlan.value.resetDay = subscribe.reset_day;
           }
           subscriptionDomains.value = subscribe.subscription_domains ?? null;
+          subscriptionUrls.value = Array.isArray(subscribe.subscribe_urls) ? subscribe.subscribe_urls : [];
           if (subscribe.subscribe_url) {
             userPlan.value.subscribeUrl = subscribe.subscribe_url;
           }
@@ -1567,15 +1569,20 @@ export default {
       }
       if (current.protocol !== 'https:') return [];
       const groups = subscriptionDomains.value;
-      const primary = groups?.subscription_long_term_domains ?? ['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com'];
-      const backup = groups?.subscription_backup_domains ?? [];
-      return [...new Set([current.host, ...primary.map(host => host.toLowerCase()), ...backup.map(host => host.toLowerCase())])].map(host => ({
-        group: host === current.host && !primary.some(entry => entry.toLowerCase() === host)
-          ? (backup.some(entry => entry.toLowerCase() === host) ? 'backupDomain' : 'defaultDomain')
-          : (primary.some(entry => entry.toLowerCase() === host) ? 'longTermDomain' : 'backupDomain'),
-        host,
-        url: host === current.host ? userPlan.value.subscribeUrl : 'https://' + host + current.pathname + current.search + current.hash,
-      }));
+      const primary = new Set(groups?.subscription_long_term_domains ?? ['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com']);
+      const backup = new Set(groups?.subscription_backup_domains ?? []);
+      const entries = new Map();
+      for (const url of [userPlan.value.subscribeUrl, ...subscriptionUrls.value]) {
+        if (typeof url !== 'string') continue;
+        let parsed;
+        try { parsed = new URL(url); } catch { continue; }
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || entries.has(parsed.host)) continue;
+        const host = parsed.host;
+        const group = primary.has(host) ? 'longTermDomain'
+          : backup.has(host) || host !== current.host ? 'backupDomain' : 'defaultDomain';
+        entries.set(host, { host, url, group });
+      }
+      return [...entries.values()];
     });
 
     const selectedSubscriptionHost = ref('');

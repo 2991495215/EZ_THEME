@@ -38,6 +38,8 @@ const browser = await chromium.launch({
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']
 });
 const origin = 'https://theme.test/';
+const subscriptionHosts = ['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com', 'sub.zinc.mom', 'sub.zinc-zinc.tech', 'sub.zinc.hidns.cc'];
+const subscriptionUrls = subscriptionHosts.map((host, index) => 'https://' + host + '/s/mock-token?flag=' + (index === 3 ? 'singbox' : 'clash'));
 const now = Math.floor(Date.now() / 1000);
 const plan = { id: 1, name: 'Test plan', transfer_enable: 100, capacity_limit: null, content: JSON.stringify([{ feature: '📦 每月 1000 GB 流量', support: true }, { feature: '📱 支持 10 台设备同时在线', support: true }, { feature: '⭐ 包含CN2 GIA、AS9929、CMIN2三网优化线路', support: true }]),
   month_price: 1000, quarter_price: 2500, half_year_price: null, year_price: null,
@@ -109,7 +111,7 @@ try {
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
     requests.push(url.href);
-    if (['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com'].includes(url.hostname)) {
+    if (subscriptionHosts.includes(url.hostname)) {
       assert.equal(url.pathname + url.search, '/api/v1/client/subscribe');
       assert.equal(request.method(), 'HEAD');
       return url.hostname === 'net.zinc.run' ? route.abort() : route.fulfill({ status: 204 });
@@ -204,7 +206,7 @@ try {
         }
         data = { plan: dashboardVersion === 0 ? null : { ...plan, name: 'Dashboard plan ' + dashboardVersion },
           transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
-          u: 100000000, d: 100000000, subscribe_url: 'https://net.zinc.run/s/mock-token?flag=clash' };
+          u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: subscriptionUrls };
       }
       else if (endpoint === '/user/getStat') { await initialStats; data = [0, 0]; }
       else if (endpoint === '/user/notice/fetch') data = [
@@ -445,7 +447,7 @@ try {
   const backups = page.getByRole('dialog', { name: '订阅地址' });
   const link = page.locator('.subscription-link-value');
   const defaultUrl = 'https://net.zinc.run/s/mock-token?flag=clash';
-  const backupUrl = 'https://sub.zinc.run/s/mock-token?flag=clash';
+  const backupUrl = subscriptionUrls[3];
   assert.equal(await link.textContent(), defaultUrl);
   await page.locator('.copy-action').click();
   await page.getByText('复制失败，请手动复制', { exact: true }).waitFor();
@@ -459,10 +461,11 @@ try {
   const timings = backups.locator('.probe-latency').filter({ hasText: /^[1-9]\d* ms$/ });
   await timings.nth(1).waitFor();
   assert.deepEqual(await backups.locator('.backup-subscription-row strong').allTextContents(),
-    ['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com']);
+    subscriptionHosts);
+  assert.equal(await backups.getByText('备用域名', { exact: true }).count(), 3);
   await backups.getByText('连接失败或超时', { exact: true }).waitFor();
   assert.equal(await backups.locator('[aria-current="true"] strong').textContent(), 'net.zinc.run');
-  await backups.locator('button.backup-subscription-row').filter({ has: page.getByText('sub.zinc.run', { exact: true }) }).click();
+  await backups.locator('button.backup-subscription-row').filter({ has: page.getByText(subscriptionHosts[3], { exact: true }) }).click();
   await backups.waitFor({ state: 'hidden' });
   assert.equal(await link.textContent(), backupUrl);
   await page.locator('.copy-action').click();
