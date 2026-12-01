@@ -273,8 +273,20 @@ onMounted(async () => {
 .google-step .btn-primary { margin-top: .35rem; }
 .google-step-message { font-size: .875rem; }
 .google-back { border: 0; background: none; color: var(--theme-color); cursor: pointer; min-height: 36px; font: inherit; }
-.google-sign-in { display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 40px;
-  font: 500 14px Roboto, Arial, sans-serif; color: #1f1f1f; background: #fff; border: 1px solid #747775; border-radius: 4px; }
-.google-sign-in:not(:disabled):hover { background: #f8faff; }
-.google-sign-in:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
+.google-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 40px;
+  font: 500 14px Roboto, Arial, sans-serif;
+  color: #1f1f1f;
+  background: #f2f2f2;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.google-sign-in:not(:disabled):hover { background: #e8eaed; }
+:global(body.dark-theme) .google-sign-in { color: #e3e3e3; background: #2a2b2e; border-color: #55575b; }
+:global(body.dark-theme) .google-sign-in:not(:disabled):hover { background: #35363a; }
+.google-sign-in:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
 </style>
