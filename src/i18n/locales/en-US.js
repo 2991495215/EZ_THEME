@@ -294,6 +294,7 @@ export default {
         longTermDomain: 'Long-term domain',
         backupDomain: 'Backup domain',
         defaultDomain: 'Default domain',
+        changeSubscriptionDomain: 'Change domain',
         backupSubscriptions: 'Subscription links',
         copiedSubscription: 'Copied',
         probePending: 'Checking…',

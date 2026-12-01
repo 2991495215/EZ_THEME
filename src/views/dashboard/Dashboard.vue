@@ -240,24 +240,21 @@
             </button>
           </div>
           <div class="card-body">
-            <div class="import-action copy-action" @click="copySubscription">
-              <div class="import-icon">
-                <IconCopy :size="24"/>
-              </div>
-              <div class="import-content">
-                <div class="import-title">{{ $t('dashboard.copySubscription') }}</div>
-                <div class="import-desc">{{ $t('dashboard.copySubscriptionDesc') }}</div>
-              </div>
-            </div>
-
-            <div class="import-action qrcode-action" @click="showQrCode = true">
-              <div class="import-icon">
-                <IconQrcode :size="24"/>
-              </div>
-              <div class="import-content">
-                <div class="import-title">{{ $t('dashboard.scanQRCode') }}</div>
-                <div class="import-desc">{{ $t('dashboard.scanQRCodeDesc') }}</div>
-              </div>
+            <div class="subscription-link-row">
+              <div class="subscription-link-value">{{ selectedSubscriptionUrl }}</div>
+              <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
+                      aria-haspopup="dialog" @click="showBackupSubscriptions = true">
+                {{ $t('dashboard.changeSubscriptionDomain') }}
+              </button>
+              <button ref="qrTrigger" type="button" class="subscription-link-button qrcode-action" aria-haspopup="dialog"
+                      :title="$t('dashboard.scanQRCode')" :aria-label="$t('dashboard.scanQRCode')" @click="showQrCode = true">
+                <IconQrcode :size="20"/>
+              </button>
+              <button type="button" class="subscription-link-button copy-action"
+                      :title="$t(subscriptionCopyLabel)" :aria-label="$t(subscriptionCopyLabel)"
+                      @click="copySubscriptionUrl(selectedSubscriptionUrl)">
+                <IconCopy :size="20"/>
+              </button>
             </div>
 
             <!-- 平台选择器 -->
@@ -385,18 +382,17 @@
               </button>
             </div>
             <div class="backup-subscriptions">
-              <div v-for="entry in subscriptionEntries" :key="entry.host" class="backup-subscription-row">
+              <button v-for="entry in subscriptionEntries" :key="entry.host" type="button"
+                      class="backup-subscription-row subscription-link-button"
+                      :aria-current="entry.url === selectedSubscriptionUrl ? 'true' : undefined"
+                      @click="chooseSubscription(entry.host)">
                 <span>
                   <strong>{{ entry.host }}</strong> <small>{{ $t('dashboard.' + entry.group) }}</small>
-                  <small aria-live="polite" :class="{ 'probe-latency': typeof subscriptionStatus[entry.host] === 'number' }">
-                    {{ typeof subscriptionStatus[entry.host] === 'number' ? subscriptionStatus[entry.host] + ' ms' : $t('dashboard.' + (subscriptionStatus[entry.host] || 'probePending')) }}
-                  </small>
                 </span>
-                <button type="button" class="backup-copy-button" @click="copySubscriptionUrl(entry.url)"
-                        :aria-label="$t(entry.url === copiedSubscriptionUrl ? 'dashboard.copiedSubscription' : 'common.copy') + ' ' + entry.host">
-                  {{ $t(entry.url === copiedSubscriptionUrl ? 'dashboard.copiedSubscription' : 'common.copy') }}
-                </button>
-              </div>
+                <small aria-live="polite" :class="{ 'probe-latency': typeof subscriptionStatus[entry.host] === 'number' }">
+                  {{ typeof subscriptionStatus[entry.host] === 'number' ? subscriptionStatus[entry.host] + ' ms' : $t('dashboard.' + (subscriptionStatus[entry.host] || 'probePending')) }}
+                </small>
+              </button>
             </div>
           </section>
         </div>
@@ -405,10 +401,11 @@
       <!-- QR码模态窗口 -->
       <transition name="fade">
         <div v-if="showQrCode" class="qrcode-modal-overlay" @click="showQrCode = false">
-          <div class="qrcode-modal" @click.stop>
+          <div class="qrcode-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-qr-title"
+               @click.stop @keydown.esc.stop="showQrCode = false">
             <div class="qrcode-header">
-              <h3>{{ $t('dashboard.scanQRCode') }}</h3>
-              <button class="close-btn" @click="showQrCode = false">
+              <h3 id="subscription-qr-title">{{ $t('dashboard.scanQRCode') }}</h3>
+              <button ref="qrCloseButton" class="close-btn" type="button" :aria-label="$t('common.close')" @click="showQrCode = false">
                 <span class="close-icon"></span>
               </button>
             </div>
@@ -417,7 +414,7 @@
                 <div class="loading-spinner"></div>
                 <p>{{ $t('common.loadingQRCode') }}</p>
               </div>
-              <img v-else :src="qrCodeUrl" alt="QR Code" @load="qrCodeLoaded"/>
+              <img v-else-if="qrCodeUrl" :src="qrCodeUrl" alt="QR Code"/>
             </div>
           </div>
         </div>
@@ -1538,39 +1535,6 @@ export default {
       return date.toLocaleDateString();
     };
 
-    const updateQRCodeUrl = async () => {
-      if (userPlan.value.subscribeUrl) {
-        qrCodeLoading.value = true;
-        try {
-          (await import('qrcode')).default.toDataURL(userPlan.value.subscribeUrl, {
-            width: 200,
-            margin: 2,
-            color: {
-              dark: '#000000',
-              light: '#ffffff'
-            }
-          })
-              .then(url => {
-                qrCodeUrl.value = url;
-                qrCodeLoading.value = false;
-              })
-              .catch(err => {
-                console.error('二维码生成失败:', err);
-                qrCodeLoading.value = false;
-                showToast(t('dashboard.qrCodeGenerationFailed'), 'error', 3000);
-              });
-        } catch (error) {
-          console.error('生成二维码失败:', error);
-          qrCodeLoading.value = false;
-          showToast(t('dashboard.qrCodeGenerationFailed'), 'error', 3000);
-        }
-      }
-    };
-
-    const qrCodeLoaded = () => {
-      qrCodeLoading.value = false;
-    };
-
     const subscriptionEntries = computed(() => {
       let current;
       try {
@@ -1590,6 +1554,17 @@ export default {
         url: host === current.host ? userPlan.value.subscribeUrl : 'https://' + host + current.pathname + current.search + current.hash,
       }));
     });
+
+    const selectedSubscriptionHost = ref('');
+    const selectedSubscriptionUrl = computed(() => subscriptionEntries.value.find(
+      entry => entry.host === selectedSubscriptionHost.value
+    )?.url || userPlan.value.subscribeUrl);
+    const subscriptionCopyLabel = computed(() => copiedSubscriptionUrl.value === selectedSubscriptionUrl.value
+      ? 'dashboard.copiedSubscription' : 'dashboard.copySubscription');
+    const chooseSubscription = (host) => {
+      selectedSubscriptionHost.value = host;
+      showBackupSubscriptions.value = false;
+    };
 
     const copySubscriptionUrl = async (url) => {
       if (!url) return false;
@@ -1617,11 +1592,9 @@ export default {
       }
     };
 
-    const copySubscription = async () => {
-      if (await copySubscriptionUrl(userPlan.value.subscribeUrl) && showImportCard.value && subscriptionEntries.value.length > 1) {
-        showBackupSubscriptions.value = true;
-      }
-    };
+    watch(showBackupSubscriptions, (visible) => {
+      if (!visible) domainTrigger.value?.focus({ preventScroll: true });
+    });
 
     watch(showBackupSubscriptions, async (visible, _, onCleanup) => {
       if (!visible) return;
@@ -1661,7 +1634,7 @@ export default {
         return;
       }
 
-      const subscribeUrl = userPlan.value.subscribeUrl;
+      const subscribeUrl = selectedSubscriptionUrl.value;
       const siteName = SITE_CONFIG.siteName || '订阅';
 
       let url = '';
@@ -1803,8 +1776,28 @@ export default {
       fetchUserStats();
     });
 
-    watch([showQrCode, () => userPlan.value.subscribeUrl], ([visible]) => {
-      if (visible) updateQRCodeUrl();
+    const domainTrigger = ref(null);
+    const qrTrigger = ref(null);
+    const qrCloseButton = ref(null);
+    watch([showQrCode, selectedSubscriptionUrl], async ([visible, url], _, onCleanup) => {
+      qrCodeUrl.value = '';
+      qrCodeLoading.value = visible && !!url;
+      if (!visible) {
+        qrTrigger.value?.focus({ preventScroll: true });
+        return;
+      }
+      if (!url) return;
+      let active = true;
+      onCleanup(() => { active = false; });
+      nextTick(() => qrCloseButton.value?.focus());
+      try {
+        const image = await (await import('qrcode')).default.toDataURL(url, { width: 200, margin: 2 });
+        if (active) qrCodeUrl.value = image;
+      } catch {
+        if (active) showToast(t('dashboard.qrCodeGenerationFailed'), 'error', 3000);
+      } finally {
+        if (active) qrCodeLoading.value = false;
+      }
     });
 
     const processedNoticeContent = computed(() => {
@@ -1949,7 +1942,12 @@ export default {
       formatDate,
       formatTraffic,
       toggleImportCard,
-      copySubscription,
+      selectedSubscriptionUrl,
+      subscriptionCopyLabel,
+      chooseSubscription,
+      qrCloseButton,
+      qrTrigger,
+      domainTrigger,
       copySubscriptionUrl,
       showBackupSubscriptions,
       backupCloseButton,
@@ -1963,7 +1961,6 @@ export default {
       activeClientGuideClients,
       qrCodeUrl,
       qrCodeLoading,
-      qrCodeLoaded,
       showNoticeModal,
       closeNoticeModal,
       showNoticeDetails,
@@ -3108,59 +3105,6 @@ export default {
   }
 }
 
-.import-action {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  background-color: rgba(var(--theme-color-rgb), 0.05);
-  margin-bottom: 16px;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background-color: rgba(var(--theme-color-rgb), 0.1);
-    transform: translateY(-2px);
-  }
-
-  .import-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 10px;
-    margin-right: 16px;
-    background-color: rgba(var(--theme-color-rgb), 0.1);
-    color: var(--theme-color);
-  }
-
-  .import-content {
-    flex: 1;
-
-    .import-title {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .import-desc {
-      font-size: 13px;
-      color: var(--secondary-text-color);
-    }
-  }
-}
-
-.copy-action .import-icon {
-  background-color: rgba(25, 113, 194, 0.1);
-  color: #1971c2;
-}
-
-.qrcode-action .import-icon {
-  background-color: rgba(64, 192, 87, 0.1);
-  color: #40c057;
-}
-
 .platform-section {
   margin-bottom: 24px;
 
@@ -3263,6 +3207,40 @@ export default {
   }
 }
 
+.subscription-link-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.subscription-link-value {
+  flex: 1 1 16rem;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.subscription-link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--theme-color);
+  background: transparent;
+  cursor: pointer;
+
+  &:hover, &[aria-current="true"] { background: rgba(var(--theme-color-rgb), 0.10); }
+  &:active { background: rgba(var(--theme-color-rgb), 0.16); }
+}
+
 .backup-subscriptions {
   padding: 16px 20px;
 
@@ -3271,31 +3249,14 @@ export default {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 0;
-    border-top: 1px solid var(--border-color);
+    width: 100%;
+    text-align: start;
+    margin-bottom: 6px;
   }
 
   strong, small { display: block; overflow-wrap: anywhere; }
 
   .probe-latency { color: var(--success-color); }
-
-  .backup-copy-button {
-    flex: none;
-    min-inline-size: 5.5em;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 5px 10px;
-    color: var(--theme-color);
-    background: transparent;
-    cursor: pointer;
-
-    &:active { background: rgba(var(--theme-color-rgb), 0.16); }
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition: transform 120ms ease-out;
-      &:active { transform: scale(0.94); }
-    }
-  }
 }
 
 .qrcode-content {
@@ -3366,17 +3327,7 @@ export default {
   .platform-options {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   }
-
-  .import-action {
-    padding: 12px;
-
-    .import-icon {
-      width: 40px;
-      height: 40px;
-    }
-  }
 }
-
 
 .platform-selector {
   display: flex;
@@ -3608,12 +3559,6 @@ export default {
   );
   animation: shimmer 2s infinite;
   z-index: 1;
-}
-
-.import-action .import-content .import-desc {
-  color: var(--secondary-text-color);
-  font-size: 12px;
-  line-height: 1.4;
 }
 
 .no-clients-message {
