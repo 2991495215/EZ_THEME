@@ -43,7 +43,6 @@ export default {
     codeRequired: 'Please enter the verification code',
     codeInvalid: 'Invalid verification code',
     codeSent: 'Verification code sent',
-    permanentEmailRequired: 'Please use a permanent email address. Temporary email addresses are not accepted.',
     checkSpam: 'If you Don’t receive the email after a while, please check your spam folder',
     sendCodeFailed: 'Failed to send verification code',
     popup: {

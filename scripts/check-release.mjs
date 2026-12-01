@@ -182,6 +182,9 @@ try {
       else if (endpoint === '/passport/comm/sendEmailVerify') {
         assert.equal(new URLSearchParams(request.postData()).get('turnstile_token'), 'regression-captcha');
         verificationAttempts++;
+        if (new URLSearchParams(request.postData()).get('email') === 'blocked@disposable.example') {
+          return route.fulfill({ status: 400, json: { message: 'Please use a permanent email address.' } });
+        }
         data = true;
       }
       else if (endpoint === '/guest/auth/login') {
@@ -311,7 +314,24 @@ try {
     }
     if (route === '/forgot-password') assert.match(await page.locator('label[for="newPassword"]').textContent(), /新密码/);
   }
-  await navigate('/login');
+  for (const [language, message] of [
+    ['zh-CN', '请使用常用邮箱，临时邮箱无法注册。'],
+    ['en-US', 'Please use a permanent email address. Temporary email addresses are not accepted.'],
+  ]) {
+    await page.evaluate(language => localStorage.setItem('language', language), language);
+    await page.goto(origin + '#/register');
+    await page.reload();
+    await page.locator('#email').fill('blocked@disposable.example');
+    await page.locator('.captcha-container [data-test-captcha]').click();
+    await page.locator('.send-code-btn').click();
+    await page.getByText(message, { exact: true }).waitFor();
+    assert.equal(await page.getByText('auth.permanentEmailRequired', { exact: true }).count(), 0);
+  }
+  assert.equal(verificationAttempts, 3);
+  console.log('PASS: Chinese and English disposable email rejection toasts');
+  await page.evaluate(() => localStorage.setItem('language', 'zh-CN'));
+  await page.goto(origin + '#/login');
+  await page.reload();
   await page.locator('.legal-link').first().click();
   await page.locator('.legal-dialog[open]').waitFor();
   await page.locator('.legal-dialog-close').click();

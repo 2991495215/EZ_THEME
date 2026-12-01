@@ -183,6 +183,7 @@ export default {
         codeRequired: 'Please enter the verification code',
         codeInvalid: 'Invalid verification code',
         codeSent: 'Verification code sent',
+        permanentEmailRequired: 'Please use a permanent email address. Temporary email addresses are not accepted.',
         checkSpam: 'If you did not receive the code, check your spam folder.',
         sendCodeFailed: 'Failed to send verification code',
         passwordResetSuccess: 'Password reset successful',
