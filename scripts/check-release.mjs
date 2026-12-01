@@ -206,7 +206,7 @@ try {
         }
         data = { plan: dashboardVersion === 0 ? null : { ...plan, name: 'Dashboard plan ' + dashboardVersion },
           transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
-          u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: subscriptionUrls };
+          u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
       else if (endpoint === '/user/getStat') { await initialStats; data = [0, 0]; }
       else if (endpoint === '/user/notice/fetch') data = [
@@ -461,8 +461,8 @@ try {
   const timings = backups.locator('.probe-latency').filter({ hasText: /^[1-9]\d* ms$/ });
   await timings.nth(1).waitFor();
   assert.deepEqual(await backups.locator('.backup-subscription-row strong').allTextContents(),
-    subscriptionHosts);
-  assert.equal(await backups.getByText('备用域名', { exact: true }).count(), 3);
+    [...subscriptionHosts.slice(1), subscriptionHosts[0]]);
+  assert.equal(await backups.getByText(/长期域名|备用域名|默认域名/).count(), 0);
   await backups.getByText('连接失败或超时', { exact: true }).waitFor();
   assert.equal(await backups.locator('[aria-current="true"] strong').textContent(), 'net.zinc.run');
   await backups.locator('button.backup-subscription-row').filter({ has: page.getByText(subscriptionHosts[3], { exact: true }) }).click();

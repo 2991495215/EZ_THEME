@@ -389,9 +389,7 @@
                       class="backup-subscription-row subscription-link-button"
                       :aria-current="entry.url === selectedSubscriptionUrl ? 'true' : undefined"
                       @click="chooseSubscription(entry.host)">
-                <span>
-                  <strong>{{ entry.host }}</strong> <small>{{ $t('dashboard.' + entry.group) }}</small>
-                </span>
+                <strong>{{ entry.host }}</strong>
                 <small aria-live="polite" :class="{ 'probe-latency': typeof subscriptionStatus[entry.host] === 'number' }">
                   {{ typeof subscriptionStatus[entry.host] === 'number' ? subscriptionStatus[entry.host] + ' ms' : $t('dashboard.' + (subscriptionStatus[entry.host] || 'probePending')) }}
                 </small>
@@ -901,7 +899,6 @@ export default {
     const clientConfig = reactive(CLIENT_CONFIG);
     const notices = ref([]);
     const autoRotateNotices = ref(true);
-    const subscriptionDomains = ref(null);
     const subscriptionUrls = ref([]);
     const userPlan = ref({
       deviceLimit: null,
@@ -1401,7 +1398,6 @@ export default {
           if (subscribe.reset_day) {
             userPlan.value.resetDay = subscribe.reset_day;
           }
-          subscriptionDomains.value = subscribe.subscription_domains ?? null;
           subscriptionUrls.value = Array.isArray(subscribe.subscribe_urls) ? subscribe.subscribe_urls : [];
           if (subscribe.subscribe_url) {
             userPlan.value.subscribeUrl = subscribe.subscribe_url;
@@ -1561,26 +1557,15 @@ export default {
     };
 
     const subscriptionEntries = computed(() => {
-      let current;
-      try {
-        current = new URL(userPlan.value.subscribeUrl);
-      } catch {
-        return [];
-      }
-      if (current.protocol !== 'https:') return [];
-      const groups = subscriptionDomains.value;
-      const primary = new Set(groups?.subscription_long_term_domains ?? ['net.zinc.run', 'sub.zinc.run', 'sub.zinc-zinc.com']);
-      const backup = new Set(groups?.subscription_backup_domains ?? []);
       const entries = new Map();
-      for (const url of [userPlan.value.subscribeUrl, ...subscriptionUrls.value]) {
+      const urls = subscriptionUrls.value.length ? subscriptionUrls.value : [userPlan.value.subscribeUrl];
+      for (const url of urls) {
         if (typeof url !== 'string') continue;
         let parsed;
         try { parsed = new URL(url); } catch { continue; }
         if (parsed.protocol !== 'https:' || parsed.username || parsed.password || entries.has(parsed.host)) continue;
         const host = parsed.host;
-        const group = primary.has(host) ? 'longTermDomain'
-          : backup.has(host) || host !== current.host ? 'backupDomain' : 'defaultDomain';
-        entries.set(host, { host, url, group });
+        entries.set(host, { host, url });
       }
       return [...entries.values()];
     });
