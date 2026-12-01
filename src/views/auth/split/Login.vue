@@ -116,6 +116,8 @@
             </button>
           </form>
 
+          <GoogleAuthorization />
+
           <div class="auth-footer">
         <router-link to="/dashboard" class="btn btn-secondary btn-block guest-browse-btn">{{ $t('auth.continueAsGuest') }}</router-link>
             <div class="auth-divider">
@@ -161,6 +163,7 @@ import IconEye from '@/components/icons/IconEye.vue';
 import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 import { login, checkLoginStatus } from '@/api/auth';
 import TurnstileWidget from '../TurnstileWidget.vue';
+import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 import { validateEmail, validateRequired } from '@/utils/validators';
 
@@ -174,6 +177,7 @@ import { useNavigator } from "@/composables/useNavigator";
 export default {
   name: 'LoginView',
   components: {
+    GoogleAuthorization,
     TurnstileWidget,
     ThemeToggle,
     LanguageSelector,

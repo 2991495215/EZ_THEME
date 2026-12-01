@@ -184,6 +184,8 @@
 
       </form>
 
+      <GoogleAuthorization />
+
 
 
       <div class="auth-footer">
@@ -259,6 +261,7 @@ import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 
 import { login, checkLoginStatus } from '@/api/auth';
 import TurnstileWidget from '../TurnstileWidget.vue';
+import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 
 import { validateEmail, validateRequired } from '@/utils/validators';
@@ -282,6 +285,7 @@ export default {
   name: 'LoginView',
 
   components: {
+    GoogleAuthorization,
     TurnstileWidget,
 
     ThemeToggle,

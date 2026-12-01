@@ -55,6 +55,7 @@ const context = await browser.newContext({ locale: 'zh-CN', colorScheme: 'light'
 const requests = [], errors = [], unexpected = [];
 let languageRegression = false;
 let loginAttempts = 0, verificationAttempts = 0;
+let googleEnabled = false, googleBound = false, googleStarts = 0;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -142,6 +143,26 @@ try {
     if (url.pathname.startsWith('/api/v1/')) {
       const endpoint = url.pathname.slice('/api/v1'.length);
       let data;
+      if (/^\/(?:user|passport)\/google\//.test(endpoint)) {
+        const account = endpoint.startsWith('/user/');
+        const action = endpoint.split('/').pop();
+        assert.equal(Boolean(request.headers().authorization), account);
+        assert.equal(request.method(), action === 'status' ? 'GET' : 'POST');
+        if (action === 'status') data = { enabled: googleEnabled, bound: googleBound, eligible: true };
+        else if (action === 'start') {
+          if (account) assert.equal(request.postDataJSON().password, 'mock-password');
+          googleStarts++;
+          data = { url: 'https://accounts.google.com/mock?target=' + (account ? 'profile' : 'login') };
+        } else if (action === 'finish') {
+          if (account) googleBound = true;
+          data = account ? true : { token: 'regression-only', auth_data: 'regression-only' };
+        } else if (action === 'unlink') {
+          assert.equal(request.postDataJSON().password, 'mock-password');
+          googleBound = false;
+          data = { current_session_revoked: false };
+        } else assert.fail('Unexpected Google action');
+        return route.fulfill({ json: { status: 'success', data } });
+      }
       if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout'].includes(endpoint)) {
         unexpected.push(request.method() + ' ' + endpoint);
         return route.abort();
@@ -275,6 +296,7 @@ try {
   await retryCaptcha.click({ timeout: 20000 });
   await page.locator('.auth-form [data-test-captcha]').waitFor();
   await page.waitForFunction(() => !document.getElementById('appBootState'));
+  assert.equal(await page.getByRole('button', { name: '使用 Google 登录' }).count(), 0);
   assert((await page.title()).endsWith('ZINC regression'));
   await page.locator('.language-btn').click();
   assert.deepEqual(await page.locator('.language-item .lang-name').allTextContents(), ['简体中文', 'English']);
@@ -794,6 +816,34 @@ try {
   const currentUrl = page.url();
   await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), refresh.click()]);
   assert.equal(page.url(), currentUrl);
+  googleEnabled = true;
+  await page.route(url => url.origin === 'https://accounts.google.com' && url.pathname === '/mock', route => {
+    const target = new URL(route.request().url()).searchParams.get('target');
+    assert(['profile', 'login'].includes(target));
+    const callback = origin + '#/' + target + '?google=ready';
+    return route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(callback) + ')</script>' });
+  });
+  await page.evaluate(() => localStorage.setItem('language', 'zh-CN'));
+  await page.goto(origin + '#/profile');
+  await page.reload();
+  const googlePassword = page.getByLabel('确认当前密码');
+  await googlePassword.fill('mock-password');
+  await page.getByRole('button', { name: '绑定 Google', exact: true }).click();
+  await page.getByText('已绑定 Google。', { exact: true }).waitFor().catch(async error => {
+    throw new Error('Google bind failed at ' + page.url() + '; attempts: ' + googleStarts + '; bound: ' + googleBound +
+      '; status: ' + (await page.locator('.google-authorization').allTextContents()).join(' ') + '; errors: ' + errors.join('; '), { cause: error });
+  });
+  await googlePassword.fill('mock-password');
+  await page.getByRole('button', { name: '解绑 Google', exact: true }).click();
+  await page.getByText('已解绑 Google。', { exact: true }).waitFor();
+  await context.clearCookies();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(origin + '#/login');
+  await page.reload();
+  await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
+  await page.waitForURL('**/#/dashboard');
+  assert.equal(googleStarts, 2);
+  console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');

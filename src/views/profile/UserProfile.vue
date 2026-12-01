@@ -372,6 +372,8 @@
 
             </div>
 
+            <GoogleAuthorization account />
+
           </div>
 
         </div>
@@ -861,6 +863,7 @@
 
 
 <script setup name="UserProfile">
+import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 
 import { ref, computed, onMounted, watch } from 'vue';
 
