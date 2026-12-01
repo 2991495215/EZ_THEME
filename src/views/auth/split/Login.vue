@@ -29,8 +29,8 @@
           </div>
         </div>
 
-        <div class="auth-form-container" v-else>
-          <div class="auth-header">
+        <div class="auth-form-container zinc-login-card" v-else>
+          <div v-if="!googleStep" class="auth-header">
             <div class="auth-logo">
               <img
                 :src="logoPath"
@@ -43,7 +43,7 @@
             <p class="auth-subtitle">{{ $t('auth.loginSubtitle') }}</p>
           </div>
 
-          <form class="auth-form" @submit.prevent="handleLogin">
+          <form v-if="!googleStep" class="auth-form" @submit.prevent="handleLogin">
             <div class="form-group">
               <label for="email">{{ $t('common.email') }} <span class="required">*</span></label>
               <div class="input-with-icon">
@@ -93,14 +93,8 @@
               </router-link>
             </div>
 
-            <div v-if="loginCaptchaFailed" class="form-group" role="status">
-              {{ $t('auth.captchaUnavailable') }}
-              <button type="button" @click="loadLoginCaptcha">{{ $t('common.retry') }}</button>
-            </div>
-            <div v-if="loginCaptchaKey" class="form-group">
-              <label>{{ $t('auth.captcha') }}</label>
-              <TurnstileWidget ref="loginCaptcha" :site-key="loginCaptchaKey" @verified="loginCaptchaToken = $event" />
-            </div>
+            <LoginCaptcha class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+              @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
             <button
               type="submit"
               class="btn btn-primary btn-block"
@@ -116,9 +110,14 @@
             </button>
           </form>
 
-          <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" />
+          <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+            <template #captcha>
+              <LoginCaptcha ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+                @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
+            </template>
+          </GoogleAuthorization>
 
-          <div class="auth-footer">
+          <div v-if="!googleStep" class="auth-footer">
             <div class="auth-divider">
               <span class="auth-divider-text">{{ $t('auth.noAccount') }}</span>
             </div>
@@ -162,7 +161,7 @@ import IconArrowRight from '@/components/icons/IconArrowRight.vue';
 import IconEye from '@/components/icons/IconEye.vue';
 import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 import { login, checkLoginStatus } from '@/api/auth';
-import TurnstileWidget from '../TurnstileWidget.vue';
+import LoginCaptcha from '../LoginCaptcha.vue';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 import { validateEmail, validateRequired } from '@/utils/validators';
@@ -178,7 +177,7 @@ export default {
   name: 'LoginView',
   components: {
     GoogleAuthorization,
-    TurnstileWidget,
+    LoginCaptcha,
     ThemeToggle,
     LanguageSelector,
     IconMail,
@@ -195,6 +194,11 @@ export default {
     const { t } = useI18n();
     const { showToast } = useToast();
     const captcha = useLoginCaptcha();
+    const googleStep = ref(router.currentRoute.value.query.google === 'ready');
+    function setGoogleStep(active) {
+      if (googleStep.value !== active) captcha.loginCaptchaToken.value = '';
+      googleStep.value = active;
+    }
     const { goTo } = useNavigator()
 
     const logoPath = ref(SITE_CONFIG.logoPath || './images/txz.png');
@@ -396,6 +400,8 @@ export default {
 
     return {
       ...captcha,
+      googleStep,
+      setGoogleStep,
       formData,
       errors,
       loading,

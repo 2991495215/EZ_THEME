@@ -20,9 +20,9 @@
 
 
 
-    <div class="auth-card">
+    <div class="auth-card zinc-login-card">
 
-      <div class="auth-header">
+      <div v-if="!googleStep" class="auth-header">
 
         <div class="auth-logo">
 
@@ -48,7 +48,7 @@
 
 
 
-      <form class="auth-form" @submit.prevent="handleLogin">
+      <form v-if="!googleStep" class="auth-form" @submit.prevent="handleLogin">
 
         <div class="form-group">
 
@@ -148,14 +148,8 @@
 
 
 
-        <div v-if="loginCaptchaFailed" class="form-group" role="status">
-          {{ $t('auth.captchaUnavailable') }}
-          <button type="button" @click="loadLoginCaptcha">{{ $t('common.retry') }}</button>
-        </div>
-        <div v-if="loginCaptchaKey" class="form-group">
-          <label>{{ $t('auth.captcha') }}</label>
-          <TurnstileWidget ref="loginCaptcha" :site-key="loginCaptchaKey" @verified="loginCaptchaToken = $event" />
-        </div>
+        <LoginCaptcha class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+          @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
         <button
 
           type="submit"
@@ -184,11 +178,16 @@
 
       </form>
 
-      <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" />
+      <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+        <template #captcha>
+          <LoginCaptcha ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+            @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
+        </template>
+      </GoogleAuthorization>
 
 
 
-      <div class="auth-footer">
+      <div v-if="!googleStep" class="auth-footer">
 
         <div class="auth-divider">
 
@@ -260,7 +259,7 @@ import IconEye from '@/components/icons/IconEye.vue';
 import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 
 import { login, checkLoginStatus } from '@/api/auth';
-import TurnstileWidget from '../TurnstileWidget.vue';
+import LoginCaptcha from '../LoginCaptcha.vue';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 
@@ -286,7 +285,7 @@ export default {
 
   components: {
     GoogleAuthorization,
-    TurnstileWidget,
+    LoginCaptcha,
 
     ThemeToggle,
 
@@ -318,6 +317,11 @@ export default {
 
     const { showToast } = useToast();
     const captcha = useLoginCaptcha();
+    const googleStep = ref(router.currentRoute.value.query.google === 'ready');
+    function setGoogleStep(active) {
+      if (googleStep.value !== active) captcha.loginCaptchaToken.value = '';
+      googleStep.value = active;
+    }
 
     const { goTo } = useNavigator()
 
@@ -607,6 +611,8 @@ export default {
     return {
 
       ...captcha,
+      googleStep,
+      setGoogleStep,
       formData,
 
       errors,

@@ -1,5 +1,5 @@
 <template>
-  <section v-if="visible || message || pending" class="google-authorization">
+  <section v-if="!account || visible || message" class="google-authorization" :class="{ 'google-login': !account }">
     <template v-if="account && visible">
       <h4>{{ zh ? '第三方授权' : 'Connected accounts' }}</h4>
       <p>Google · {{ status.bound ? (zh ? '已绑定' : 'Connected') : (zh ? '未绑定' : 'Not connected') }}</p>
@@ -12,44 +12,55 @@
         </button>
       </form>
     </template>
-    <form v-else-if="pending" @submit.prevent="complete">
-      <p>{{ pending.email }}</p>
-      <p v-if="pending.captcha && !captchaToken" role="status">{{ zh ? '请完成人机验证。' : 'Complete the human verification to continue.' }}</p>
+    <div v-else-if="checking" class="google-checking" role="status">
+      <img :src="googleLogo" width="24" height="24" alt="" />
+      {{ zh ? '正在确认 Google 登录…' : 'Checking Google sign-in…' }}
+    </div>
+    <form v-else-if="pending" class="google-step" aria-labelledby="google-step-title" @submit.prevent="complete">
+      <header class="google-step-header">
+        <img :src="googleLogo" width="24" height="24" alt="" />
+        <h1 id="google-step-title" ref="stepTitle" tabindex="-1">{{ pending.next === 'link' ? (zh ? '绑定 Google 账号' : 'Connect your Google account') : (zh ? '继续 Google 登录' : 'Continue with Google') }}</h1>
+        <p class="google-email">{{ pending.email }}</p>
+        <p v-if="pending.next === 'link'">{{ zh ? '此邮箱已注册。输入 ZINC NET 密码，验证后即可绑定。' : 'This email is already registered. Enter your ZINC NET password to connect Google.' }}</p>
+        <p v-else-if="pending.email_code">{{ zh ? '请验证邮箱后继续。' : 'Verify your email to continue.' }}</p>
+        <p v-else-if="pending.captcha && !captchaToken" role="status">{{ zh ? '请完成人机验证后继续。' : 'Complete the human verification to continue.' }}</p>
+      </header>
+      <slot v-if="pending.captcha" name="captcha" />
       <template v-if="pending.next === 'link'">
-        <label for="google-existing-password">{{ zh ? '验证原账户密码，绑定 Google 并登录' : 'Verify your current password to connect Google and sign in' }}</label>
-        <input id="google-existing-password" v-model="password" type="password" autocomplete="current-password" required maxlength="256" />
+        <label for="google-existing-password">{{ zh ? 'ZINC NET 密码' : 'ZINC NET password' }}</label>
+        <input id="google-existing-password" v-model="password" class="form-control" type="password" autocomplete="current-password" required maxlength="256" />
+        <RouterLink class="google-forgot" to="/forgot-password">{{ $t('common.forgotPassword') }}</RouterLink>
       </template>
       <template v-if="pending.email_code">
         <label for="google-email-code">{{ zh ? '验证邮箱' : 'Verify your email' }}</label>
-        <button type="button" class="btn btn-secondary" :disabled="busy || sent || (pending.captcha && !captchaToken)" @click="sendCode">
-          {{ sent ? (zh ? '验证码已发送' : 'Code sent') : (zh ? '发送邮箱验证码' : 'Send email code') }}
-        </button>
-        <input id="google-email-code" v-model="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required maxlength="6" />
+        <div class="google-code-row">
+          <input id="google-email-code" v-model="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required maxlength="6" />
+          <button type="button" class="btn btn-secondary" :disabled="busy || sent || (pending.captcha && !captchaToken)" @click="sendCode">
+            {{ sent ? (zh ? '已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
+          </button>
+        </div>
       </template>
       <template v-if="pending.invite">
         <label for="google-invite-code">{{ zh ? '邀请码' : 'Invitation code' }}</label>
-        <input id="google-invite-code" v-model.trim="invite" required maxlength="128" />
+        <input id="google-invite-code" v-model.trim="invite" class="form-control" required maxlength="128" />
       </template>
-      <button class="btn btn-secondary" type="submit" :disabled="busy || (pending.captcha && !captchaToken)">
-        {{ pending.next === 'link' ? (zh ? '绑定并登录' : 'Connect and sign in') : (zh ? '创建账户并登录' : 'Create account and sign in') }}
+      <p v-if="message" class="google-step-message" role="status">{{ message }}</p>
+      <button class="btn btn-primary btn-block" type="submit" :disabled="busy || (pending.captcha && !captchaToken)">
+        {{ busy ? $t('common.loading') : pending.next === 'link' ? (zh ? '绑定并登录' : 'Connect and sign in') : (zh ? '创建账户并登录' : 'Create account and sign in') }}
       </button>
-      <button class="btn btn-secondary" type="button" :disabled="busy" @click="cancel">{{ zh ? '取消' : 'Cancel' }}</button>
+      <button class="google-back" type="button" :disabled="busy" @click="cancel">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
     </form>
-    <button v-else-if="visible" class="google-sign-in btn btn-block" type="button" :disabled="busy" @click="start">
+    <button v-else-if="!account" class="google-sign-in btn btn-block" :class="{ 'google-unavailable': statusLoaded && !visible }" type="button" :disabled="busy || !visible" @click="start">
       <img :src="googleLogo" width="18" height="18" alt="" />
       {{ zh ? '使用 Google 登录' : 'Sign in with Google' }}
     </button>
-    <p v-if="!account && !pending && status.signup && visible" class="google-signup-note">
-      {{ zh ? '首次使用 Google 登录即创建账户，并同意' : 'Signing in with Google for the first time creates an account and accepts our' }}
-      <a href="/theme/Xboard/legal/terms.html" target="_blank" rel="noopener">{{ zh ? '服务条款' : 'Terms of Service' }}</a>
-    </p>
     <RouterLink v-if="manual" to="/register">{{ zh ? '前往注册' : 'Go to registration' }}</RouterLink>
-    <p v-if="message" role="status">{{ message }}</p>
+    <p v-if="message && !pending" role="status">{{ message }}</p>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { readAuthData, getAuthSession, clearBrowserAuthState } from '@/api/client/authToken';
@@ -58,13 +69,16 @@ import { useToast } from '@/composables/useToast';
 import googleLogo from '@/assets/images/google-sign-in.svg';
 
 const props = defineProps({ account: Boolean, captchaToken: String });
-const emit = defineEmits(['reset-captcha']);
+const emit = defineEmits(['reset-captcha', 'step']);
 const { locale } = useI18n();
 const zh = computed(() => locale.value.startsWith('zh'));
 const router = useRouter();
 const route = useRoute();
 const { showToast } = useToast();
 const status = ref({});
+const statusLoaded = ref(false);
+const checking = ref(!props.account && route.query.google === 'ready');
+const stepTitle = ref(null);
 const busy = ref(false);
 const password = ref('');
 const message = ref('');
@@ -75,6 +89,14 @@ const sent = ref(false);
 const manual = ref(false);
 let autoAttempted = false;
 const visible = computed(() => props.account ? status.value.bound || (status.value.eligible && status.value.enabled) : status.value.enabled);
+
+watch(() => checking.value || Boolean(pending.value), active => emit('step', active), { immediate: true });
+watch(pending, async flow => {
+  if (flow) {
+    await nextTick();
+    stepTitle.value?.focus();
+  }
+});
 
 async function request(action, body) {
   const session = getAuthSession();
@@ -214,6 +236,8 @@ onMounted(async () => {
         }
       } catch {
         failure(true);
+      } finally {
+        checking.value = false;
       }
     } else {
       failure(true);
@@ -223,6 +247,8 @@ onMounted(async () => {
     status.value = await request('status');
   } catch {
     // Older backends do not expose Google login.
+  } finally {
+    statusLoaded.value = true;
   }
 });
 </script>
@@ -232,7 +258,21 @@ onMounted(async () => {
 .google-authorization form { display: grid; gap: .5rem; justify-items: start; }
 .google-authorization input { max-width: 100%; padding: .45rem .65rem; border: 1px solid currentColor; border-radius: .4rem; }
 .google-authorization p { margin: 0; }
-.google-signup-note { font-size: .85rem; }
+.google-login { margin: 0; }
+.google-unavailable { visibility: hidden; }
+.google-checking { display: flex; justify-content: center; align-items: center; gap: .75rem; min-block-size: 160px; }
+.google-authorization .google-step { gap: .65rem; justify-items: stretch; }
+.google-step-header { display: grid; justify-items: center; gap: .5rem; margin-bottom: .45rem; text-align: center; }
+.google-step-header h1 { margin: 0; font-size: 1.4rem; }
+.google-step-header h1:focus { outline: none; }
+.google-step-header p { color: var(--secondary-text-color); font-size: .875rem; }
+.google-step-header .google-email { font-weight: 600; overflow-wrap: anywhere; }
+.google-step input { width: 100%; min-width: 0; min-height: 42px; border-color: var(--border-color); }
+.google-forgot { justify-self: end; font-size: .875rem; }
+.google-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.google-step .btn-primary { margin-top: .35rem; }
+.google-step-message { font-size: .875rem; }
+.google-back { border: 0; background: none; color: var(--theme-color); cursor: pointer; min-height: 36px; font: inherit; }
 .google-sign-in { display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 40px;
   font: 500 14px Roboto, Arial, sans-serif; color: #1f1f1f; background: #fff; border: 1px solid #747775; border-radius: 4px; }
 .google-sign-in:not(:disabled):hover { background: #f8faff; }

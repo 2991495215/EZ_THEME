@@ -113,3 +113,22 @@ body.dark-theme .auth-container {
     font-size: $font-size-sm;
   }
 }
+
+.auth-card.zinc-login-card,
+.auth-form-container.zinc-login-card {
+  padding: 1.5rem clamp(1rem, 5vw, 2rem);
+}
+
+.zinc-login-card {
+  .auth-header { margin-bottom: 1rem; }
+  .auth-header .auth-logo { margin-bottom: .5rem; }
+  .auth-header .auth-logo img { width: 42px; height: 42px; min-width: 42px; min-height: 42px; }
+  .auth-header .auth-title { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .auth-header .auth-subtitle { margin: 0; font-size: .9rem; }
+  .auth-form { margin-bottom: .625rem; }
+  .auth-form .form-group, .auth-form .form-options { margin-bottom: .75rem; }
+  .auth-form .form-control { padding-block: .5rem; }
+  .auth-footer { margin-top: .75rem; }
+  .auth-divider { margin: .75rem 0; }
+  .auth-footer .guest-browse-btn { margin-top: .5rem; }
+}

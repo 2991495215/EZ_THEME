@@ -56,7 +56,8 @@ const requests = [], errors = [], unexpected = [];
 let languageRegression = false;
 let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
-let googleSignup = false, googleCompleted = 0;
+let googleSignup = false, googleCompleted = 0, googleLink = false;
+let loginConfigGate, googleStatusGate;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -149,7 +150,10 @@ try {
         const action = endpoint.split('/').pop();
         assert.equal(Boolean(request.headers().authorization), account);
         assert.equal(request.method(), action === 'status' ? 'GET' : 'POST');
-        if (action === 'status') data = { enabled: googleEnabled, bound: googleBound, eligible: true, signup: googleSignup };
+        if (action === 'status') {
+          if (!account) await googleStatusGate?.wait;
+          data = { enabled: googleEnabled, bound: googleBound, eligible: true, signup: googleSignup };
+        }
         else if (action === 'start') {
           if (account) assert.equal(request.postDataJSON().password, 'mock-password');
           else assert.equal(request.postDataJSON().allow_signup, googleSignup);
@@ -157,7 +161,7 @@ try {
           data = { url: 'https://accounts.google.com/mock?target=' + (account ? 'profile' : 'login') };
         } else if (action === 'finish') {
           if (account) googleBound = true;
-          data = account ? true : googleSignup ? { next: 'signup', email: 'new@example.test', captcha: true } : { token: 'regression-only', auth_data: 'regression-only' };
+          data = account ? true : googleLink ? { next: 'link', email: 'existing@example.test' } : googleSignup ? { next: 'signup', email: 'new@example.test', captcha: true } : { token: 'regression-only', auth_data: 'regression-only' };
         } else if (action === 'complete') {
           assert.deepEqual(request.postDataJSON(), { turnstile_token: 'regression-captcha' });
           googleCompleted++;
@@ -185,6 +189,7 @@ try {
         data = single ? selectedPlan : [selectedPlan];
       }
       else if (endpoint.endsWith('/comm/config') || endpoint === '/g/conf') {
+        await loginConfigGate?.wait;
         data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
       }
       else if (endpoint === '/user/order/save') {
@@ -302,7 +307,7 @@ try {
   await retryCaptcha.click({ timeout: 20000 });
   await page.locator('.auth-form [data-test-captcha]').waitFor();
   await page.waitForFunction(() => !document.getElementById('appBootState'));
-  assert.equal(await page.getByRole('button', { name: '使用 Google 登录' }).count(), 0);
+  await page.getByRole('button', { name: '使用 Google 登录' }).waitFor({ state: 'hidden' });
   assert((await page.title()).endsWith('ZINC regression'));
   await page.locator('.language-btn').click();
   assert.deepEqual(await page.locator('.language-item .lang-name').allTextContents(), ['简体中文', 'English']);
@@ -852,10 +857,34 @@ try {
   googleSignup = true;
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(origin + '#/login');
+  loginConfigGate = holdCurrency();
+  googleStatusGate = holdCurrency();
   await page.reload();
-  await page.getByRole('link', { name: '服务条款', exact: true }).waitFor();
+  const googleButton = page.getByRole('button', { name: '使用 Google 登录', exact: true });
+  await googleButton.waitFor();
+  assert(await googleButton.isDisabled());
+  const create = page.getByRole('link', { name: '创建账户', exact: true });
+  const boundsBefore = await create.boundingBox();
+  loginConfigGate.release();
+  googleStatusGate.release();
+  loginConfigGate = googleStatusGate = undefined;
+  await page.locator('.auth-form [data-test-captcha]').waitFor();
+  assert(Math.abs((await create.boundingBox()).y - boundsBefore.y) <= 2, 'Late CAPTCHA or Google status moved the footer');
+  assert.equal(await page.getByText('首次使用 Google 登录即创建账户', { exact: false }).count(), 0);
+  googleLink = true;
+  await googleButton.click();
+  const linkTitle = page.getByRole('heading', { name: '绑定 Google 账号' });
+  await linkTitle.waitFor();
+  assert.equal(await page.locator('.auth-form').count(), 0);
+  assert.equal(await page.locator('.turnstile-widget').count(), 0);
+  assert(await page.getByLabel('ZINC NET 密码').isVisible());
+  assert(await linkTitle.evaluate(el => document.activeElement === el));
+  await page.getByRole('button', { name: '返回登录' }).click();
+  await create.waitFor();
+  googleLink = false;
   await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
   await page.getByText('new@example.test', { exact: true }).waitFor();
+  assert.equal(await page.locator('.auth-form').count(), 0);
   assert.equal(googleCompleted, 0);
   await page.getByRole('button', { name: 'Mock CAPTCHA', exact: true }).click();
   await page.waitForURL('**/#/dashboard');
@@ -865,6 +894,8 @@ try {
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');
 } finally {
+  loginConfigGate?.release();
+  googleStatusGate?.release();
   shopCurrencyGate?.release();
   orderCurrencyGate?.release();
   releaseStats?.();
