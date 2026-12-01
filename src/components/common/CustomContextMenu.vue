@@ -2,21 +2,12 @@
   <transition name="context-menu">
     <div 
       v-if="show" 
+      ref="menu"
       class="custom-context-menu" 
       :style="{ top: position.y + 'px', left: position.x + 'px' }"
       @click.stop
     >
       <div class="menu-items">
-        <div class="menu-item" @click="handleCopy" v-if="canCopy">
-          <div class="menu-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-          </div>
-          <div class="menu-text">{{ $t('contextMenu.copy') }}</div>
-        </div>
-        <div class="menu-divider" v-if="canCopy && (canRefresh || canNavigate)"></div>
         <div class="menu-item" @click="handleRefresh">
           <div class="menu-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -27,57 +18,31 @@
           </div>
           <div class="menu-text">{{ $t('contextMenu.refresh') }}</div>
         </div>
-        <div class="menu-item" @click="handleBack">
-          <div class="menu-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5"></path>
-              <path d="M12 19l-7-7 7-7"></path>
-            </svg>
-          </div>
-          <div class="menu-text">{{ $t('contextMenu.back') }}</div>
-        </div>
-        <div class="menu-item" @click="handleForward">
-          <div class="menu-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14"></path>
-              <path d="M12 5l7 7-7 7"></path>
-            </svg>
-          </div>
-          <div class="menu-text">{{ $t('contextMenu.forward') }}</div>
-        </div>
       </div>
     </div>
   </transition>
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 
 export default {
   name: 'CustomContextMenu',
   setup() {
+    const menu = ref(null);
     const show = ref(false);
     const position = ref({ x: 0, y: 0 });
-    const selectedText = ref('');
-    const router = useRouter();
-    
-    const canCopy = ref(false);
-    const canRefresh = ref(true);
-    const canNavigate = ref(true);
-    
-    const handleContextMenu = (event) => {
+    const handleContextMenu = async (event) => {
       event.preventDefault();
       
-      const selection = window.getSelection();
-      selectedText.value = selection.toString();
-      canCopy.value = selection.toString().length > 0;
-      
-      const x = Math.min(event.clientX, window.innerWidth - 200);
-      const y = Math.min(event.clientY, window.innerHeight - 160);
-      
-      position.value = { x, y };
       show.value = true;
+      await nextTick();
+      if (!show.value || !menu.value) return;
+
+      position.value = {
+        x: Math.max(0, Math.min(event.clientX, window.innerWidth - menu.value.offsetWidth)),
+        y: Math.max(0, Math.min(event.clientY, window.innerHeight - menu.value.offsetHeight))
+      };
       
       setTimeout(() => {
         const menuItems = document.querySelectorAll('.menu-item');
@@ -100,31 +65,8 @@ export default {
       }
     };
     
-    const handleCopy = async () => {
-      try {
-        if (selectedText.value) {
-          await navigator.clipboard.writeText(selectedText.value);
-        }
-      } catch (err) {
-        console.error('复制失败:', err);
-      }
-      handleClickOutside();
-    };
-    
-    const handleRefresh = () => {
-      window.location.reload();
-    };
-    
-    const handleBack = () => {
-      router.back();
-      handleClickOutside();
-    };
-    
-    const handleForward = () => {
-      router.forward();
-      handleClickOutside();
-    };
-    
+    const handleRefresh = () => window.location.reload();
+
     onMounted(() => {
       document.addEventListener('contextmenu', handleContextMenu);
       document.addEventListener('click', handleClickOutside);
@@ -140,15 +82,10 @@ export default {
     });
     
     return {
+      menu,
       show,
       position,
-      canCopy,
-      canRefresh,
-      canNavigate,
-      handleCopy,
-      handleRefresh,
-      handleBack,
-      handleForward
+      handleRefresh
     };
   }
 };
@@ -204,12 +141,6 @@ export default {
     background-color: rgba(var(--theme-color-rgb), 0.2);
     transform: scale(0.98);
   }
-}
-
-.menu-divider {
-  height: 1px;
-  background-color: rgba(var(--theme-color-rgb), 0.1);
-  margin: 4px 0;
 }
 
 .menu-icon {

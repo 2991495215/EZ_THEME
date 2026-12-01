@@ -639,7 +639,8 @@ try {
   assert.equal(await page.locator('.client-guide-tabs').getAttribute('aria-label'), 'Select operating system');
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.client-guide-section').innerText()));
   await page.getByText('VPS buying guide', { exact: true }).waitFor();
-  await page.locator('.notice-item .btn-notice').nth(1).click();
+  const noticeTrigger = page.locator('.notice-item .btn-notice').nth(1);
+  await noticeTrigger.click();
   await page.getByText('Open the server monitor from the Nodes page to view server status.', { exact: true }).waitFor();
   const noticeModal = page.locator('.notice-modal');
   const previousNotice = noticeModal.getByRole('button', { name: 'Previous', exact: true });
@@ -684,7 +685,18 @@ try {
   await page.setViewportSize(previousViewport);
   await page.evaluate(() => window.tickNoticeRotation());
   assert.equal(await page.locator('.notice-modal .popup-title').textContent(), 'VPS buying guide');
-  await page.locator('.notice-modal .popup-close-btn').click();
+  const noticeDialog = page.getByRole('dialog', { name: 'VPS buying guide' });
+  const noticeHeaderClose = noticeDialog.locator('.popup-close-btn');
+  const noticeFooterClose = noticeDialog.locator('.notice-modal-footer button').last();
+  assert(await noticeDialog.evaluate(dialog => dialog.matches(':modal')));
+  await noticeHeaderClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  assert(await noticeFooterClose.evaluate(button => document.activeElement === button));
+  await page.keyboard.press('Tab');
+  assert(await noticeHeaderClose.evaluate(button => document.activeElement === button));
+  await page.keyboard.press('Escape');
+  await noticeDialog.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement?.matches('.notice-card .btn-notice:nth-child(2)'));
   await page.evaluate(() => {
     window.noticeSlideDistances = [];
     document.addEventListener('transitionrun', event => {
@@ -768,6 +780,17 @@ try {
     await page.getByText(expected === 'zh-CN' ? '美国S12' : 'United States S12', { exact: true }).waitFor();
   }
   assert(!requests.some(url => /\/(?:vi-VN|zh-TW|ja-JP|ko-KR|ru-RU|fa-IR)-/.test(url)));
+  const contextMenu = page.locator('.custom-context-menu');
+  const { width, height } = page.viewportSize();
+  await page.mouse.click(width - 2, height - 2, { button: 'right' });
+  const refresh = contextMenu.locator('.menu-item.appear').getByText('Refresh Page', { exact: true });
+  await refresh.waitFor();
+  assert.equal(await contextMenu.locator('.menu-item').count(), 1);
+  const bounds = await contextMenu.boundingBox();
+  assert(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width && bounds.y + bounds.height <= height);
+  const currentUrl = page.url();
+  await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), refresh.click()]);
+  assert.equal(page.url(), currentUrl);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');

@@ -551,11 +551,7 @@ export default {
         telegramError: '获取Telegram信息失败'
     },
     contextMenu: {
-        refresh: '刷新页面',
-        back: '返回上一页',
-        forward: '前进下一页',
-        copy: '复制',
-        paste: '粘贴'
+        refresh: '刷新页面'
     },
     service: {
         title: '在线客服',

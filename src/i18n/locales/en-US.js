@@ -552,11 +552,7 @@ export default {
         telegramError: 'Failed to retrieve Telegram information'
     },
     contextMenu: {
-        refresh: 'Refresh Page',
-        back: 'Go Back',
-        forward: 'Go Forward',
-        copy: 'Copy',
-        paste: 'Paste'
+        refresh: 'Refresh Page'
     },
     service: {
         title: 'Online Support',
