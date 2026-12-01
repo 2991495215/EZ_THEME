@@ -315,8 +315,8 @@ try {
     if (route === '/forgot-password') assert.match(await page.locator('label[for="newPassword"]').textContent(), /新密码/);
   }
   for (const [language, message] of [
-    ['zh-CN', '请使用常用邮箱，临时邮箱无法注册。'],
-    ['en-US', 'Please use a permanent email address. Temporary email addresses are not accepted.'],
+    ['zh-CN', '请勿使用临时邮箱'],
+    ['en-US', 'Please do not use a temporary email address.'],
   ]) {
     await page.evaluate(language => localStorage.setItem('language', language), language);
     await page.goto(origin + '#/register');
