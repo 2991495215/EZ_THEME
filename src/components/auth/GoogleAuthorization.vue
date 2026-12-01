@@ -286,7 +286,7 @@ onMounted(async () => {
   border-radius: 8px;
 }
 .google-sign-in:not(:disabled):hover { background: #e8eaed; }
-:global(body.dark-theme) .google-sign-in { color: #e3e3e3; background: #2a2b2e; border-color: #55575b; }
-:global(body.dark-theme) .google-sign-in:not(:disabled):hover { background: #35363a; }
+:global(body.dark-theme .google-sign-in) { color: #e3e3e3; background: #2a2b2e; border-color: #55575b; }
+:global(body.dark-theme .google-sign-in:not(:disabled):hover) { background: #35363a; }
 .google-sign-in:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
 </style>
