@@ -70,7 +70,7 @@
         <div v-else-if="notices?.data?.length" class="card-body">
           <transition :name="noticeSlide" mode="out-in">
             <div class="notice-item" v-if="notices.data[currentNoticeIndex]" :key="currentNoticeIndex">
-              <div class="notice-title">{{ translateContent(notices.data[currentNoticeIndex].title) }}</div>
+              <div class="notice-title">{{ notices.data[currentNoticeIndex].title }}</div>
               <div class="notice-footer">
                 <div class="notice-date">{{ formatDate(notices.data[currentNoticeIndex].created_at) }}</div>
                 <div class="notice-nav">
@@ -110,7 +110,7 @@
           <transition name="popup-slide">
             <div v-if="showNoticeDetails" class="notice-modal" @click.stop>
               <div class="notice-modal-header">
-                <h2 id="dashboard-notice-title" class="popup-title">{{ translateContent(notices.data[currentNoticeIndex].title) }}</h2>
+                <h2 id="dashboard-notice-title" class="popup-title">{{ notices.data[currentNoticeIndex].title }}</h2>
                 <button class="popup-close-btn" autofocus :aria-label="$t('common.close')" @click="closeNoticeModal">
                   <IconX :size="20"/>
                 </button>
@@ -711,7 +711,7 @@
 </template>
 
 <script>
-import { localizeText, localizeHtml } from '@/utils/localizedContent';
+import { localizeText } from '@/utils/localizedContent';
 import {
   computed,
   inject,
@@ -1854,9 +1854,9 @@ export default {
           }
         });
 
-        return localizeHtml(tempDiv.innerHTML, locale.value);
+        return tempDiv.innerHTML;
       } else {
-        return localizeHtml(md.render(content), locale.value);
+        return md.render(content);
       }
     });
 

@@ -674,10 +674,10 @@ try {
   await page.locator('.legal-dialog-close').click();
   assert.equal(await page.locator('.client-guide-tabs').getAttribute('aria-label'), 'Select operating system');
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.client-guide-section').innerText()));
-  await page.getByText('VPS buying guide', { exact: true }).waitFor();
+  await page.getByText('服务器购买建议', { exact: true }).waitFor();
   const noticeTrigger = page.locator('.notice-item .btn-notice').nth(1);
   await noticeTrigger.click();
-  await page.getByText('Open the server monitor from the Nodes page to view server status.', { exact: true }).waitFor();
+  await page.getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
   const noticeModal = page.locator('.notice-modal');
   const previousNotice = noticeModal.getByRole('button', { name: 'Previous', exact: true });
   const nextNotice = noticeModal.getByRole('button', { name: 'Next', exact: true });
@@ -714,14 +714,14 @@ try {
     assert(await noticeBody.evaluate(body => { body.scrollTop = body.scrollHeight; return body.scrollTop > 0; }));
     assert(await nextNotice.isDisabled());
     await previousNotice.click();
-    await noticeModal.getByRole('heading', { name: 'VPS buying guide', exact: true }).waitFor();
+    await noticeModal.getByRole('heading', { name: '服务器购买建议', exact: true }).waitFor();
     assert.deepEqual(await noticeLayout(), initialLayout);
     assert.equal(await noticeBody.evaluate(body => body.scrollTop), 0);
   }
   await page.setViewportSize(previousViewport);
   await page.evaluate(() => window.tickNoticeRotation());
-  assert.equal(await page.locator('.notice-modal .popup-title').textContent(), 'VPS buying guide');
-  const noticeDialog = page.getByRole('dialog', { name: 'VPS buying guide' });
+  assert.equal(await page.locator('.notice-modal .popup-title').textContent(), '服务器购买建议');
+  const noticeDialog = page.getByRole('dialog', { name: '服务器购买建议' });
   const noticeHeaderClose = noticeDialog.locator('.popup-close-btn');
   const noticeFooterClose = noticeDialog.locator('.notice-modal-footer button').last();
   assert(await noticeDialog.evaluate(dialog => dialog.matches(':modal')));
@@ -752,6 +752,10 @@ try {
   await changeLanguage('简体中文');
   await page.getByText('当前出口检测', { exact: true }).waitFor();
   await page.getByText('服务器购买建议', { exact: true }).waitFor();
+  await noticeTrigger.click();
+  await noticeDialog.getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await noticeDialog.waitFor({ state: 'hidden' });
   await changeLanguage('English');
   await page.evaluate(() => { window.testNow += 31000; });
   await navigate('/shop');
