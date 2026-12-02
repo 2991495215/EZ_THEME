@@ -542,6 +542,8 @@ export default {
         bindTelegram: 'Bind Telegram Bot',
         telegramStep1: 'Step 1',
         telegramStep2: 'Step 2',
+        telegramSubscriptionTip: 'Open the link and select Start in Telegram to enable expiry reminders. The link expires in 5 minutes.',
+        telegramSubscriptionError: 'Could not create a Telegram link. Please try again.',
         telegramSearchTip: 'Open Telegram Search',
         telegramSendCommand: 'Send the following command to the bot',
         commandCopied: 'Command copied to clipboard',

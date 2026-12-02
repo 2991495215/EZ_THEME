@@ -382,7 +382,7 @@
 
         <!-- Telegram通信 -->
 
-        <div class="profile-card" v-if="(telegramConfig?.telegram_discuss_link || (telegramBotInfo && telegramBotInfo.username)) && !loadingTelegram">
+        <div class="profile-card" v-if="!loadingTelegram">
 
           <div class="card-header">
 
@@ -422,7 +422,7 @@
 
 
 
-              <button class="action-btn" @click="openTelegramBotModal" v-if="telegramBotInfo && telegramBotInfo.username">
+              <button class="action-btn" @click="openTelegramBotModal" :disabled="loadingTelegramLink">
 
                 <IconBrandTelegram :size="18" />
 
@@ -790,55 +790,8 @@
 
         <div class="modal-body">
 
-          <div class="step-container">
-
-            <div class="step-item">
-
-              <div class="step-number">{{ $t('profile.telegramStep1') }}</div>
-
-              <div class="step-content">
-
-                <p>{{ $t('profile.telegramSearchTip') }}
-
-                  <a :href="`https://t.me/${telegramBotInfo?.username}`" target="_blank" class="tg-link">
-
-                    @{{ telegramBotInfo?.username }}
-
-                  </a>
-
-                </p>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="step-item">
-
-              <div class="step-number">{{ $t('profile.telegramStep2') }}</div>
-
-              <div class="step-content">
-
-                <p>{{ $t('profile.telegramSendCommand') }}</p>
-
-                <div class="command-container">
-
-                  <pre class="command-text">/bind {{ subscriptionUrl }}</pre>
-
-                  <button class="copy-command-btn" @click="copyCommand">
-
-                    <IconCopy :size="16" />
-
-                  </button>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
+          <p>{{ $t('profile.telegramSubscriptionTip') }}</p>
+          <a v-if="telegramLink" :href="telegramLink" target="_blank" rel="noopener noreferrer" class="tg-link">@ZincNetNotifyBot</a>
 
         </div>
 
@@ -887,7 +840,7 @@ import {
 
   getCommConfig,
 
-  getTelegramBotInfo,
+  createTelegramSubscriptionLink,
 
   getUserSubscribe
 
@@ -980,11 +933,11 @@ const telegramConfig = ref({
 
 });
 
-const telegramBotInfo = ref(null);
+const telegramLink = ref('');
+const loadingTelegramLink = ref(false);
 
 const loadingTelegram = ref(false);
 
-const telegramError = ref('');
 
 const showTelegramBotModal = ref(false);
 
@@ -1199,73 +1152,16 @@ const fetchSubscribeInfo = async () => {
 
 
 const fetchTelegramInfo = async () => {
-
   loadingTelegram.value = true;
-
-  telegramError.value = '';
-
-
-
   try {
-
-    const [configResponse, botResponse] = await Promise.all([
-      getCommConfig(), getTelegramBotInfo().catch(() => null)
-    ]);
-
-    if (configResponse && configResponse.data) {
-
-      telegramConfig.value = configResponse.data;
-
-    }
-
-
-
-    try {
-
-
-
-      if (botResponse && botResponse.data) {
-
-        if (botResponse.data.message && botResponse.data.message.includes('Not Found')) {
-
-          telegramBotInfo.value = null;
-
-        } else {
-
-          telegramBotInfo.value = botResponse.data;
-
-        }
-
-      }
-
-    } catch (botErr) {
-
-      console.error('Failed to fetch Telegram bot info:', botErr);
-
-      telegramBotInfo.value = null;
-
-    }
-
-  } catch (err) {
-
-    console.error('Failed to fetch Telegram info:', err);
-
+    const response = await getCommConfig();
+    telegramConfig.value = response?.data ?? null;
+  } catch {
     telegramConfig.value = null;
-
-    telegramBotInfo.value = null;
-
   } finally {
-
     loadingTelegram.value = false;
-
-    if (!loading.value && !loadingSessions.value) {
-
-      loading.value = false;
-
-    }
-
+    if (!loadingSessions.value) loading.value = false;
   }
-
 };
 
 
@@ -1282,10 +1178,18 @@ const openTelegramGroup = () => {
 
 
 
-const openTelegramBotModal = () => {
-
-  showTelegramBotModal.value = true;
-
+const openTelegramBotModal = async () => {
+  loadingTelegramLink.value = true;
+  try {
+    const { data } = await createTelegramSubscriptionLink();
+    if (!/^https:\/\/t\.me\/ZincNetNotifyBot\?start=[A-Za-z0-9]{40}$/.test(data?.url ?? '')) throw new Error('Invalid Telegram link');
+    telegramLink.value = data.url;
+    showTelegramBotModal.value = true;
+  } catch {
+    error(t('profile.telegramSubscriptionError'));
+  } finally {
+    loadingTelegramLink.value = false;
+  }
 };
 
 
@@ -1298,31 +1202,6 @@ const closeTelegramBotModal = () => {
 
 
 
-const copyCommand = () => {
-
-  if (telegramBotInfo.value && subscriptionUrl.value) {
-
-    const command = `/bind ${subscriptionUrl.value}`;
-
-    navigator.clipboard.writeText(command)
-
-      .then(() => {
-
-        success(t('profile.commandCopied'));
-
-      })
-
-      .catch(err => {
-
-        console.error('Failed to copy command:', err);
-
-        error(t('common.copyFailed'));
-
-      });
-
-  }
-
-};
 
 
 

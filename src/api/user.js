@@ -141,16 +141,8 @@ export function getCommConfig() {
 
 
 
-export function getTelegramBotInfo() {
-
-    return request({
-
-        url: '/user/telegram/getBotInfo',
-
-        method: 'get'
-
-    });
-
+export function createTelegramSubscriptionLink() {
+    return request({ url: '/user/telegram/subscription-link', method: 'post' });
 }
 
 

@@ -541,6 +541,8 @@ export default {
         bindTelegram: '绑定 Telegram 机器人',
         telegramStep1: '第一步',
         telegramStep2: '第二步',
+        telegramSubscriptionTip: '点击链接，在 Telegram 中点「开始」开启到期提醒。链接 5 分钟内有效。',
+        telegramSubscriptionError: '无法生成 Telegram 绑定链接，请重试。',
         telegramSearchTip: '打开 Telegram 搜索',
         telegramSendCommand: '向机器人发送如下指令',
         commandCopied: '指令已复制到剪贴板',
