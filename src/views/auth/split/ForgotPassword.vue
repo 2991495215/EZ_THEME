@@ -774,6 +774,7 @@ export default {
         if (response && response.data) {
 
           Object.assign(config, response.data);
+          config.is_recaptcha = Number(response.data.captcha_reset_required ?? config.is_recaptcha);
 
 
 

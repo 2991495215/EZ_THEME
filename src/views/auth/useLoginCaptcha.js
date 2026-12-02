@@ -13,7 +13,12 @@ export function useLoginCaptcha() {
     loginCaptchaFailed.value = false;
     try {
       const { data } = await getWebsiteConfig();
-      if (Number(data?.is_captcha) !== 1 || data.captcha_type !== 'turnstile' || !data.turnstile_site_key) {
+      if (Number(data?.captcha_login_required ?? data?.is_captcha) === 0) {
+        loginCaptchaKey.value = '';
+        loginCaptchaReady.value = true;
+        return;
+      }
+      if (Number(data?.captcha_login_required ?? data?.is_captcha) !== 1 || data.captcha_type !== 'turnstile' || !data.turnstile_site_key) {
         throw new Error('Turnstile configuration unavailable');
       }
       loginCaptchaKey.value = data.turnstile_site_key;
