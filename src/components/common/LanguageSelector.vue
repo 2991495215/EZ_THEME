@@ -8,7 +8,7 @@
 
       <img :src="cnFlag" alt="中文" class="preload-flag">
 
-      <img :src="gbFlag" alt="English" class="preload-flag">
+      <img :src="usFlag" alt="English" class="preload-flag">
 
     </div>
 
@@ -83,7 +83,7 @@ import { setLanguage } from '@/i18n';
 
 import cnFlag from '@/assets/i18N/CN.svg';
 
-import gbFlag from '@/assets/i18N/GB.svg';
+import usFlag from '@/assets/i18N/US.svg';
 
 
 
@@ -119,7 +119,7 @@ export default {
 
         name: 'English',
 
-        flag: `<img src="${gbFlag}" alt="English" class="flag-image" style="width: 100%; height: 100%; object-fit: cover;">`
+        flag: `<img src="${usFlag}" alt="English" class="flag-image" style="width: 100%; height: 100%; object-fit: cover;">`
 
       },
 
@@ -243,7 +243,7 @@ export default {
 
       getCurrentLanguageFlag,
       cnFlag,
-      gbFlag,
+      usFlag,
 
     };
 
