@@ -15,6 +15,7 @@
 
           <div class="modal-header-actions">
             <a
+              v-if="machine"
               class="modal-probe-link"
               href="https://m.zinc.run"
               target="_blank"
@@ -174,13 +175,14 @@
 
           </template>
 
-          <template v-else>
-            <section class="probe-empty">
-              <IconAlertCircle :size="36" />
-              <h4>{{ auth.isLoggedIn ? t('site.unbound') : t('auth.guestMachineTitle') }}</h4>
-              <p>{{ auth.isLoggedIn ? t('site.bindingHint') : t('auth.guestMachineHint') }}</p>
-            </section>
-          </template>
+          <section v-else-if="!machineLoading && !machineError" class="probe-empty">
+            <IconAlertCircle :size="36" />
+            <template v-if="machineDetail">
+              <h4>{{ t('site.unbound') }}</h4>
+              <p>{{ t('site.bindingHint') }}</p>
+            </template>
+            <h4 v-else>{{ t('site.paidMachineHint') }}</h4>
+          </section>
         </div>
       </div>
     </div>
@@ -291,14 +293,7 @@ const normalizeLoadStatus = (status) => {
   return status;
 };
 
-const machine = computed(() => {
-  if (!auth.isLoggedIn) return null;
-  if (props.machineDetail && Object.prototype.hasOwnProperty.call(props.machineDetail, 'machine')) {
-    return props.machineDetail.machine;
-  }
-
-  return props.node?.machine || null;
-});
+const machine = computed(() => auth.isLoggedIn ? props.machineDetail?.machine : null);
 const trafficQuota = computed(() => auth.isLoggedIn ? machine.value?.traffic_quota : null);
 const loadStatus = computed(() => normalizeLoadStatus(machine.value?.load_status));
 const historyRows = computed(() => {

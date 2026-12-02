@@ -50,6 +50,7 @@ export default {
         "currentNode": "当前节点",
         "noRelated": "暂无关联节点",
         "unbound": "未绑定服务器",
+        "paidMachineHint": "购买套餐后显示当前服务器详细状态",
         "bindingHint": "后台服务器管理绑定后，这里会显示当前节点所处服务器名称和状态。",
         "disabled": "已停用",
         "online": "在线",

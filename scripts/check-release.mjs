@@ -54,6 +54,7 @@ const machine = { machine: { id: 1, name: 'Test server', is_active: true, last_s
 const context = await browser.newContext({ locale: 'zh-CN', colorScheme: 'light', viewport: { width: 1440, height: 900 } });
 const requests = [], errors = [], unexpected = [];
 let languageRegression = false;
+let machineAccess = true;
 let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
@@ -205,7 +206,7 @@ try {
         return route.fulfill({ status: 409, json: { message: 'Price changed' } });
       }
       else if (endpoint.endsWith('/server/fetch')) data = nodes;
-      else if (endpoint.endsWith('/server/machine')) data = machine;
+      else if (endpoint.endsWith('/server/machine')) data = machineAccess ? machine : null;
       else if (endpoint.endsWith('/knowledge/fetch')) {
         if (url.searchParams.get('language') === 'en-US') {
           await new Promise(resolve => { releaseEnglish = resolve; });
@@ -396,7 +397,13 @@ try {
         <= document.querySelector('.static-layout .top-toolbar').getBoundingClientRect().left), 'mobile header overlap: ' + width);
     }
   }
-  assert.equal(await page.locator('.node-item .more-btn').count(), 0);
+  const machineRequests = () => requests.filter(url => url.includes('/server/machine')).length;
+  const purchaseHint = page.getByText('购买套餐后显示当前服务器详细状态', { exact: true });
+  await page.locator('.more-btn').first().click();
+  await purchaseHint.waitFor();
+  assert.equal(machineRequests(), 0);
+  assert.equal(await page.locator('.modal-probe-link').count(), 0);
+  await page.locator('.modal-close-btn').click();
   assert(await page.locator('.node-item').nth(2).locator('.node-status.warning:not(.offline)').isVisible());
   const cards = await page.locator('.node-item').allTextContents();
   assert.match(cards[0], /CN2/); assert.match(cards[0], /CMIN2/); assert(!cards[0].includes('9929'));
@@ -632,8 +639,16 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.locator('.method-icon').evaluate(el => el.getBoundingClientRect().width), expected);
   }
-  failCharts = true;
   await navigate('/nodes');
+  machineAccess = false;
+  const beforeMachineRequests = machineRequests();
+  await page.locator('.more-btn').first().click();
+  await purchaseHint.waitFor();
+  assert.equal(machineRequests(), beforeMachineRequests + 1);
+  assert.equal(await page.locator('.modal-probe-link').count(), 0);
+  await page.locator('.modal-close-btn').click();
+  machineAccess = true;
+  failCharts = true;
   await page.locator('.more-btn').first().click();
   const retry = page.locator('.node-detail-modal-overlay [role=alert] button');
   await retry.waitFor();

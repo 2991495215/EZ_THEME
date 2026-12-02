@@ -97,7 +97,7 @@
                 </div>
               </div>
 
-              <div v-if="showNodeRate && canViewNodeInfo" class="node-actions">
+              <div v-if="canOpenNodeDetail" class="node-actions">
                 <button class="more-btn" @click="openNodeDetail(node)" :aria-label="$t('site.viewStatus')">
                   <IconDotsVertical :size="18" />
                 </button>
@@ -137,7 +137,7 @@
 
     <NodeDetailModal 
 
-      v-if="canViewNodeInfo"
+      v-if="canOpenNodeDetail"
 
       :show="showDetailModal" 
 
@@ -216,7 +216,7 @@ const displayNodes = computed(() => nodes.value.map(node => ({
 const showNodeDetails = ref(NODES_CONFIG.showNodeDetails); 
 const showNodeRate = ref(NODES_CONFIG.showNodeRate);
 
-const canViewNodeInfo = computed(() => auth.isLoggedIn && NODES_CONFIG.allowViewNodeInfo);
+const canOpenNodeDetail = NODES_CONFIG.allowViewNodeInfo;
 
 
 const backendOnlineTotal = ref(null);
@@ -285,14 +285,14 @@ const selectedRelatedNodes = computed(() => {
 
 
 const openNodeDetail = (node) => {
-  if (!canViewNodeInfo.value) return;
+  if (!canOpenNodeDetail) return;
 
   selectedNode.value = node;
   selectedMachineDetail.value = null;
   machineDetailError.value = '';
 
   showDetailModal.value = true;
-  fetchNodeMachineDetail(node);
+  if (auth.isLoggedIn) fetchNodeMachineDetail(node);
 
 };
 

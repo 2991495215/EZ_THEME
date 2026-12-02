@@ -50,6 +50,7 @@ export default {
         "currentNode": "Current node",
         "noRelated": "No related nodes",
         "unbound": "No server assigned",
+        "paidMachineHint": "Purchase a plan to view this server’s detailed status",
         "bindingHint": "Assign this node to a server in the admin panel to display its server name and status here.",
         "disabled": "disabled",
         "online": "online",
