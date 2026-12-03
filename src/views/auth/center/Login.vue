@@ -148,7 +148,7 @@
 
 
 
-        <LoginCaptcha v-if="!loginCaptchaReady || loginCaptchaKey" :key="loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+        <LoginCaptcha v-if="loginCaptchaRequired" :key="loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
           @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
         <button
 
@@ -156,7 +156,7 @@
 
           class="btn btn-primary btn-block"
 
-          :disabled="loading || !loginCaptchaReady || (!!loginCaptchaKey && !loginCaptchaToken)"
+          :disabled="loading || (loginCaptchaRequired && (!loginCaptchaReady || !loginCaptchaToken))"
 
         >
 
@@ -582,8 +582,11 @@ export default {
 
       try {
 
-        await captcha.loadLoginCaptcha();
-        if (!captcha.loginCaptchaReady.value || (captcha.loginCaptchaKey.value && !captcha.loginCaptchaToken.value)) return;
+        if (!await captcha.loadLoginCaptcha()) {
+          showToast(t('messages.configLoadFailed'), 'error');
+          return;
+        }
+        if (!captcha.loginCaptchaReady.value || (captcha.loginCaptchaRequired.value && !captcha.loginCaptchaToken.value)) return;
         const response = await login(formData, captcha.loginCaptchaToken.value);
 
 

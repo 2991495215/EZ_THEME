@@ -93,12 +93,12 @@
               </router-link>
             </div>
 
-            <LoginCaptcha v-if="!loginCaptchaReady || loginCaptchaKey" :key="loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+            <LoginCaptcha v-if="loginCaptchaRequired" :key="loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
               @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
             <button
               type="submit"
               class="btn btn-primary btn-block"
-              :disabled="loading || !loginCaptchaReady || (!!loginCaptchaKey && !loginCaptchaToken)"
+              :disabled="loading || (loginCaptchaRequired && (!loginCaptchaReady || !loginCaptchaToken))"
             >
               <span v-if="loading" class="loading-wrapper">
                 <span>{{ $t('common.loading') }}</span>
@@ -370,8 +370,11 @@ export default {
       loading.value = true;
 
       try {
-        await captcha.loadLoginCaptcha();
-        if (!captcha.loginCaptchaReady.value || (captcha.loginCaptchaKey.value && !captcha.loginCaptchaToken.value)) return;
+        if (!await captcha.loadLoginCaptcha()) {
+          showToast(t('messages.configLoadFailed'), 'error');
+          return;
+        }
+        if (!captcha.loginCaptchaReady.value || (captcha.loginCaptchaRequired.value && !captcha.loginCaptchaToken.value)) return;
         const response = await login(formData, captcha.loginCaptchaToken.value);
 
         showToast(response.message || t('auth.loginSuccess'), 'success', 3000);

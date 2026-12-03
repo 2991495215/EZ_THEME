@@ -8,6 +8,7 @@ export function useLoginCaptcha() {
   const googleCaptchaKey = ref('');
   const googleCaptchaRequired = ref(null);
   const loginCaptchaReady = ref(false);
+  const loginCaptchaRequired = ref(false);
 
   const loginCaptchaFailed = ref(false);
 
@@ -26,13 +27,16 @@ export function useLoginCaptcha() {
       googleCaptchaKey.value = siteKey;
       const registrationRequired = Number(data?.captcha_registration_required ?? data?.is_recaptcha ?? data?.is_captcha);
       googleCaptchaRequired.value = registrationRequired === 0 || registrationRequired === 1 ? registrationRequired === 1 : null;
-      if (Number(data?.captcha_login_required ?? data?.is_captcha) === 0) {
+      const required = Number(data?.captcha_login_required ?? data?.is_captcha);
+      if (required !== 0 && required !== 1) throw new Error('Invalid login CAPTCHA policy');
+      loginCaptchaRequired.value = required === 1;
+      if (!loginCaptchaRequired.value) {
         if (loginCaptchaKey.value) loginCaptchaToken.value = '';
         loginCaptchaKey.value = '';
         loginCaptchaReady.value = true;
         return true;
       }
-      if (Number(data?.captcha_login_required ?? data?.is_captcha) !== 1 || data.captcha_type !== 'turnstile' || !data.turnstile_site_key) {
+      if (!siteKey) {
         loginCaptchaReady.value = false;
         loginCaptchaKey.value = '';
         loginCaptchaFailed.value = true;
@@ -56,5 +60,5 @@ export function useLoginCaptcha() {
   });
   onBeforeUnmount(() => window.removeEventListener('focus', loadLoginCaptcha));
 
-  return { loginCaptcha, loginCaptchaToken, loginCaptchaKey, googleCaptchaKey, googleCaptchaRequired, loginCaptchaReady, loginCaptchaFailed, loadLoginCaptcha };
+  return { loginCaptcha, loginCaptchaToken, loginCaptchaKey, googleCaptchaKey, googleCaptchaRequired, loginCaptchaReady, loginCaptchaRequired, loginCaptchaFailed, loadLoginCaptcha };
 }
