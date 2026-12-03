@@ -1062,6 +1062,28 @@ try {
   await page.waitForURL('**/#/dashboard');
   assert.equal(googleCompleted, 1);
   console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
+  await page.route('**/api/v1/passport/telegram/status', route => route.fulfill({ json: { data: { enabled: true } } }));
+  await page.route('**/api/v1/passport/telegram/login', route => {
+    const { code } = route.request().postDataJSON();
+    assert.match(code, /^[A-F0-9]{12}$/);
+    return code === '012345ABCDEF' ? route.fulfill({ json: { data: { token: 'mock-token', auth_data: 'Bearer mock-auth' } } })
+      : route.fulfill({ status: 422, json: { message: 'Invalid code' } });
+  });
+  await context.clearCookies();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(origin + '#/login');
+  await page.reload();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.locator('.telegram-login summary').click();
+  const telegramForm = page.locator('.telegram-login-form');
+  assert.equal(await telegramForm.locator('a').getAttribute('href'), 'https://t.me/ZincNetNotifyBot?start=login');
+  await telegramForm.locator('input').fill('000000000000');
+  await telegramForm.locator('button').click();
+  await telegramForm.getByRole('alert').waitFor();
+  await telegramForm.locator('input').fill('012345ABCDEF');
+  await telegramForm.locator('button').click();
+  await page.waitForURL('**/#/dashboard');
+  console.log('PASS: Telegram login handles a rejected code and enters the dashboard with a valid code');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');

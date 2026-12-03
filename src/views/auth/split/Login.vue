@@ -117,6 +117,7 @@
                 @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
             </template>
           </GoogleAuthorization>
+          <TelegramLogin v-if="!googleStep" />
 
           <div v-if="!googleStep" class="auth-footer">
             <div class="auth-divider">
@@ -164,6 +165,7 @@ import IconEyeOff from '@/components/icons/IconEyeOff.vue';
 import { login, checkLoginStatus } from '@/api/auth';
 import LoginCaptcha from '../LoginCaptcha.vue';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
+import TelegramLogin from '@/components/auth/TelegramLogin.vue';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 import { validateEmail, validateRequired } from '@/utils/validators';
 
@@ -178,6 +180,7 @@ export default {
   name: 'LoginView',
   components: {
     GoogleAuthorization,
+    TelegramLogin,
     LoginCaptcha,
     ThemeToggle,
     LanguageSelector,
