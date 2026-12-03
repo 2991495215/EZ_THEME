@@ -462,6 +462,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 640 });
+    assert.equal(await page.locator('.shop-container').evaluate(el => getComputedStyle(el).paddingBottom), '0px');
     await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
     await page.waitForFunction(() => document.querySelector('#privacyLabel').getBoundingClientRect().bottom
       < document.querySelector('.slide-tabs-container').getBoundingClientRect().top);

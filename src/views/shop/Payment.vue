@@ -1730,9 +1730,6 @@ export default {
       flex-direction: column;
     }
     
-    .right-column {
-      margin-bottom: 60px; 
-    }
   }
   
   @media (max-width: 768px) {
@@ -1742,9 +1739,6 @@ export default {
   @media (max-width: 480px) {
     padding-bottom: 120px;
     
-    .right-column {
-      margin-bottom: 90px; 
-    }
     
     .product-info, .order-info {
       .info-row {

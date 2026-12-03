@@ -1932,8 +1932,6 @@ const addImageToInput = (imgUrl) => {
 
     gap: 1rem;
 
-    margin-bottom: 80px;
-
     position: relative;
 
     z-index: 5;
@@ -2053,8 +2051,6 @@ const addImageToInput = (imgUrl) => {
     color: var(--text-muted);
 
     font-size: 1rem;
-
-    margin-bottom: 80px;
 
     position: relative;
 

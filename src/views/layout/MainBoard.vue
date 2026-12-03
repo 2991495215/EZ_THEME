@@ -121,4 +121,11 @@ const authScope = computed(() => auth.token || 'guest');
 
 }
 
+@media (max-width: 768px) {
+  // The shared layout and footer leave room for the fixed navigation.
+  .content-area .view-wrapper > :deep(*) {
+    padding-bottom: 0;
+  }
+}
+
 </style> 
