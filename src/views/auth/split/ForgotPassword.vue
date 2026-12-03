@@ -46,7 +46,7 @@
 
 
 
-        <div class="auth-form-container" v-if="configLoading">
+        <div class="auth-form-container zinc-auth-card" v-if="configLoading">
 
           <div class="loading-container">
 
@@ -60,7 +60,7 @@
 
 
 
-        <div class="auth-form-container" v-else>
+        <div class="auth-form-container zinc-auth-card" v-else>
 
           <div class="auth-header">
 
@@ -119,6 +119,11 @@
             </div>
 
 
+
+            <LoginCaptcha v-if="config.is_recaptcha === 1 && config.captcha_type === 'turnstile'"
+              ref="resetTurnstile" class="form-group reset-turnstile" :key="captchaConfig.siteKey"
+              :site-key="captchaConfig.siteKey" :failed="!captchaConfig.siteKey"
+              @verified="captchaResponse = $event" @retry="handleWindowFocus" />
 
             <div class="form-group">
 
@@ -344,8 +349,7 @@
 
           <div v-else-if="captchaConfig.type === 'cloudflare'" class="cloudflare-captcha" @click.stop>
 
-            <TurnstileWidget v-if="config.captcha_type === 'turnstile' && !isClosingModal" :site-key="captchaConfig.siteKey" @verified="handleCaptchaModalResponse" />
-            <div v-else id="modal-turnstile"></div>
+            <div id="modal-turnstile"></div>
 
           </div>
 
@@ -417,7 +421,7 @@ import { resetPassword, sendEmailVerify, checkLoginStatus, getWebsiteConfig } fr
 
 import DomainAuthAlert from '@/components/common/DomainAuthAlert.vue';
 
-import TurnstileWidget from '../TurnstileWidget.vue';
+import LoginCaptcha from '../LoginCaptcha.vue';
 import { CAPTCHA_CONFIG, AUTH_LAYOUT_CONFIG, SITE_CONFIG, AUTH_CONFIG } from '@/utils/baseConfig';
 
 import AuthPopup from '@/components/auth/AuthPopup.vue';
@@ -488,7 +492,7 @@ export default {
   name: 'ForgotPasswordView',
 
   components: {
-    TurnstileWidget,
+    LoginCaptcha,
 
     ThemeToggle,
 
@@ -715,6 +719,7 @@ export default {
 
 
     const captchaResponse = ref('');
+    const resetTurnstile = ref(null);
 
 
 
@@ -761,11 +766,11 @@ export default {
 
 
 
-    const fetchWebsiteConfig = async () => {
+    const fetchWebsiteConfig = async (quiet = false) => {
 
       try {
 
-        configLoading.value = true;
+        if (!quiet) configLoading.value = true;
 
         const response = await getWebsiteConfig();
 
@@ -809,7 +814,7 @@ export default {
 
       } finally {
 
-        configLoading.value = false;
+        if (!quiet) configLoading.value = false;
 
       }
 
@@ -1215,7 +1220,6 @@ export default {
 
 
     const handleCaptchaModalResponse = (response) => {
-      if (config.captcha_type === 'turnstile' && captchaModalResponse.value) return;
 
 
 
@@ -1336,11 +1340,23 @@ export default {
 
 
 
-      if (!await fetchWebsiteConfig() || loading.value || cooldown.value > 0) return;
+      if (!await fetchWebsiteConfig(true) || loading.value || cooldown.value > 0) return;
+
+      if (config.is_recaptcha === 1 && config.captcha_type === 'turnstile') {
+        if (!captchaResponse.value) {
+          showToast(t(captchaConfig.siteKey ? 'auth.captchaRequired' : 'auth.captchaUnavailable'), 'info');
+          resetTurnstile.value?.$el.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        try {
+          await sendVerificationCodeWithCaptcha(captchaResponse.value);
+        } finally {
+          resetTurnstile.value?.reset();
+        }
+        return;
+      }
 
       if (config.is_recaptcha === 1 && captchaConfig.siteKey) {
-
-        if (config.captcha_type === 'turnstile') return showCaptchaModalDialog();
         const captchaSuccessElement = document.querySelector('.cloudflare-success-message') ||
 
                                      document.querySelector('.recaptcha-success');
@@ -1493,7 +1509,7 @@ export default {
 
 
 
-        if (config.is_recaptcha === 1) {
+        if (config.is_recaptcha === 1 && config.captcha_type !== 'turnstile') {
 
           if (captchaResponse.value) {
 
@@ -1549,11 +1565,7 @@ export default {
 
 
 
-    const handleWindowFocus = () => {
-      if (configLoaded.value && config.is_recaptcha === 1) {
-        loadCaptchaScript();
-      }
-    };
+    const handleWindowFocus = () => fetchWebsiteConfig(true);
 
     onMounted(() => {
 
@@ -1758,6 +1770,9 @@ export default {
       cooldown,
 
       sendVerificationCode,
+      captchaResponse,
+      resetTurnstile,
+      handleWindowFocus,
 
       handleSubmit,
 

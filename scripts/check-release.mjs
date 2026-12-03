@@ -339,9 +339,17 @@ try {
   }
   assert.equal(new Set(requests.filter(url => /(?:zh-CN|en-US|vi-VN|zh-TW|ja-JP|ko-KR|ru-RU|fa-IR)-/.test(url))).size, 2);
   assert(!requests.some(url => /txz\.png|fonts\.googleapis/.test(url)));
+  const authDimensions = () => page.locator('.zinc-auth-card:has(.auth-form)').evaluate(card => {
+    const { paddingInlineStart, paddingBlockStart } = getComputedStyle(card);
+    return [card.getBoundingClientRect().width, paddingInlineStart, paddingBlockStart,
+      card.querySelector('.auth-logo img').getBoundingClientRect().width];
+  });
+  const loginDimensions = await authDimensions();
+  assert.equal(loginDimensions[3], 54);
   for (const route of ['/register', '/forgot-password']) {
     await navigate(route);
     await page.locator('#verificationCode').waitFor();
+    assert.deepEqual(await authDimensions(), loginDimensions, route + ' card and logo should match login');
     assert.equal(await page.locator('#verificationCode').getAttribute('placeholder'), '请输入验证码');
     if (route === '/register') {
       const inline = page.locator('.captcha-container [data-test-captcha][data-size="flexible"]');
@@ -384,13 +392,23 @@ try {
   assert.equal(await page.locator('.captcha-container [data-test-captcha]').count(), 0);
   registerCaptchaRequired = 1;
   resetCaptchaRequired = 0;
+  const recoveryConfig = page.waitForResponse(r => r.url().includes('/guest/comm/config') && r.ok());
   await navigate('/forgot-password');
+  await recoveryConfig;
+  await page.locator('#newPassword').waitFor();
+  assert.equal(await page.locator('.reset-turnstile').count(), 0);
   await page.locator('#email').fill('scope@example.test');
   resetCaptchaRequired = 1;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const recoveryCaptcha = page.locator('.auth-form .reset-turnstile [data-test-captcha]');
+  await recoveryCaptcha.waitFor();
   await page.locator('.send-code-btn').click();
-  await page.locator('.captcha-modal [data-test-captcha]').waitFor();
+  await page.getByText('请完成人机验证', { exact: true }).waitFor();
   assert.equal(verificationAttempts, 4);
-  await page.locator('.captcha-modal [data-test-captcha]').click();
+  assert.equal(await page.locator('.captcha-modal').count(), 0);
+  await recoveryCaptcha.click();
+  assert.equal(verificationAttempts, 4, 'CAPTCHA must not send email by itself');
+  await page.locator('.send-code-btn').click();
   await page.waitForFunction(() => /\d+s/.test(document.querySelector('.send-code-btn')?.textContent || ''));
   assert.equal(verificationAttempts, 5);
   console.log('PASS: registration and password recovery read their current email-code scopes');

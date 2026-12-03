@@ -33,7 +33,7 @@
     </div>
     <form v-else-if="pending" class="google-step" aria-labelledby="google-step-title" @submit.prevent="complete">
       <header class="google-step-header">
-        <img :src="googleLogo" width="24" height="24" alt="" />
+        <img :src="googleLogo" width="32" height="32" alt="" />
         <h1 id="google-step-title" ref="stepTitle" tabindex="-1">{{ pending.next === 'link' ? (zh ? '绑定 Google 账号' : 'Connect your Google account') : (zh ? '继续 Google 登录' : 'Continue with Google') }}</h1>
         <p class="google-email">{{ pending.email }}</p>
         <p v-if="pending.next === 'link'">{{ zh ? '此邮箱已注册。输入 ZINC NET 密码，验证后即可绑定。' : 'This email is already registered. Enter your ZINC NET password to connect Google.' }}</p>
@@ -309,7 +309,7 @@ onMounted(async () => {
 .google-checking { display: flex; justify-content: center; align-items: center; gap: .75rem; min-block-size: 160px; }
 .google-authorization .google-step { gap: .65rem; justify-items: stretch; }
 .google-step-header { display: grid; justify-items: center; gap: .5rem; margin-bottom: .45rem; text-align: center; }
-.google-step-header h1 { margin: 0; font-size: 1.4rem; }
+.google-step-header h1 { margin: 0; font-size: 1.6rem; }
 .google-step-header h1:focus { outline: none; }
 .google-step-header p { color: var(--secondary-text-color); font-size: .875rem; }
 .google-step-header .google-email { font-weight: 600; overflow-wrap: anywhere; }

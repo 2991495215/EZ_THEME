@@ -47,7 +47,7 @@
 
 
 
-        <div class="auth-form-container" v-if="configLoading">
+        <div class="auth-form-container zinc-auth-card" v-if="configLoading">
 
           <div class="loading-container">
 
@@ -61,7 +61,7 @@
 
 
 
-        <div class="auth-form-container" v-else>
+        <div class="auth-form-container zinc-auth-card" v-else>
 
           <div class="auth-header">
 

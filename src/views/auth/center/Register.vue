@@ -20,7 +20,7 @@
 
 
 
-    <div class="auth-card" v-if="configLoading">
+    <div class="auth-card zinc-auth-card" v-if="configLoading">
 
       <div class="loading-container">
 
@@ -34,7 +34,7 @@
 
 
 
-    <div class="auth-card" v-else>
+    <div class="auth-card zinc-auth-card" v-else>
 
       <div class="auth-header">
 

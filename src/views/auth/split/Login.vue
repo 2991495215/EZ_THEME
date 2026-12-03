@@ -22,14 +22,14 @@
           <LanguageSelector />
         </div>
 
-        <div class="auth-form-container" v-if="configLoading">
+        <div class="auth-form-container zinc-auth-card" v-if="configLoading">
           <div class="loading-container">
             <div class="loading-spinner"></div>
             <p>{{ $t('common.loading') }}</p>
           </div>
         </div>
 
-        <div class="auth-form-container zinc-login-card" v-else>
+        <div class="auth-form-container zinc-auth-card" v-else>
           <div v-if="!googleStep" class="auth-header">
             <div class="auth-logo">
               <img

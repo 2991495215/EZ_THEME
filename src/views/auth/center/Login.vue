@@ -20,7 +20,7 @@
 
 
 
-    <div class="auth-card zinc-login-card">
+    <div class="auth-card zinc-auth-card">
 
       <div v-if="!googleStep" class="auth-header">
 
