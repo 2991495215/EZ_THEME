@@ -58,7 +58,7 @@ let machineAccess = true;
 let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
-let loginConfigGate, googleStatusGate;
+let loginConfigGate, googleStatusGate, telegramStatusGate;
 let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
@@ -1067,7 +1067,11 @@ try {
   await page.waitForURL('**/#/dashboard');
   assert.equal(googleCompleted, 1);
   console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
-  await page.route('**/api/v1/passport/telegram/status', route => route.fulfill({ json: { data: { enabled: true } } }));
+  telegramStatusGate = holdCurrency();
+  await page.route('**/api/v1/passport/telegram/status', async route => {
+    await telegramStatusGate.wait;
+    await route.fulfill({ json: { data: { enabled: true } } });
+  });
   await page.route('**/api/v1/passport/telegram/login', route => {
     const { code } = route.request().postDataJSON();
     assert.match(code, /^[A-F0-9]{12}$/);
@@ -1081,7 +1085,12 @@ try {
   await page.setViewportSize({ width: 320, height: 740 });
   const googleIcon = page.getByRole('button', { name: /使用 Google 登录|Sign in with Google/ });
   const telegramIcon = page.getByRole('button', { name: /使用 Telegram 登录|Sign in with Telegram/ });
+  await googleIcon.waitFor();
+  const googleBefore = await googleIcon.boundingBox();
+  assert.equal(await telegramIcon.count(), 0);
+  telegramStatusGate.release();
   await telegramIcon.waitFor();
+  assert.deepEqual(await googleIcon.boundingBox(), googleBefore, 'Google must not move or resize when Telegram becomes available');
   for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     const [googleBox, telegramBox] = await Promise.all([googleIcon.boundingBox(), telegramIcon.boundingBox()]);
@@ -1108,6 +1117,7 @@ try {
 } finally {
   loginConfigGate?.release();
   googleStatusGate?.release();
+  telegramStatusGate?.release();
   shopCurrencyGate?.release();
   orderCurrencyGate?.release();
   releaseStats?.();
