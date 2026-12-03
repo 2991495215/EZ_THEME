@@ -513,6 +513,10 @@ try {
   const defaultUrl = 'https://net.zinc.run/s/mock-token?flag=clash';
   const backupUrl = subscriptionUrls[3];
   assert.equal(await link.textContent(), defaultUrl);
+  const currentProbe = page.locator('.subscription-link-status');
+  await currentProbe.filter({ hasText: '连接失败或超时，请更换域名' }).waitFor();
+  assert.deepEqual(requests.filter(url => url.endsWith('/api/v1/client/subscribe') && subscriptionHosts.includes(new URL(url).hostname)),
+    ['https://net.zinc.run/api/v1/client/subscribe']);
   await page.locator('.copy-action').click();
   await page.getByText('复制失败，请手动复制', { exact: true }).waitFor();
   assert.equal(await backups.count(), 0);
@@ -527,11 +531,19 @@ try {
   assert.deepEqual(await backups.locator('.backup-subscription-row strong').allTextContents(),
     [...subscriptionHosts.slice(1), subscriptionHosts[0]]);
   assert.equal(await backups.getByText(/长期域名|备用域名|默认域名/).count(), 0);
-  await backups.getByText('连接失败或超时', { exact: true }).waitFor();
+  const failedProbe = backups.getByText('连接失败或超时', { exact: true });
+  await failedProbe.waitFor();
+  for (const probe of [currentProbe, failedProbe]) {
+    assert.equal(await probe.evaluate(el => getComputedStyle(el).color), 'rgb(245, 63, 63)');
+  }
   assert.equal(await backups.locator('[aria-current="true"] strong').textContent(), 'net.zinc.run');
   await backups.locator('button.backup-subscription-row').filter({ has: page.getByText(subscriptionHosts[3], { exact: true }) }).click();
   await backups.waitFor({ state: 'hidden' });
   assert.equal(await link.textContent(), backupUrl);
+  await currentProbe.filter({ hasText: /^[1-9]d* ms$/ }).waitFor();
+  await page.setViewportSize({ width: 375, height: 900 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'subscription status overflows mobile viewport');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.copy-action').click();
   await page.locator('.copy-action[aria-label="已复制"]').waitFor();
   assert.equal(await page.evaluate(() => window.lastCopied), backupUrl);

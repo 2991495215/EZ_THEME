@@ -297,6 +297,7 @@ export default {
         copiedSubscription: 'Copied',
         probePending: 'Checking…',
         probeFailed: 'Connection failed or timed out',
+        probeSwitchHint: '. Please change domain.',
         copySubscriptionDesc: 'Copy subscription link to clipboard',
         scanQRCode: 'Scan QR Code to Subscribe',
         scanQRCodeDesc: 'Use the client to scan the QR code to import',
