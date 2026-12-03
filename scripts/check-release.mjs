@@ -460,6 +460,19 @@ try {
   assert.equal(await page.locator('.plan-card .price-display').count(), 0);
   shopCurrencyGate.release();
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+    await page.waitForFunction(() => document.querySelector('#privacyLabel').getBoundingClientRect().bottom
+      < document.querySelector('.slide-tabs-container').getBoundingClientRect().top);
+    assert.equal(await page.locator('#pricingLabel').getAttribute('href'), '#/shop');
+    for (const name of ['terms', 'privacy']) {
+      await page.locator('[data-legal-doc=' + name + ']').click();
+      await page.locator('.legal-dialog[open]').waitFor();
+      await page.locator('.legal-dialog-close').click();
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.period-tag').nth(1).click();
   const selectedPeriod = await page.locator('.period-tag.active').innerText();
   await page.evaluate(() => { window.testLayout = document.querySelector('.main-board'); });
@@ -475,6 +488,9 @@ try {
     if (width <= 768) {
       assert(await page.evaluate(() => document.querySelector('.site-logo').getBoundingClientRect().right
         <= document.querySelector('.static-layout .top-toolbar').getBoundingClientRect().left), 'mobile header overlap: ' + width);
+    }
+    if (width <= 375) {
+      assert(await page.locator('.node-name').first().evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))), 'node name wrapped: ' + width);
     }
   }
   const machineRequests = () => requests.filter(url => url.includes('/server/machine')).length;

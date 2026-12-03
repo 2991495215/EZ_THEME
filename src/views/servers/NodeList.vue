@@ -1492,8 +1492,47 @@ onMounted(() => {
 }
 
 @media (max-width: 767px) {
-  .nodes-container .node-item {
+  .nodes-container {
+    padding-inline: 12px;
+  }
+
+  .nodes-container .nodes-content {
+    padding-inline: 12px;
+  }
+
+  .nodes-container .node-items {
     gap: 12px;
+  }
+
+  .nodes-container .node-item {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .nodes-container .node-card-top {
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nodes-container .node-meta {
+    align-items: center;
+    gap: 7px;
+  }
+
+  .nodes-container .node-status {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+
+  .nodes-container .node-item .node-name {
+    font-size: 14px;
+  }
+
+  .nodes-container .node-flag {
+    width: 20px;
+    height: 14px;
+    margin-inline-end: 4px;
   }
 }
 
