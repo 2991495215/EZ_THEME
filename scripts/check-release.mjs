@@ -58,7 +58,7 @@ let machineAccess = true;
 let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
-let loginConfigGate, googleStatusGate, telegramStatusGate;
+let loginConfigGate, googleStatusGate;
 let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
@@ -1094,17 +1094,10 @@ try {
   await page.waitForURL('**/#/dashboard');
   assert.equal(googleCompleted, 1);
   console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
-  telegramStatusGate = holdCurrency();
-  await page.route('**/api/v1/passport/telegram/status', async route => {
-    await telegramStatusGate.wait;
-    await route.fulfill({ json: { data: { enabled: true } } });
-  });
-  await page.route('**/api/v1/passport/telegram/login', route => {
-    const { code } = route.request().postDataJSON();
-    assert.match(code, /^[A-F0-9]{12}$/);
-    return code === '012345ABCDEF' ? route.fulfill({ json: { data: { token: 'mock-token', auth_data: 'Bearer mock-auth' } } })
-      : route.fulfill({ status: 422, json: { message: 'Invalid code' } });
-  });
+  const telegramUrl = 'https://oauth.telegram.org/auth?state=mock';
+  await page.route('**/api/v1/passport/telegram/start', route => route.fulfill({ json: { data: { url: telegramUrl } } }));
+  await page.route(telegramUrl, route => route.fulfill({ status: 303, headers: { location: origin + '#/login?telegram=ready' } }));
+  await page.route('**/api/v1/passport/telegram/finish', route => route.fulfill({ json: { data: { result: 'ok', token: 'mock-token', auth_data: 'Bearer mock-auth' } } }));
   await context.clearCookies();
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(origin + '#/login');
@@ -1113,11 +1106,7 @@ try {
   const googleIcon = page.getByRole('button', { name: /使用 Google 登录|Sign in with Google/ });
   const telegramIcon = page.getByRole('button', { name: /使用 Telegram 登录|Sign in with Telegram/ });
   await googleIcon.waitFor();
-  const googleBefore = await googleIcon.boundingBox();
-  assert.equal(await telegramIcon.count(), 0);
-  telegramStatusGate.release();
-  await telegramIcon.waitFor();
-  assert.deepEqual(await googleIcon.boundingBox(), googleBefore, 'Google must not move or resize when Telegram becomes available');
+  assert(await telegramIcon.isVisible(), 'Telegram must render with Google, without a status request');
   for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     const [googleBox, telegramBox] = await page.locator('.social-login-icon').evaluateAll(icons => icons.map(icon => icon.getBoundingClientRect().toJSON()));
@@ -1129,22 +1118,14 @@ try {
     assert.equal(await telegramIcon.innerText(), '');
   }
   await telegramIcon.click();
-  const telegramForm = page.locator('.telegram-login-form');
-  assert.equal(await telegramForm.locator('a').getAttribute('href'), 'https://t.me/ZincNetNotifyBot?start=login');
-  await telegramForm.locator('input').fill('000000000000');
-  await telegramForm.locator('button').click();
-  await telegramForm.getByRole('alert').waitFor();
-  await telegramForm.locator('input').fill('012345ABCDEF');
-  await telegramForm.locator('button').click();
   await page.waitForURL('**/#/dashboard');
-  console.log('PASS: Telegram login handles a rejected code and enters the dashboard with a valid code');
+  console.log('PASS: Telegram icon renders immediately and mock official authorization signs in');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');
 } finally {
   loginConfigGate?.release();
   googleStatusGate?.release();
-  telegramStatusGate?.release();
   shopCurrencyGate?.release();
   orderCurrencyGate?.release();
   releaseStats?.();
