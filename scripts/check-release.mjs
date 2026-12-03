@@ -494,6 +494,15 @@ try {
     }
   }
   const machineRequests = () => requests.filter(url => url.includes('/server/machine')).length;
+  await page.setViewportSize({ width: 375, height: 480 });
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await page.waitForFunction(() => {
+    const list = document.querySelector('.nodes-content').getBoundingClientRect();
+    const footer = document.querySelector('#privacyLabel').getBoundingClientRect();
+    const nav = document.querySelector('.slide-tabs-container').getBoundingClientRect();
+    return footer.top - list.bottom <= 48 && footer.top >= list.bottom && footer.bottom < nav.top;
+  }, null, { timeout: 5000 });
+  await page.setViewportSize({ width: 375, height: 900 });
   const purchaseHint = page.getByText('购买套餐后显示当前服务器详细状态', { exact: true });
   await page.locator('.more-btn').first().click();
   await purchaseHint.waitFor();

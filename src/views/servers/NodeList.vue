@@ -404,7 +404,7 @@ onMounted(() => {
   color: var(--text-color);
   padding: 1.25rem;
 
-  padding-bottom: calc(1.25rem + 64px); 
+  padding-bottom: 0;
 
   
 
