@@ -175,7 +175,7 @@ try {
         } else assert.fail('Unexpected Google action');
         return route.fulfill({ json: { status: 'success', data } });
       }
-      if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout'].includes(endpoint)) {
+      if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout', '/user/gift-card/redeem'].includes(endpoint)) {
         unexpected.push(request.method() + ' ' + endpoint);
         return route.abort();
       }
