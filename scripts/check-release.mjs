@@ -348,7 +348,8 @@ try {
   assert.equal(loginDimensions[3], 54);
   for (const route of ['/register', '/forgot-password']) {
     await navigate(route);
-    await page.locator('#verificationCode').waitFor();
+    await page.locator(route === '/register' ? '#password' : '#newPassword').waitFor();
+    await page.locator('.zinc-auth-card:has(.auth-form)').waitFor();
     assert.deepEqual(await authDimensions(), loginDimensions, route + ' card and logo should match login');
     assert.equal(await page.locator('#verificationCode').getAttribute('placeholder'), '请输入验证码');
     if (route === '/register') {
@@ -406,7 +407,32 @@ try {
   await page.getByText('请完成人机验证', { exact: true }).waitFor();
   assert.equal(verificationAttempts, 4);
   assert.equal(await page.locator('.captcha-modal').count(), 0);
+  assert(await recoveryCaptcha.evaluate(el => {
+    const captcha = el.closest('.reset-turnstile').getBoundingClientRect();
+    return document.querySelector('.send-code-btn').getBoundingClientRect().bottom <= captcha.top
+      && captcha.bottom <= document.querySelector('#newPassword').getBoundingClientRect().top;
+  }), 'recovery CAPTCHA belongs below the email code');
+  const configPath = url => url.pathname === '/api/v1/guest/comm/config';
+  const configError = page.getByText('配置加载失败，请刷新页面重试', { exact: true });
+  let failures = 0;
+  const failConfig = async route => {
+    failures++;
+    await route.fulfill({ status: 503, json: { message: 'Mock config unavailable' } });
+  };
+  await page.route(configPath, failConfig);
+  const failedRefresh = page.waitForResponse(r => configPath(new URL(r.url())) && r.status() === 503);
+  await page.evaluate(() => {
+    for (let i = 0; i < 3; i++) window.dispatchEvent(new Event('focus'));
+  });
+  await (await failedRefresh).finished();
+  assert.equal(failures, 1, 'concurrent refreshes should share a request');
+  assert.equal(await configError.count(), 0, 'background config errors should be quiet');
   await recoveryCaptcha.click();
+  await page.locator('.send-code-btn').click();
+  await configError.waitFor();
+  assert.equal(await configError.count(), 1);
+  assert.equal(verificationAttempts, 4, 'a config error must block sending a code');
+  await page.unroute(configPath, failConfig);
   assert.equal(verificationAttempts, 4, 'CAPTCHA must not send email by itself');
   await page.locator('.send-code-btn').click();
   await page.waitForFunction(() => /\d+s/.test(document.querySelector('.send-code-btn')?.textContent || ''));

@@ -80,11 +80,6 @@
 
 
 
-        <LoginCaptcha v-if="config.is_recaptcha === 1 && config.captcha_type === 'turnstile'"
-          ref="resetTurnstile" class="form-group reset-turnstile" :key="captchaConfig.siteKey"
-          :site-key="captchaConfig.siteKey" :failed="!captchaConfig.siteKey"
-          @verified="captchaResponse = $event" @retry="handleWindowFocus" />
-
         <div class="form-group">
 
           <label for="verificationCode">{{ $t('common.verificationCode') }} <span class="required">*</span></label>
@@ -134,6 +129,11 @@
           <div v-if="errors.verificationCode" class="error-message">{{ errors.verificationCode }}</div>
 
         </div>
+
+        <LoginCaptcha v-if="config.is_recaptcha === 1 && config.captcha_type === 'turnstile'"
+          ref="resetTurnstile" class="form-group reset-turnstile" :key="captchaConfig.siteKey"
+          :site-key="captchaConfig.siteKey" :failed="!captchaConfig.siteKey"
+          @verified="captchaResponse = $event" @retry="fetchWebsiteConfig()" />
 
 
 
@@ -615,7 +615,7 @@ export default {
 
 
 
-    const fetchWebsiteConfig = async () => {
+    const loadWebsiteConfig = async () => {
 
       try {
 
@@ -653,13 +653,27 @@ export default {
 
       } catch (error) {
 
-        showToast(t('messages.configLoadFailed'), 'error');
+        return false;
 
       }
 
     };
 
 
+
+    let configRequest;
+    let reportConfigFailure = false;
+    const fetchWebsiteConfig = (reportFailure = true) => {
+      reportConfigFailure ||= reportFailure;
+      configRequest ??= loadWebsiteConfig().then(loaded => {
+        if (!loaded && reportConfigFailure) showToast(t('messages.configLoadFailed'), 'error');
+        return loaded;
+      }).finally(() => {
+        configRequest = undefined;
+        reportConfigFailure = false;
+      });
+      return configRequest;
+    };
 
     const loadCaptchaScript = () => {
       if (config.captcha_type === 'turnstile') return Promise.resolve();
@@ -1404,7 +1418,7 @@ export default {
 
 
 
-    const handleWindowFocus = () => fetchWebsiteConfig();
+    const handleWindowFocus = () => fetchWebsiteConfig(false);
 
     onMounted(() => {
 
@@ -1611,7 +1625,7 @@ export default {
       sendVerificationCode,
       captchaResponse,
       resetTurnstile,
-      handleWindowFocus,
+      fetchWebsiteConfig,
 
       handleSubmit,
 

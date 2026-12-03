@@ -120,11 +120,6 @@
 
 
 
-            <LoginCaptcha v-if="config.is_recaptcha === 1 && config.captcha_type === 'turnstile'"
-              ref="resetTurnstile" class="form-group reset-turnstile" :key="captchaConfig.siteKey"
-              :site-key="captchaConfig.siteKey" :failed="!captchaConfig.siteKey"
-              @verified="captchaResponse = $event" @retry="handleWindowFocus" />
-
             <div class="form-group">
 
               <label for="verificationCode">{{ $t('common.verificationCode') }} <span class="required">*</span></label>
@@ -174,6 +169,11 @@
               <div v-if="errors.verificationCode" class="error-message">{{ errors.verificationCode }}</div>
 
             </div>
+
+            <LoginCaptcha v-if="config.is_recaptcha === 1 && config.captcha_type === 'turnstile'"
+              ref="resetTurnstile" class="form-group reset-turnstile" :key="captchaConfig.siteKey"
+              :site-key="captchaConfig.siteKey" :failed="!captchaConfig.siteKey"
+              @verified="captchaResponse = $event" @retry="fetchWebsiteConfig()" />
 
 
 
@@ -766,11 +766,9 @@ export default {
 
 
 
-    const fetchWebsiteConfig = async (quiet = false) => {
+    const loadWebsiteConfig = async () => {
 
       try {
-
-        if (!quiet) configLoading.value = true;
 
         const response = await getWebsiteConfig();
 
@@ -810,17 +808,28 @@ export default {
 
         console.error('无法获取网站配置:', error);
 
-        showToast(t('messages.configLoadFailed'), 'error');
-
-      } finally {
-
-        if (!quiet) configLoading.value = false;
+        return false;
 
       }
 
     };
 
 
+
+    let configRequest;
+    let reportConfigFailure = false;
+    const fetchWebsiteConfig = (reportFailure = true) => {
+      reportConfigFailure ||= reportFailure;
+      configRequest ??= loadWebsiteConfig().then(loaded => {
+        if (!loaded && reportConfigFailure) showToast(t('messages.configLoadFailed'), 'error');
+        return loaded;
+      }).finally(() => {
+        configRequest = undefined;
+        reportConfigFailure = false;
+        configLoading.value = false;
+      });
+      return configRequest;
+    };
 
     const loadCaptchaScript = () => {
       if (config.captcha_type === 'turnstile') return Promise.resolve();
@@ -1340,7 +1349,7 @@ export default {
 
 
 
-      if (!await fetchWebsiteConfig(true) || loading.value || cooldown.value > 0) return;
+      if (!await fetchWebsiteConfig() || loading.value || cooldown.value > 0) return;
 
       if (config.is_recaptcha === 1 && config.captcha_type === 'turnstile') {
         if (!captchaResponse.value) {
@@ -1565,7 +1574,7 @@ export default {
 
 
 
-    const handleWindowFocus = () => fetchWebsiteConfig(true);
+    const handleWindowFocus = () => fetchWebsiteConfig(false);
 
     onMounted(() => {
 
@@ -1772,7 +1781,7 @@ export default {
       sendVerificationCode,
       captchaResponse,
       resetTurnstile,
-      handleWindowFocus,
+      fetchWebsiteConfig,
 
       handleSubmit,
 
