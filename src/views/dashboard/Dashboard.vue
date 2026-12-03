@@ -1521,6 +1521,7 @@ export default {
       if (currentNoticeIndex.value > 0) {
         noticeSlide.value = 'notice-prev';
         currentNoticeIndex.value--;
+        startAutoRotateNotices();
       }
     };
 
@@ -1528,6 +1529,7 @@ export default {
       if (currentNoticeIndex.value < notices.value.data.length - 1) {
         noticeSlide.value = 'notice-next';
         currentNoticeIndex.value++;
+        startAutoRotateNotices();
       }
     };
 
@@ -1554,6 +1556,7 @@ export default {
 
     const closeNoticeModal = () => {
       showNoticeDetails.value = false;
+      startAutoRotateNotices();
     };
 
     const formatDate = (dateString) => {

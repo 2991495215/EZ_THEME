@@ -108,10 +108,23 @@ try {
     window.testNow = Date.now();
     Date.now = () => window.testNow;
     const setInterval = window.setInterval;
+    const noticeTimers = new Map();
     window.setInterval = (callback, delay, ...args) => {
-      if (delay === 8000) window.tickNoticeRotation = () => callback(...args);
-      return setInterval.call(window, callback, delay === 8000 ? 2147483647 : delay, ...args);
+      const id = setInterval.call(window, callback, delay === 8000 ? 2147483647 : delay, ...args);
+      if (delay === 8000) {
+        noticeTimers.set(id, () => callback(...args));
+        window.noticeRotationId = id;
+      }
+      return id;
     };
+    for (const name of ['clearTimeout', 'clearInterval']) {
+      const clear = window[name];
+      window[name] = id => {
+        noticeTimers.delete(id);
+        return clear.call(window, id);
+      };
+    }
+    window.tickNoticeRotation = (id = window.noticeRotationId) => noticeTimers.get(id)?.();
   });
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
@@ -879,9 +892,13 @@ try {
   });
   await page.locator('.notice-item .notice-title').getByText('Next notice', { exact: true }).waitFor();
   await page.waitForFunction(() => window.noticeSlideDistances.length === 2);
+  const oldRotation = await page.evaluate(() => window.noticeRotationId);
   await page.locator('.notice-item .btn-notice').first().click();
   await page.waitForFunction(() => window.noticeSlideDistances.length === 4);
   assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, 1, 1]);
+  assert.notEqual(await page.evaluate(() => window.noticeRotationId), oldRotation, 'manual navigation must start a fresh interval');
+  await page.evaluate(id => window.tickNoticeRotation(id), oldRotation);
+  assert.equal(await page.locator('.notice-item .notice-title').last().textContent(), '服务器购买建议');
   await changeLanguage('简体中文');
   await page.getByText('当前出口检测', { exact: true }).waitFor();
   await page.getByText('服务器购买建议', { exact: true }).waitFor();
