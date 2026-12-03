@@ -244,7 +244,13 @@
           </div>
           <div class="card-body">
             <div class="subscription-link-row">
-              <div class="subscription-link-value">{{ selectedSubscriptionUrl }}</div>
+              <div class="subscription-link-display">
+                <div class="subscription-link-value">{{ selectedSubscriptionUrl }}</div>
+                <small v-if="currentSubscriptionHost" class="subscription-link-status" aria-live="polite"
+                       :class="probeClass(subscriptionStatus[currentSubscriptionHost])">
+                  {{ probeLabel(subscriptionStatus[currentSubscriptionHost]) }}{{ subscriptionStatus[currentSubscriptionHost] === 'probeFailed' && subscriptionEntries.length > 1 ? $t('dashboard.probeSwitchHint') : '' }}
+                </small>
+              </div>
               <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
                       aria-haspopup="dialog" @click="showBackupSubscriptions = true">
                 {{ $t('dashboard.changeSubscriptionDomain') }}
@@ -390,8 +396,8 @@
                       :aria-current="entry.url === selectedSubscriptionUrl ? 'true' : undefined"
                       @click="chooseSubscription(entry.host)">
                 <strong>{{ entry.host }}</strong>
-                <small aria-live="polite" :class="{ 'probe-latency': typeof subscriptionStatus[entry.host] === 'number' }">
-                  {{ typeof subscriptionStatus[entry.host] === 'number' ? subscriptionStatus[entry.host] + ' ms' : $t('dashboard.' + (subscriptionStatus[entry.host] || 'probePending')) }}
+                <small aria-live="polite" :class="probeClass(subscriptionStatus[entry.host])">
+                  {{ probeLabel(subscriptionStatus[entry.host]) }}
                 </small>
               </button>
             </div>
@@ -1556,16 +1562,20 @@ export default {
       return date.toLocaleDateString();
     };
 
+    const subscriptionHost = (url) => {
+      if (typeof url !== 'string') return '';
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.host : '';
+      } catch { return ''; }
+    };
+
     const subscriptionEntries = computed(() => {
       const entries = new Map();
-      const urls = subscriptionUrls.value.length ? subscriptionUrls.value : [userPlan.value.subscribeUrl];
+      const urls = [...subscriptionUrls.value, userPlan.value.subscribeUrl];
       for (const url of urls) {
-        if (typeof url !== 'string') continue;
-        let parsed;
-        try { parsed = new URL(url); } catch { continue; }
-        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || entries.has(parsed.host)) continue;
-        const host = parsed.host;
-        entries.set(host, { host, url });
+        const host = subscriptionHost(url);
+        if (host && !entries.has(host)) entries.set(host, { host, url });
       }
       return [...entries.values()];
     });
@@ -1574,6 +1584,9 @@ export default {
     const selectedSubscriptionUrl = computed(() => subscriptionEntries.value.find(
       entry => entry.host === selectedSubscriptionHost.value
     )?.url || userPlan.value.subscribeUrl);
+    const currentSubscriptionHost = computed(() => subscriptionHost(selectedSubscriptionUrl.value));
+    const probeClass = status => typeof status === 'number' ? 'probe-latency' : status === 'probeFailed' ? 'probe-failed' : '';
+    const probeLabel = status => typeof status === 'number' ? status + ' ms' : t('dashboard.' + (status || 'probePending'));
     const subscriptionCopyLabel = computed(() => copiedSubscriptionUrl.value === selectedSubscriptionUrl.value
       ? 'dashboard.copiedSubscription' : 'dashboard.copySubscription');
     const chooseSubscription = (host) => {
@@ -1608,12 +1621,12 @@ export default {
     };
 
     watch(showBackupSubscriptions, (visible) => {
-      if (!visible) domainTrigger.value?.focus({ preventScroll: true });
+      if (visible) nextTick(() => backupCloseButton.value?.focus());
+      else domainTrigger.value?.focus({ preventScroll: true });
     });
 
-    watch(showBackupSubscriptions, async (visible, _, onCleanup) => {
-      if (!visible) return;
-      subscriptionStatus.value = {};
+    const probeSubscriptions = async (hosts, onCleanup) => {
+      if (!hosts.length) return;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
       let closed = false;
@@ -1622,7 +1635,8 @@ export default {
         clearTimeout(timeout);
         controller.abort();
       });
-      const pending = subscriptionEntries.value.map(async ({ host }) => {
+      await Promise.all(hosts.map(async (host) => {
+        delete subscriptionStatus.value[host];
         let status = 'probeFailed';
         try {
           // Probe HTTPS without sending the subscription URL or browser credentials.
@@ -1636,11 +1650,16 @@ export default {
           // A network error or timeout does not establish the cause.
         }
         if (!closed) subscriptionStatus.value[host] = status;
-      });
-      await nextTick();
-      backupCloseButton.value?.focus();
-      await Promise.all(pending);
+      }));
       clearTimeout(timeout);
+    };
+
+    watch(() => showImportCard.value && currentSubscriptionHost.value, (host, _, onCleanup) => {
+      if (host) probeSubscriptions([host], onCleanup);
+    });
+    watch(showBackupSubscriptions, (visible, _, onCleanup) => {
+      if (visible) probeSubscriptions(subscriptionEntries.value.map(entry => entry.host)
+        .filter(host => host !== currentSubscriptionHost.value), onCleanup);
     });
 
     const importToClient = (clientType) => {
@@ -1969,6 +1988,9 @@ export default {
       backupCloseButton,
       subscriptionEntries,
       subscriptionStatus,
+      currentSubscriptionHost,
+      probeClass,
+      probeLabel,
       copiedSubscriptionUrl,
       platforms,
       activePlatform,
@@ -3239,16 +3261,25 @@ export default {
   margin-bottom: 16px;
 }
 
-.subscription-link-value {
+.subscription-link-display {
   flex: 1 1 16rem;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: rgba(var(--card-background-rgb, 255, 255, 255), 1);
   overflow-wrap: anywhere;
-  user-select: all;
 }
+
+.subscription-link-value { min-width: 0; user-select: all; }
+.subscription-link-status { flex-shrink: 0; max-width: 100%; }
+.probe-latency { color: var(--success-color); }
+.probe-failed { color: var(--error-color); }
 
 .subscription-link-button {
   display: inline-flex;
@@ -3279,8 +3310,6 @@ export default {
   }
 
   strong, small { display: block; overflow-wrap: anywhere; }
-
-  .probe-latency { color: var(--success-color); }
 }
 
 .qrcode-content {

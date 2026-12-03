@@ -297,6 +297,7 @@ export default {
         copiedSubscription: '已复制',
         probePending: '检测中…',
         probeFailed: '连接失败或超时',
+        probeSwitchHint: '，请更换域名',
         copySubscriptionDesc: '复制订阅链接到剪贴板',
         scanQRCode: '扫描二维码订阅',
         scanQRCodeDesc: '使用客户端扫描二维码导入',
