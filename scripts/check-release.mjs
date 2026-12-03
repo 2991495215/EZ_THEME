@@ -1079,7 +1079,20 @@ try {
   await page.goto(origin + '#/login');
   await page.reload();
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.locator('.telegram-login summary').click();
+  const googleIcon = page.getByRole('button', { name: /使用 Google 登录|Sign in with Google/ });
+  const telegramIcon = page.getByRole('button', { name: /使用 Telegram 登录|Sign in with Telegram/ });
+  await telegramIcon.waitFor();
+  for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    const [googleBox, telegramBox] = await Promise.all([googleIcon.boundingBox(), telegramIcon.boundingBox()]);
+    assert.equal(googleBox.y, telegramBox.y);
+    assert.equal(googleBox.width, telegramBox.width);
+    assert.equal(googleBox.height, telegramBox.height);
+    assert(googleBox.height >= 44);
+    assert.equal(await googleIcon.innerText(), '');
+    assert.equal(await telegramIcon.innerText(), '');
+  }
+  await telegramIcon.click();
   const telegramForm = page.locator('.telegram-login-form');
   assert.equal(await telegramForm.locator('a').getAttribute('href'), 'https://t.me/ZincNetNotifyBot?start=login');
   await telegramForm.locator('input').fill('000000000000');

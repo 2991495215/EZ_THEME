@@ -178,14 +178,16 @@
 
       </form>
 
-      <GoogleAuthorization :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
-        <template #captcha>
-          <LoginCaptcha :key="googleCaptchaKey" ref="loginCaptcha" :site-key="googleCaptchaKey"
-            :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
-            @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
-        </template>
-      </GoogleAuthorization>
-      <TelegramLogin v-if="!googleStep" />
+      <div class="social-login-row">
+        <GoogleAuthorization :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+          <template #captcha>
+            <LoginCaptcha :key="googleCaptchaKey" ref="loginCaptcha" :site-key="googleCaptchaKey"
+              :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
+              @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
+          </template>
+        </GoogleAuthorization>
+        <TelegramLogin v-if="!googleStep" />
+      </div>
 
 
 
@@ -264,6 +266,7 @@ import { login, checkLoginStatus } from '@/api/auth';
 import LoginCaptcha from '../LoginCaptcha.vue';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 import TelegramLogin from '@/components/auth/TelegramLogin.vue';
+import '@/assets/styles/social-login.css';
 import { useLoginCaptcha } from '../useLoginCaptcha';
 
 import { validateEmail, validateRequired } from '@/utils/validators';

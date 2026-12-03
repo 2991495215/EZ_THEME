@@ -1,0 +1,26 @@
+.social-login-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.social-login-row > .google-login:only-child { grid-column: 1 / -1; }
+
+.social-login-row button.social-login-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  background: #f2f2f2;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.social-login-row button.social-login-icon:not(:disabled):hover { background: #e8eaed; }
+body.dark-theme .social-login-row button.social-login-icon { background: #2a2b2e; border-color: #55575b; }
+body.dark-theme .social-login-row button.social-login-icon:not(:disabled):hover { background: #35363a; }
+.social-login-row button.social-login-icon:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }

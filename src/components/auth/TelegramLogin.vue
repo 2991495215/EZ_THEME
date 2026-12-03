@@ -1,8 +1,14 @@
 <template>
-  <details v-if="enabled" class="telegram-login">
-    <summary class="btn btn-secondary btn-block">{{ zh ? '使用 Telegram 登录' : 'Sign in with Telegram' }}</summary>
-    <form class="telegram-login-form" @submit.prevent="login">
-      <p>{{ zh ? '请使用已绑定的 Telegram 账号，从机器人获取验证码，再粘贴到下方。' : 'Get a code from the bot with your linked Telegram account, then paste it below.' }}</p>
+  <template v-if="enabled">
+    <button type="button" class="telegram-sign-in social-login-icon" :aria-label="zh ? '使用 Telegram 登录' : 'Sign in with Telegram'"
+      :aria-expanded="open" aria-controls="telegram-login-form" @click="open = !open">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="12" fill="#229ed9" />
+        <path fill="white" d="m5.6 11.7 11.1-4.3c.5-.2 1 .1.8.8l-1.9 8.9c-.1.6-.5.7-1 .4l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.8 5-4.5c.2-.2 0-.3-.3-.1l-6.1 3.9-2.7-.8c-.6-.2-.6-.6.1-1z" />
+      </svg>
+    </button>
+    <form v-show="open" id="telegram-login-form" class="telegram-login-form" @submit.prevent="login">
+      <p>{{ zh ? '打开机器人获取验证码。首次使用时，请先在 ZINC NET 个人中心连接 Telegram。' : 'Open the bot to get a code. Before your first use, connect Telegram in your ZINC NET account.' }}</p>
       <a href="https://t.me/ZincNetNotifyBot?start=login" target="_blank" rel="noopener noreferrer">
         {{ zh ? '打开 Telegram 获取验证码' : 'Open Telegram to get a code' }}
       </a>
@@ -14,7 +20,7 @@
       <button class="btn btn-primary btn-block" type="submit" :disabled="busy">{{ $t('common.login') }}</button>
       <p v-if="failed" role="alert">{{ zh ? '登录失败。请获取新的验证码后重试。' : 'Sign-in failed. Get a new code and try again.' }}</p>
     </form>
-  </details>
+  </template>
 </template>
 
 <script setup>
@@ -28,6 +34,7 @@ const { locale } = useI18n();
 const zh = computed(() => locale.value.startsWith('zh'));
 const router = useRouter();
 const enabled = ref(false);
+const open = ref(false);
 const code = ref('');
 const busy = ref(false);
 const failed = ref(false);
@@ -70,10 +77,7 @@ async function login() {
 </script>
 
 <style scoped>
-.telegram-login { margin-top: 8px; }
-.telegram-login summary { cursor: pointer; list-style: none; }
-.telegram-login summary::-webkit-details-marker { display: none; }
-.telegram-login-form { display: grid; gap: 10px; margin-top: 12px; font-size: 14px; }
+.telegram-login-form { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; font-size: 14px; }
 .telegram-login-form label { display: grid; gap: 4px; }
 .telegram-login-form p { margin: 0; }
 </style>

@@ -65,9 +65,8 @@
       </button>
       <button class="google-back" type="button" :disabled="busy" @click="cancel">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
     </form>
-    <button v-else-if="!account" class="google-sign-in btn btn-block" :class="{ 'google-unavailable': statusLoaded && !visible }" type="button" :disabled="busy || !visible" @click="start">
-      <img :src="googleLogo" width="18" height="18" alt="" />
-      {{ zh ? '使用 Google 登录' : 'Sign in with Google' }}
+    <button v-else-if="!account" class="google-sign-in social-login-icon" :class="{ 'google-unavailable': statusLoaded && !visible }" type="button" :aria-label="zh ? '使用 Google 登录' : 'Sign in with Google'" :disabled="busy || !visible" @click="start">
+      <img :src="googleLogo" width="20" height="20" alt="" />
     </button>
     <RouterLink v-if="manual" to="/register">{{ zh ? '前往注册' : 'Go to registration' }}</RouterLink>
     <p v-if="message && !pending && !(account && visible)" role="status">{{ message }}</p>
@@ -319,20 +318,4 @@ onMounted(async () => {
 .google-step .btn-primary { margin-top: .35rem; }
 .google-step-message { font-size: .875rem; }
 .google-back { border: 0; background: none; color: var(--theme-color); cursor: pointer; min-height: 36px; font: inherit; }
-.google-sign-in {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  min-height: 40px;
-  font: 500 14px Roboto, Arial, sans-serif;
-  color: #1f1f1f;
-  background: #f2f2f2;
-  border: 1px solid transparent;
-  border-radius: 8px;
-}
-.google-sign-in:not(:disabled):hover { background: #e8eaed; }
-:global(body.dark-theme .google-sign-in) { color: #e3e3e3; background: #2a2b2e; border-color: #55575b; }
-:global(body.dark-theme .google-sign-in:not(:disabled):hover) { background: #35363a; }
-.google-sign-in:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
 </style>
