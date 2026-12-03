@@ -1093,7 +1093,7 @@ try {
   assert.deepEqual(await googleIcon.boundingBox(), googleBefore, 'Google must not move or resize when Telegram becomes available');
   for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
-    const [googleBox, telegramBox] = await Promise.all([googleIcon.boundingBox(), telegramIcon.boundingBox()]);
+    const [googleBox, telegramBox] = await page.locator('.social-login-icon').evaluateAll(icons => icons.map(icon => icon.getBoundingClientRect().toJSON()));
     assert.equal(googleBox.y, telegramBox.y);
     assert.equal(googleBox.width, telegramBox.width);
     assert.equal(googleBox.height, telegramBox.height);
