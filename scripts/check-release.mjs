@@ -244,6 +244,7 @@ try {
           transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
           u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
+      else if (endpoint === '/user/getActiveSession') data = [{ id: 1, ua: null, ip: null, login_at: now }];
       else if (endpoint === '/user/getStat') { await initialStats; data = [0, 0]; }
       else if (endpoint === '/user/notice/fetch') data = [
         { id: 1, title: '服务器购买建议', content: '节点页面可以前往探针查看服务器状态。', created_at: now },
@@ -945,6 +946,7 @@ try {
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
   await googleConnect.waitFor();
+  assert.equal(await page.locator('.device-item').count(), 1, 'a session with missing browser information must render');
   assert.equal(await googleConnect.getAttribute('aria-expanded'), 'false');
   assert.equal(await googlePassword.isVisible(), false);
   const googleViewport = page.viewportSize();

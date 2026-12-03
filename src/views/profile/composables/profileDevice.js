@@ -1,5 +1,5 @@
 export const getDeviceType = (ua = '') => {
-  const uaLower = ua.toLowerCase();
+  const uaLower = (ua ?? '').toLowerCase();
 
   if (/iphone|ipad|ios/.test(uaLower)) return 'ios';
   if (/android/.test(uaLower)) return 'android';
