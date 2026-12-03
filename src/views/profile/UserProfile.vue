@@ -1456,9 +1456,7 @@ const redeemGiftCard = async () => {
 
   } catch (err) {
 
-    console.error('Failed to redeem gift card:', err);
-
-    showError(t('profile.giftCardError'));
+    showError(err.response?.message || t('profile.giftCardError'));
 
   } finally {
 

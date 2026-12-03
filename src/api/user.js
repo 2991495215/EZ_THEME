@@ -1,6 +1,7 @@
 ﻿
 
 import request from './request';
+import { isXboard } from '@/utils/baseConfig';
 
 
 
@@ -40,6 +41,9 @@ export function getIpLocationInfo() {
 
 
 export function redeemGiftCard(giftcard) {
+    if (isXboard()) {
+        return request({ url: '/user/gift-card/redeem', method: 'post', data: { code: giftcard.trim() } });
+    }
 
     return request({
 

@@ -244,6 +244,11 @@ try {
           transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
           u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
+      else if (endpoint === '/user/gift-card/redeem') {
+        assert.equal(request.method(), 'POST');
+        assert.deepEqual(Object.fromEntries(new URLSearchParams(request.postData())), { code: 'REGRESSION-TRIAL' });
+        data = { message: '兑换成功！' };
+      }
       else if (endpoint === '/user/getActiveSession') data = [{ id: 1, ua: null, ip: null, login_at: now }];
       else if (endpoint === '/user/getStat') { await initialStats; data = [0, 0]; }
       else if (endpoint === '/user/notice/fetch') data = [
@@ -946,6 +951,12 @@ try {
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
   await googleConnect.waitFor();
+  const giftCard = page.locator('.gift-card-form');
+  await giftCard.locator('input').fill(' REGRESSION-TRIAL ');
+  const redemption = page.waitForResponse(res => res.url().endsWith('/user/gift-card/redeem'));
+  await giftCard.getByRole('button').click();
+  assert.equal((await redemption).status(), 200);
+  await page.waitForFunction(() => document.querySelector('.gift-card-form input')?.value === '');
   assert.equal(await page.locator('.device-item').count(), 1, 'a session with missing browser information must render');
   assert.equal(await googleConnect.getAttribute('aria-expanded'), 'false');
   assert.equal(await googlePassword.isVisible(), false);
