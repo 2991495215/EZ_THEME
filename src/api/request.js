@@ -109,7 +109,7 @@ request.interceptors.request.use(
       console.error('应用自定义标头失败:', error);
     }
     
-    if (guestCacheTTL[originalUrl]) {
+    if (guestCacheTTL[originalUrl] && !config.skipGuestCache) {
       const authenticated = localStorage.getItem('token') || await readAuthData();
       rejectStaleSession(config);
       applyGuestCache(config, originalUrl, authenticated);

@@ -23,9 +23,9 @@
         <p class="google-email">{{ pending.email }}</p>
         <p v-if="pending.next === 'link'">{{ zh ? '此邮箱已注册。输入 ZINC NET 密码，验证后即可绑定。' : 'This email is already registered. Enter your ZINC NET password to connect Google.' }}</p>
         <p v-else-if="pending.email_code">{{ zh ? '请验证邮箱后继续。' : 'Verify your email to continue.' }}</p>
-        <p v-else-if="pending.captcha && !captchaToken" role="status">{{ zh ? '请完成人机验证后继续。' : 'Complete the human verification to continue.' }}</p>
+        <p v-else-if="needsCaptcha && !captchaToken" role="status">{{ zh ? '请完成人机验证后继续。' : 'Complete the human verification to continue.' }}</p>
       </header>
-      <slot v-if="pending.captcha" name="captcha" />
+      <slot v-if="needsCaptcha" name="captcha" />
       <template v-if="pending.next === 'link'">
         <label for="google-existing-password">{{ zh ? 'ZINC NET 密码' : 'ZINC NET password' }}</label>
         <input id="google-existing-password" v-model="password" class="form-control" type="password" autocomplete="current-password" required maxlength="256" />
@@ -35,7 +35,7 @@
         <label for="google-email-code">{{ zh ? '验证邮箱' : 'Verify your email' }}</label>
         <div class="google-code-row">
           <input id="google-email-code" v-model="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required maxlength="6" />
-          <button type="button" class="btn btn-secondary" :disabled="busy || sent || (pending.captcha && !captchaToken)" @click="sendCode">
+          <button type="button" class="btn btn-secondary" :disabled="busy || sent || (needsCaptcha && !captchaToken)" @click="sendCode">
             {{ sent ? (zh ? '已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
           </button>
         </div>
@@ -45,7 +45,7 @@
         <input id="google-invite-code" v-model.trim="invite" class="form-control" required maxlength="128" />
       </template>
       <p v-if="message" class="google-step-message" role="status">{{ message }}</p>
-      <button class="btn btn-primary btn-block" type="submit" :disabled="busy || (pending.captcha && !captchaToken)">
+      <button class="btn btn-primary btn-block" type="submit" :disabled="busy || (needsCaptcha && !captchaToken)">
         {{ busy ? $t('common.loading') : pending.next === 'link' ? (zh ? '绑定并登录' : 'Connect and sign in') : (zh ? '创建账户并登录' : 'Create account and sign in') }}
       </button>
       <button class="google-back" type="button" :disabled="busy" @click="cancel">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
@@ -68,7 +68,7 @@ import { handleLoginSuccess } from '@/api/auth';
 import { useToast } from '@/composables/useToast';
 import googleLogo from '@/assets/images/google-sign-in.svg';
 
-const props = defineProps({ account: Boolean, captchaToken: String });
+const props = defineProps({ account: Boolean, captchaToken: String, captchaRequired: { type: Boolean, default: null }, refreshCaptcha: Function });
 const emit = defineEmits(['reset-captcha', 'step']);
 const { locale } = useI18n();
 const zh = computed(() => locale.value.startsWith('zh'));
@@ -83,6 +83,8 @@ const busy = ref(false);
 const password = ref('');
 const message = ref('');
 const pending = ref(null);
+const needsCaptcha = computed(() => pending.value?.next === 'signup'
+  ? props.captchaRequired ?? pending.value.captcha : Boolean(pending.value?.captcha));
 const code = ref('');
 const invite = ref('');
 const sent = ref(false);
@@ -170,45 +172,52 @@ function cancel() {
 }
 
 async function complete() {
-  if (busy.value || !pending.value || (pending.value.captcha && !props.captchaToken)) return;
-  const needsCaptcha = pending.value.captcha;
+  if (busy.value || !pending.value) return;
+  let resetCaptcha = false;
   busy.value = true;
   message.value = '';
   try {
+    if (pending.value.next === 'signup' && props.refreshCaptcha && !await props.refreshCaptcha()) return failure();
+    if (needsCaptcha.value && !props.captchaToken) return;
+    resetCaptcha = needsCaptcha.value;
     await enter(await request('complete', {
       password: password.value || undefined, email_code: code.value || undefined,
-      invite_code: invite.value || undefined, turnstile_token: needsCaptcha ? props.captchaToken : undefined,
+      invite_code: invite.value || undefined, turnstile_token: resetCaptcha ? props.captchaToken : undefined,
     }));
   } catch (error) {
     if (error.expired) cancel();
     message.value = error.message || (zh.value ? '登录未完成，请重试。' : 'Sign-in failed. Try again.');
   } finally {
     password.value = '';
-    if (needsCaptcha) emit('reset-captcha');
+    if (resetCaptcha) emit('reset-captcha');
     busy.value = false;
   }
 }
 
 async function sendCode() {
-  if (busy.value || !pending.value?.email_code || (pending.value.captcha && !props.captchaToken)) return;
+  if (busy.value || !pending.value?.email_code) return;
+  let resetCaptcha = false;
   busy.value = true;
   message.value = '';
   try {
-    await request('email', { email: pending.value.email, turnstile_token: props.captchaToken || undefined });
+    if (props.refreshCaptcha && !await props.refreshCaptcha()) return failure();
+    if (needsCaptcha.value && !props.captchaToken) return;
+    resetCaptcha = needsCaptcha.value;
+    await request('email', { email: pending.value.email, turnstile_token: resetCaptcha ? props.captchaToken : undefined });
     sent.value = true;
     const current = pending.value;
     setTimeout(() => { if (pending.value === current) sent.value = false; }, 60_000);
   } catch (error) {
     message.value = error.message || (zh.value ? '验证码发送失败。' : 'Could not send the code.');
   } finally {
-    if (pending.value?.captcha) emit('reset-captcha');
+    if (resetCaptcha) emit('reset-captcha');
     busy.value = false;
   }
 }
 
-watch([pending, () => props.captchaToken], () => {
+watch([pending, needsCaptcha, () => props.captchaToken], () => {
   const flow = pending.value;
-  if (!autoAttempted && flow?.next === 'signup' && !flow.email_code && !flow.invite && (!flow.captcha || props.captchaToken)) {
+  if (!autoAttempted && flow?.next === 'signup' && !flow.email_code && !flow.invite && (!needsCaptcha.value || props.captchaToken)) {
     autoAttempted = true;
     void complete();
   }

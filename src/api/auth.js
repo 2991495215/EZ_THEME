@@ -273,7 +273,8 @@ export const logout = async () => {
 export function getWebsiteConfig() {
   return request({
     url: '/guest/comm/config',
-    method: 'get'
+    method: 'get',
+    skipGuestCache: true
   });
 }
 

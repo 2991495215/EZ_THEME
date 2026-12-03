@@ -616,33 +616,35 @@ export default {
 
         const response = await getWebsiteConfig();
 
-        if (response && response.data) {
-
-          Object.assign(config, response.data);
-          config.is_recaptcha = Number(response.data.captcha_reset_required ?? config.is_recaptcha);
-
-
-
-          if (config.is_recaptcha === 1) {
-
-            captchaConfig.type = config.captcha_type === 'turnstile' ? 'cloudflare' : CAPTCHA_CONFIG.captchaType;
-            captchaConfig.siteKey = config.captcha_type === 'turnstile' ? config.turnstile_site_key : config.recaptcha_site_key;
+        if (!response?.data) throw new Error('Missing website configuration');
+        const captchaRequired = Number(response.data.captcha_reset_required ?? response.data.is_recaptcha ?? response.data.is_captcha);
+        if (captchaRequired !== 0 && captchaRequired !== 1) throw new Error('Invalid CAPTCHA configuration');
+        if (captchaRequired !== config.is_recaptcha || response.data.captcha_type !== config.captcha_type ||
+            response.data.turnstile_site_key !== config.turnstile_site_key) captchaResponse.value = '';
+        Object.assign(config, response.data);
+        config.is_recaptcha = captchaRequired;
 
 
 
-            await loadCaptchaScript();
+        if (config.is_recaptcha === 1) {
 
-          }
-
-
-
-          configLoaded.value = true;
+          captchaConfig.type = config.captcha_type === 'turnstile' ? 'cloudflare' : CAPTCHA_CONFIG.captchaType;
+          captchaConfig.siteKey = config.captcha_type === 'turnstile' ? config.turnstile_site_key : config.recaptcha_site_key;
 
 
 
-          showAuthPopup.value = shouldShowAuthPopup(AUTH_CONFIG.popup);
+          await loadCaptchaScript();
 
         }
+
+
+
+        configLoaded.value = true;
+
+
+
+        showAuthPopup.value = shouldShowAuthPopup(AUTH_CONFIG.popup);
+        return true;
 
       } catch (error) {
 
@@ -1172,6 +1174,8 @@ export default {
       }
 
 
+
+      if (!await fetchWebsiteConfig() || loading.value || cooldown.value > 0) return;
 
       if (config.is_recaptcha === 1 && captchaConfig.siteKey) {
 

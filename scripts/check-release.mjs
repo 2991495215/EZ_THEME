@@ -59,7 +59,7 @@ let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
 let loginConfigGate, googleStatusGate;
-let loginCaptchaRequired;
+let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -192,7 +192,7 @@ try {
       }
       else if (endpoint.endsWith('/comm/config') || endpoint === '/g/conf') {
         await loginConfigGate?.wait;
-        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_login_required: loginCaptchaRequired, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
+        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_login_required: loginCaptchaRequired, captcha_registration_required: registerCaptchaRequired, captcha_reset_required: resetCaptchaRequired, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
       }
       else if (endpoint === '/user/order/save') {
         if (resetOrderScenario) {
@@ -216,7 +216,9 @@ try {
       }
       else if (endpoint === '/user/checkLogin') data = { is_login: true };
       else if (endpoint === '/passport/comm/sendEmailVerify') {
-        assert.equal(new URLSearchParams(request.postData()).get('turnstile_token'), 'regression-captcha');
+        const body = new URLSearchParams(request.postData());
+        const scope = body.get('isForgetPassword') === 'true' ? resetCaptchaRequired : registerCaptchaRequired;
+        assert.equal(body.get('turnstile_token'), scope === 0 ? null : 'regression-captcha');
         verificationAttempts++;
         if (new URLSearchParams(request.postData()).get('email') === 'blocked@disposable.example') {
           return route.fulfill({ status: 400, json: { message: 'Please use a permanent email address.' } });
@@ -365,6 +367,27 @@ try {
     assert.equal(await page.getByText('auth.permanentEmailRequired', { exact: true }).count(), 0);
   }
   assert.equal(verificationAttempts, 3);
+  await page.evaluate(() => localStorage.setItem('language', 'zh-CN'));
+  await page.reload();
+  await page.locator('.captcha-container [data-test-captcha]').waitFor();
+  await page.locator('#email').fill('scope@example.test');
+  registerCaptchaRequired = 0;
+  await page.locator('.send-code-btn').click();
+  await page.waitForFunction(() => /\d+s/.test(document.querySelector('.send-code-btn')?.textContent || ''));
+  assert.equal(verificationAttempts, 4);
+  assert.equal(await page.locator('.captcha-container [data-test-captcha]').count(), 0);
+  registerCaptchaRequired = 1;
+  resetCaptchaRequired = 0;
+  await navigate('/forgot-password');
+  await page.locator('#email').fill('scope@example.test');
+  resetCaptchaRequired = 1;
+  await page.locator('.send-code-btn').click();
+  await page.locator('.captcha-modal [data-test-captcha]').waitFor();
+  assert.equal(verificationAttempts, 4);
+  await page.locator('.captcha-modal [data-test-captcha]').click();
+  await page.waitForFunction(() => /\d+s/.test(document.querySelector('.send-code-btn')?.textContent || ''));
+  assert.equal(verificationAttempts, 5);
+  console.log('PASS: registration and password recovery read their current email-code scopes');
   console.log('PASS: Chinese and English disposable email rejection toasts');
   await page.evaluate(() => localStorage.setItem('language', 'zh-CN'));
   await page.goto(origin + '#/login');
@@ -892,9 +915,19 @@ try {
   assert(Math.abs((await create.boundingBox()).y - boundsBefore.y) <= 2, 'Late CAPTCHA or Google status moved the footer');
   assert.equal(await page.getByText('首次使用 Google 登录即创建账户', { exact: false }).count(), 0);
   loginCaptchaRequired = 0;
-  await page.reload();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.waitForFunction(() => document.querySelector('.auth-form button[type=submit]')?.disabled === false);
   assert.equal(await page.locator('.auth-form .login-captcha').count(), 0);
+  await page.locator('input[type=email]').fill('test@example.test');
+  await page.locator('input[type=password]').fill('mock-password');
+  loginCaptchaRequired = 1;
+  await page.locator('.auth-form button[type=submit]').click();
+  await page.locator('.auth-form [data-test-captcha]').waitFor();
+  assert.equal(loginAttempts, 2, 'do not post credentials with stale CAPTCHA config');
+  loginCaptchaRequired = 0;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => document.querySelector('.auth-form button[type=submit]')?.disabled === false);
+  console.log('PASS: open login switches CAPTCHA off and on without a reload');
   googleLink = true;
   await googleButton.click();
   const linkTitle = page.getByRole('heading', { name: '绑定 Google 账号' });

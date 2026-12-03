@@ -148,7 +148,7 @@
 
 
 
-        <LoginCaptcha v-if="!loginCaptchaReady || loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+        <LoginCaptcha v-if="!loginCaptchaReady || loginCaptchaKey" :key="loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
           @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
         <button
 
@@ -178,9 +178,9 @@
 
       </form>
 
-      <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+      <GoogleAuthorization :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
         <template #captcha>
-          <LoginCaptcha ref="loginCaptcha" :site-key="googleCaptchaKey"
+          <LoginCaptcha :key="googleCaptchaKey" ref="loginCaptcha" :site-key="googleCaptchaKey"
             :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
             @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
         </template>
@@ -568,7 +568,7 @@ export default {
 
     const handleLogin = async () => {
 
-      if (loading.value || !captcha.loginCaptchaReady.value || (captcha.loginCaptchaKey.value && !captcha.loginCaptchaToken.value) || !validateForm()) {
+      if (loading.value || !validateForm()) {
 
         return;
 
@@ -582,6 +582,8 @@ export default {
 
       try {
 
+        await captcha.loadLoginCaptcha();
+        if (!captcha.loginCaptchaReady.value || (captcha.loginCaptchaKey.value && !captcha.loginCaptchaToken.value)) return;
         const response = await login(formData, captcha.loginCaptchaToken.value);
 
 

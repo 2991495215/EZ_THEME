@@ -376,7 +376,7 @@
 
             <div v-else-if="captchaConfig.type === 'cloudflare'" class="cloudflare-captcha" @click.stop>
 
-              <TurnstileWidget v-if="config.captcha_type === 'turnstile'" ref="formTurnstile" :site-key="captchaConfig.siteKey" @verified="handleCaptchaResponse" />
+              <TurnstileWidget v-if="config.captcha_type === 'turnstile'" ref="formTurnstile" :key="captchaConfig.siteKey" :site-key="captchaConfig.siteKey" @verified="handleCaptchaResponse" />
                   <div v-else id="form-turnstile"></div>
 
             </div>
@@ -862,39 +862,41 @@ export default {
 
 
 
-    const fetchWebsiteConfig = async () => {
+    const fetchWebsiteConfig = async (quiet = false) => {
 
       try {
 
-        if(window.EZ_CONFIG.API_CONFIG.showCheckBackend) {
+        if(!quiet && window.EZ_CONFIG.API_CONFIG.showCheckBackend) {
           configLoading.value = true;
         }
 
         const response = await getWebsiteConfig();
 
-        if (response && response.data) {
-
-          Object.assign(config, response.data);
-          config.is_recaptcha = Number(response.data.captcha_registration_required ?? config.is_recaptcha);
-
-
-
-          if (Array.isArray(config.email_whitelist_suffix) && config.email_whitelist_suffix.length > 0) {
-
-            selectedSuffix.value = config.email_whitelist_suffix[0];
-
-          }
+        if (!response?.data) throw new Error('Missing website configuration');
+        const captchaRequired = Number(response.data.captcha_registration_required ?? response.data.is_recaptcha ?? response.data.is_captcha);
+        if (captchaRequired !== 0 && captchaRequired !== 1) throw new Error('Invalid CAPTCHA configuration');
+        if (captchaRequired !== config.is_recaptcha || response.data.captcha_type !== config.captcha_type ||
+            response.data.turnstile_site_key !== config.turnstile_site_key) captchaResponse.value = '';
+        Object.assign(config, response.data);
+        config.is_recaptcha = captchaRequired;
 
 
 
-          if (config.is_recaptcha === 1) {
+        if (Array.isArray(config.email_whitelist_suffix) && config.email_whitelist_suffix.length > 0) {
 
-            captchaConfig.type = config.captcha_type === 'turnstile' ? 'cloudflare' : CAPTCHA_CONFIG.captchaType;
-            captchaConfig.siteKey = config.captcha_type === 'turnstile' ? config.turnstile_site_key : config.recaptcha_site_key;
-
-          }
+          if (!config.email_whitelist_suffix.includes(selectedSuffix.value)) selectedSuffix.value = config.email_whitelist_suffix[0];
 
         }
+
+
+
+        if (config.is_recaptcha === 1) {
+
+          captchaConfig.type = config.captcha_type === 'turnstile' ? 'cloudflare' : CAPTCHA_CONFIG.captchaType;
+          captchaConfig.siteKey = config.captcha_type === 'turnstile' ? config.turnstile_site_key : config.recaptcha_site_key;
+
+        }
+        return true;
 
       } catch (error) {
 
@@ -1239,6 +1241,8 @@ export default {
 
 
 
+      if (!await fetchWebsiteConfig(true) || loading.value || cooldown.value > 0) return;
+
       if (config.is_recaptcha === 1 && config.captcha_type === 'turnstile') {
         if (!captchaResponse.value) {
           showToast(t('auth.captchaRequired'), 'info');
@@ -1426,7 +1430,7 @@ export default {
 
     const handleRegister = async () => {
 
-      if (!validateForm()) return;
+      if (loading.value || !await fetchWebsiteConfig(true) || loading.value || !validateForm()) return;
 
 
 
