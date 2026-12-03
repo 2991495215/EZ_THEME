@@ -540,7 +540,7 @@ try {
   await backups.locator('button.backup-subscription-row').filter({ has: page.getByText(subscriptionHosts[3], { exact: true }) }).click();
   await backups.waitFor({ state: 'hidden' });
   assert.equal(await link.textContent(), backupUrl);
-  await currentProbe.filter({ hasText: /^[1-9]d* ms$/ }).waitFor();
+  await currentProbe.filter({ hasText: /^[1-9][0-9]* ms$/ }).waitFor();
   await page.setViewportSize({ width: 375, height: 900 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'subscription status overflows mobile viewport');
   await page.setViewportSize({ width: 1440, height: 900 });
