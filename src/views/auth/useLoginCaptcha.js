@@ -5,6 +5,7 @@ export function useLoginCaptcha() {
   const loginCaptcha = ref(null);
   const loginCaptchaToken = ref('');
   const loginCaptchaKey = ref('');
+  const googleCaptchaKey = ref('');
   const loginCaptchaReady = ref(false);
 
   const loginCaptchaFailed = ref(false);
@@ -13,6 +14,7 @@ export function useLoginCaptcha() {
     loginCaptchaFailed.value = false;
     try {
       const { data } = await getWebsiteConfig();
+      googleCaptchaKey.value = data?.captcha_type === 'turnstile' ? (data.turnstile_site_key || '') : '';
       if (Number(data?.captcha_login_required ?? data?.is_captcha) === 0) {
         loginCaptchaKey.value = '';
         loginCaptchaReady.value = true;
@@ -29,5 +31,5 @@ export function useLoginCaptcha() {
   }
   onMounted(loadLoginCaptcha);
 
-  return { loginCaptcha, loginCaptchaToken, loginCaptchaKey, loginCaptchaReady, loginCaptchaFailed, loadLoginCaptcha };
+  return { loginCaptcha, loginCaptchaToken, loginCaptchaKey, googleCaptchaKey, loginCaptchaReady, loginCaptchaFailed, loadLoginCaptcha };
 }

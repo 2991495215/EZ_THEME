@@ -93,12 +93,12 @@
               </router-link>
             </div>
 
-            <LoginCaptcha class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+            <LoginCaptcha v-if="!loginCaptchaReady || loginCaptchaKey" class="form-group" ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
               @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
             <button
               type="submit"
               class="btn btn-primary btn-block"
-              :disabled="loading || !loginCaptchaReady || (loginCaptchaKey && !loginCaptchaToken)"
+              :disabled="loading || !loginCaptchaReady || (!!loginCaptchaKey && !loginCaptchaToken)"
             >
               <span v-if="loading" class="loading-wrapper">
                 <span>{{ $t('common.loading') }}</span>
@@ -112,7 +112,8 @@
 
           <GoogleAuthorization :captcha-token="loginCaptchaToken" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
             <template #captcha>
-              <LoginCaptcha ref="loginCaptcha" :site-key="loginCaptchaKey" :failed="loginCaptchaFailed"
+              <LoginCaptcha ref="loginCaptcha" :site-key="googleCaptchaKey"
+                :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
                 @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
             </template>
           </GoogleAuthorization>

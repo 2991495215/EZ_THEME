@@ -59,6 +59,7 @@ let loginAttempts = 0, verificationAttempts = 0;
 let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
 let loginConfigGate, googleStatusGate;
+let loginCaptchaRequired;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
@@ -191,7 +192,7 @@ try {
       }
       else if (endpoint.endsWith('/comm/config') || endpoint === '/g/conf') {
         await loginConfigGate?.wait;
-        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
+        data = { currency: 'USD', currency_symbol: '$', is_email_verify: 1, is_captcha: 1, is_recaptcha: 1, captcha_login_required: loginCaptchaRequired, captcha_type: 'turnstile', turnstile_site_key: 'mock-site-key' };
       }
       else if (endpoint === '/user/order/save') {
         if (resetOrderScenario) {
@@ -890,6 +891,10 @@ try {
   await page.locator('.auth-form [data-test-captcha]').waitFor();
   assert(Math.abs((await create.boundingBox()).y - boundsBefore.y) <= 2, 'Late CAPTCHA or Google status moved the footer');
   assert.equal(await page.getByText('首次使用 Google 登录即创建账户', { exact: false }).count(), 0);
+  loginCaptchaRequired = 0;
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('.auth-form button[type=submit]')?.disabled === false);
+  assert.equal(await page.locator('.auth-form .login-captcha').count(), 0);
   googleLink = true;
   await googleButton.click();
   const linkTitle = page.getByRole('heading', { name: '绑定 Google 账号' });
