@@ -204,6 +204,7 @@
 
                   type="text"
 
+                  ref="giftCardInput"
                   v-model="giftCardCode"
 
                   :placeholder="$t('profile.giftCardPlaceholder')"
@@ -951,6 +952,7 @@ const sessionError = ref('');
 
 
 
+const giftCardInput = ref(null);
 const giftCardCode = ref('');
 
 const isRedeeming = ref(false);
@@ -1010,6 +1012,15 @@ const validatePasswordForm = () => {
 const route = useRoute();
 
 const router = useRouter();
+
+watch([giftCardInput, () => route.query.redeemGiftCard], ([input, open]) => {
+  if (!input || open !== 'true') return;
+  input.scrollIntoView({ block: 'center' });
+  input.focus({ preventScroll: true });
+  const query = { ...route.query };
+  delete query.redeemGiftCard;
+  router.replace({ query });
+}, { flush: 'post' });
 
 
 

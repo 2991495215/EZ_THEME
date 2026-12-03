@@ -967,7 +967,11 @@ try {
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
   await googleConnect.waitFor();
+  assert.equal(await page.locator('.top-toolbar .gift-btn').count(), 0);
+  await page.locator('.avatar-wrapper').click();
+  await page.getByRole('button', { name: '礼品卡兑换', exact: true }).click();
   const giftCard = page.locator('.gift-card-form');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.gift-card-form input'));
   await giftCard.locator('input').fill(' REGRESSION-TRIAL ');
   const redemption = page.waitForResponse(res => res.url().endsWith('/user/gift-card/redeem'));
   await giftCard.getByRole('button').click();

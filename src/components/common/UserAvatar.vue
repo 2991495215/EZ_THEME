@@ -29,6 +29,10 @@
           <IconLock class="menu-icon" />
           <span>{{ $t('common.changePassword') }}</span>
         </div>
+        <button v-if="PROFILE_CONFIG.showGiftCardRedeem" type="button" class="menu-item gift-card-menu-item" @click="navigateTo('/profile?redeemGiftCard=true')">
+          <IconGift class="menu-icon" aria-hidden="true" />
+          <span>{{ $t('profile.giftCard') }}</span>
+        </button>
         <div class="divider"></div>
         <div class="menu-item logout-item" @click="logout">
           <IconLogout class="menu-icon" />
@@ -45,7 +49,8 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '@/composables/useToast';
 import { useAuthStore } from '@/stores';
-import { isXiaoV2board } from '@/utils/baseConfig';
+import { isXiaoV2board, PROFILE_CONFIG } from '@/utils/baseConfig';
+import { IconGift } from '@tabler/icons-vue';
 import IconUser from '@/components/icons/IconUser.vue';
 import IconLogout from '@/components/icons/IconLogout.vue';
 import IconWallet from '@/components/icons/IconWallet.vue';
@@ -57,6 +62,7 @@ export default {
     IconUser,
     IconLogout,
     IconWallet,
+    IconGift,
     IconLock
   },
   props: {
@@ -120,7 +126,8 @@ export default {
       toggleDropdown,
       navigateTo,
       logout,
-      avatarContainer,
+      avatarContainer,
+      PROFILE_CONFIG,
       isXiaoV2board: isXiaoV2board()
     };
   }
@@ -186,6 +193,12 @@ export default {
   z-index: 100;
   animation: dropdownFadeIn 0.2s ease;
   
+  .gift-card-menu-item {
+    width: 100%;
+    border: 0;
+    background: none;
+  }
+
   .menu-item {
     display: flex;
     align-items: center;

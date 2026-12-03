@@ -15,13 +15,6 @@
       <div class="top-toolbar">
         <ThemeToggle />
         <LanguageSelector />
-        <button 
-          v-if="!isGuest && PROFILE_CONFIG.showGiftCardRedeem"
-          class="gift-btn" 
-          @click="$router.push('/profile')"
-        >
-          <IconGift :size="20" />
-        </button>
         <button v-if="isGuest" class="btn btn-secondary guest-login-btn" :aria-label="$t('common.login')" @click="$router.push('/login')">
           <IconLogin :size="20" aria-hidden="true" />
         </button>
@@ -67,7 +60,7 @@ import { onMounted, onUnmounted, ref, computed, provide, watch } from 'vue';
 import { useStore } from '@/store/useLegacyStore';
 import { useTheme } from '@/composables/useTheme';
 import { useRouter, useRoute } from 'vue-router';
-import { SITE_CONFIG, PROFILE_CONFIG, CUSTOMER_SERVICE_CONFIG } from '@/utils/baseConfig';
+import { SITE_CONFIG, CUSTOMER_SERVICE_CONFIG } from '@/utils/baseConfig';
 import { checkAuthAndReloadMessages } from '@/utils/authUtils';
 import { checkUserLoginStatus } from '@/api/auth';
 import { handleRedirectPath } from '@/utils/redirectHandler';
@@ -81,7 +74,7 @@ import BackToTop from '@/components/common/BackToTop.vue';
 import CustomContextMenu from '@/components/common/CustomContextMenu.vue';
 import CustomerServiceIcon from '@/components/common/CustomerServiceIcon.vue';
 import CrispEmbed from '@/components/common/CrispEmbed.vue';
-import { IconGift, IconLogin } from '@tabler/icons-vue';
+import { IconLogin } from '@tabler/icons-vue';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 import pageCache from '@/utils/pageCache';
@@ -107,7 +100,6 @@ export default {
     CustomContextMenu,
     CustomerServiceIcon,
     CrispEmbed,
-    IconGift,
     IconLogin
   },
   setup() {
@@ -237,7 +229,6 @@ export default {
       username,
       avatarUrl,
       siteConfig,
-      PROFILE_CONFIG,
       cachedRoutes,
       customerServiceConfig
     };
@@ -331,24 +322,6 @@ body.dark-theme .app-shell {
     background-color: var(--card-background);
   }
 
-  .gift-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background-color: rgba(var(--theme-color-rgb), 0.1);
-    border: 1px solid rgba(var(--theme-color-rgb), 0.3);
-    color: var(--theme-color);
-    cursor: pointer;
-    transition: all 0.3s ease;
-    
-    &:hover {
-      box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), 0.15);
-      transform: translateY(-2px);
-    }
-  }
 }
 
 
