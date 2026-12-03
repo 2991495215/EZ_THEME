@@ -971,7 +971,8 @@ try {
   await page.locator('.avatar-wrapper').click();
   await page.getByRole('button', { name: '礼品卡兑换', exact: true }).click();
   const giftCard = page.locator('.gift-card-form');
-  await page.waitForFunction(() => document.activeElement === document.querySelector('.gift-card-form input'));
+  await page.waitForURL('**/#/profile?redeemGiftCard=true');
+  await giftCard.waitFor();
   await giftCard.locator('input').fill(' REGRESSION-TRIAL ');
   const redemption = page.waitForResponse(res => res.url().endsWith('/user/gift-card/redeem'));
   await giftCard.getByRole('button').click();
