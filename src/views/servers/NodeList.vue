@@ -1493,13 +1493,11 @@ onMounted(() => {
 
 @media (max-width: 767px) {
   .nodes-container {
-    padding-inline: 15px;
+    padding-inline: 12px;
   }
 
   .nodes-container .nodes-content {
-    padding-inline: 0;
-    border: 0;
-    background: none;
+    padding-inline: 12px;
   }
 
   .nodes-container .node-items {
