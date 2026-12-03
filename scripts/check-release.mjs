@@ -1096,7 +1096,7 @@ try {
   console.log('PASS: browser Google sign-in, connection and disconnection with mock authorization');
   const telegramUrl = 'https://oauth.telegram.org/auth?state=mock';
   await page.route('**/api/v1/passport/telegram/start', route => route.fulfill({ json: { data: { url: telegramUrl } } }));
-  await page.route(telegramUrl, route => route.fulfill({ status: 303, headers: { location: origin + '#/login?telegram=ready' } }));
+  await page.route(telegramUrl, route => route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(origin + '#/login?telegram=ready') + ')</script>' }));
   await page.route('**/api/v1/passport/telegram/finish', route => route.fulfill({ json: { data: { result: 'ok', token: 'mock-token', auth_data: 'Bearer mock-auth' } } }));
   await context.clearCookies();
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
