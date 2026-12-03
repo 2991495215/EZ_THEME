@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 
   <div class="slide-tabs-container">
 
@@ -1396,20 +1396,6 @@ function debounce(fn, delay) {
         font-size: 11px;
 
         height: 58px;
-
-        
-
-        .nav-icon {
-
-          svg {
-
-            width: 20px;
-
-            height: 20px;
-
-          }
-
-        }
 
       }
 
