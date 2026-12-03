@@ -1,16 +1,31 @@
 <template>
   <section v-if="!account || visible || message" class="google-authorization" :class="{ 'google-login': !account }">
     <template v-if="account && visible">
-      <h4>{{ zh ? '第三方授权' : 'Connected accounts' }}</h4>
-      <p>Google · {{ status.bound ? (zh ? '已绑定' : 'Connected') : (zh ? '未绑定' : 'Not connected') }}</p>
-      <form v-if="status.bound || status.eligible" @submit.prevent="start">
-        <label for="google-confirm-password">{{ zh ? '确认当前密码' : 'Confirm your current password' }}</label>
-        <input id="google-confirm-password" v-model="password" type="password" autocomplete="current-password"
-          required maxlength="256" :disabled="busy" />
-        <button class="btn btn-secondary" type="submit" :disabled="busy">
-          {{ status.bound ? (zh ? '解绑 Google' : 'Disconnect Google') : (zh ? '绑定 Google' : 'Connect Google') }}
-        </button>
-      </form>
+      <div class="google-account">
+        <div class="google-account-row">
+          <span class="google-account-icon"><img :src="googleLogo" width="20" height="20" alt="" /></span>
+          <div class="google-account-info">
+            <h4>Google</h4>
+            <p>{{ status.bound ? (zh ? '已绑定' : 'Connected') : (zh ? '未绑定' : 'Not connected') }}</p>
+          </div>
+          <button ref="accountAction" class="btn" :class="status.bound ? 'btn-secondary' : 'btn-primary'" type="button"
+            aria-controls="google-account-form" :aria-expanded="confirming" :disabled="busy" @click="toggleConfirmation(!confirming)">
+            {{ status.bound ? (zh ? '解绑 Google' : 'Disconnect Google') : (zh ? '绑定 Google' : 'Connect Google') }}
+          </button>
+        </div>
+        <form v-show="confirming" id="google-account-form" class="google-account-form" @submit.prevent="start" @keydown.esc.prevent="!busy && toggleConfirmation(false)">
+          <label for="google-confirm-password">{{ zh ? '确认当前密码' : 'Confirm your current password' }}</label>
+          <input id="google-confirm-password" ref="accountPassword" v-model="password" class="form-control" type="password"
+            autocomplete="current-password" required maxlength="256" :disabled="busy" />
+          <div class="google-confirm-actions">
+            <button class="btn btn-secondary" type="button" :disabled="busy" @click="toggleConfirmation(false)">{{ $t('common.cancel') }}</button>
+            <button class="btn btn-primary" type="submit" :disabled="busy">
+              {{ busy ? $t('common.loading') : status.bound ? (zh ? '确认解绑' : 'Confirm disconnect') : (zh ? '继续绑定' : 'Continue to Google') }}
+            </button>
+          </div>
+        </form>
+        <p v-if="message" class="google-account-message" role="status">{{ message }}</p>
+      </div>
     </template>
     <div v-else-if="checking" class="google-checking" role="status">
       <img :src="googleLogo" width="24" height="24" alt="" />
@@ -55,7 +70,7 @@
       {{ zh ? '使用 Google 登录' : 'Sign in with Google' }}
     </button>
     <RouterLink v-if="manual" to="/register">{{ zh ? '前往注册' : 'Go to registration' }}</RouterLink>
-    <p v-if="message && !pending" role="status">{{ message }}</p>
+    <p v-if="message && !pending && !(account && visible)" role="status">{{ message }}</p>
   </section>
 </template>
 
@@ -81,6 +96,9 @@ const checking = ref(!props.account && route.query.google === 'ready');
 const stepTitle = ref(null);
 const busy = ref(false);
 const password = ref('');
+const confirming = ref(false);
+const accountAction = ref(null);
+const accountPassword = ref(null);
 const message = ref('');
 const pending = ref(null);
 const needsCaptcha = computed(() => pending.value?.next === 'signup'
@@ -129,8 +147,16 @@ function failure(callback = false) {
   else message.value = text;
 }
 
+async function toggleConfirmation(open) {
+  confirming.value = open;
+  password.value = '';
+  message.value = '';
+  await nextTick();
+  (open ? accountPassword : accountAction).value?.focus();
+}
+
 async function start() {
-  if (busy.value) return;
+  if (busy.value || (props.account && !confirming.value)) return;
   busy.value = true;
   message.value = '';
   try {
@@ -143,6 +169,7 @@ async function start() {
         return;
       }
       status.value.bound = false;
+      void toggleConfirmation(false);
       message.value = zh.value ? '已解绑 Google。' : 'Google disconnected.';
       return;
     }
@@ -265,8 +292,18 @@ onMounted(async () => {
 <style scoped>
 .google-authorization { display: grid; gap: .6rem; margin-block: .85rem; }
 .google-authorization form { display: grid; gap: .5rem; justify-items: start; }
-.google-authorization input { max-width: 100%; padding: .45rem .65rem; border: 1px solid currentColor; border-radius: .4rem; }
+.google-step input { max-width: 100%; padding: .45rem .65rem; border: 1px solid var(--border-color); border-radius: .4rem; }
 .google-authorization p { margin: 0; }
+.google-account { padding: .85rem; border: 1px solid var(--border-color); border-radius: .75rem; }
+.google-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.google-account-icon { display: grid; place-items: center; flex: 0 0 2.5rem; height: 2.5rem; border-radius: .65rem; background: #fff; border: 1px solid var(--border-color); }
+.google-account-info { flex: 1 0 5rem; min-width: 0; }
+.google-account-info h4 { margin: 0; font-size: .95rem; }
+.google-account-info p { color: var(--secondary-text-color); font-size: .8rem; }
+.google-account .btn { padding: .45rem .75rem; font-size: .875rem; min-height: 36px; }
+.google-authorization .google-account-form { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border-color); max-width: 24rem; justify-items: stretch; font-size: .875rem; }
+.google-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.google-account .google-account-message { margin-top: .6rem; font-size: .875rem; }
 .google-login { margin: 0; }
 .google-unavailable { visibility: hidden; }
 .google-checking { display: flex; justify-content: center; align-items: center; gap: .75rem; min-block-size: 160px; }
@@ -276,7 +313,7 @@ onMounted(async () => {
 .google-step-header h1:focus { outline: none; }
 .google-step-header p { color: var(--secondary-text-color); font-size: .875rem; }
 .google-step-header .google-email { font-weight: 600; overflow-wrap: anywhere; }
-.google-step input { width: 100%; min-width: 0; min-height: 42px; border-color: var(--border-color); }
+.google-step input { width: 100%; min-width: 0; min-height: 42px; }
 .google-forgot { justify-self: end; font-size: .875rem; }
 .google-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
 .google-step .btn-primary { margin-top: .35rem; }

@@ -881,15 +881,34 @@ try {
   await page.goto(origin + '#/profile');
   await page.reload();
   const googlePassword = page.getByLabel('确认当前密码');
+  const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
+  await googleConnect.waitFor();
+  assert.equal(await googleConnect.getAttribute('aria-expanded'), 'false');
+  assert.equal(await googlePassword.isVisible(), false);
+  const googleViewport = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await googleConnect.click();
+  assert.equal(await googlePassword.evaluate(input => input === document.activeElement), true);
+  const googleCard = await page.locator('.google-account').boundingBox();
+  const passwordBounds = await googlePassword.boundingBox();
+  assert(passwordBounds.x >= googleCard.x && passwordBounds.x + passwordBounds.width <= googleCard.x + googleCard.width);
+  await googlePassword.fill('discarded');
+  await page.locator('#google-account-form').getByRole('button', { name: '取消', exact: true }).click();
+  assert.equal(await googleConnect.evaluate(button => button === document.activeElement), true);
+  await page.setViewportSize(googleViewport);
+  await googleConnect.click();
+  assert.equal(await googlePassword.inputValue(), '');
   await googlePassword.fill('mock-password');
-  await page.getByRole('button', { name: '绑定 Google', exact: true }).click();
+  await page.getByRole('button', { name: '继续绑定', exact: true }).click();
   await page.getByText('已绑定 Google。', { exact: true }).waitFor().catch(async error => {
     throw new Error('Google bind failed at ' + page.url() + '; attempts: ' + googleStarts + '; bound: ' + googleBound +
       '; status: ' + (await page.locator('.google-authorization').allTextContents()).join(' ') + '; errors: ' + errors.join('; '), { cause: error });
   });
-  await googlePassword.fill('mock-password');
   await page.getByRole('button', { name: '解绑 Google', exact: true }).click();
+  await googlePassword.fill('mock-password');
+  await page.getByRole('button', { name: '确认解绑', exact: true }).click();
   await page.getByText('已解绑 Google。', { exact: true }).waitFor();
+  assert.equal(await googlePassword.isVisible(), false);
   await context.clearCookies();
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(origin + '#/login');
