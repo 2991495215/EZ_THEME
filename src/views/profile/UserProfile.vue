@@ -1013,13 +1013,13 @@ const route = useRoute();
 
 const router = useRouter();
 
-watch([giftCardInput, () => route.query.redeemGiftCard], ([input, open]) => {
+watch([giftCardInput, () => route.query.redeemGiftCard], async ([input, open]) => {
   if (!input || open !== 'true') return;
-  input.scrollIntoView({ block: 'center' });
-  input.focus({ preventScroll: true });
   const query = { ...route.query };
   delete query.redeemGiftCard;
-  router.replace({ query });
+  await router.replace({ query });
+  input.scrollIntoView({ block: 'center' });
+  input.focus({ preventScroll: true });
 }, { flush: 'post' });
 
 
