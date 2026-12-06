@@ -1120,6 +1120,30 @@ try {
   await telegramIcon.click();
   await page.waitForURL('**/#/dashboard');
   console.log('PASS: Telegram icon renders immediately and mock official authorization signs in');
+  await page.route('**/api/v1/passport/telegram/finish', route => route.fulfill({ json: { data: { result: 'signup', captcha: false, invite: true } } }));
+  await page.route('**/api/v1/passport/comm/sendEmailVerify', route => {
+    assert.equal(route.request().postDataJSON().email, 'telegram@example.test');
+    return route.fulfill({ json: { status: 'success', data: true } });
+  });
+  await page.route('**/api/v1/passport/telegram/register', route => {
+    assert.deepEqual(route.request().postDataJSON(), { email: 'telegram@example.test', email_code: '123456', invite_code: 'invite' });
+    return route.fulfill({ json: { data: { token: 'mock-token', auth_data: 'Bearer mock-auth' } } });
+  });
+  await context.clearCookies();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(origin + '#/login');
+  await page.reload();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await telegramIcon.click();
+  const signup = page.locator('.telegram-signup');
+  await signup.locator('input[type=email]').fill('telegram@example.test');
+  await signup.getByRole('button', { name: /发送验证码|Send code/ }).click();
+  await signup.getByRole('button', { name: /验证码已发送|Code sent/ }).waitFor();
+  await signup.locator('[autocomplete=one-time-code]').fill('123456');
+  await signup.getByLabel(/邀请码|Invitation code/).fill('invite');
+  await signup.getByRole('button', { name: /创建账号并登录|Create account and sign in/ }).click();
+  await page.waitForURL('**/#/dashboard');
+  console.log('PASS: new Telegram user verifies email and signs in after registration');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
   console.log('PASS: production package, mock login, legal, locales, cache/refresh, dashboard stability/refresh/retry/QR, docs race, flags/tags/layout, motion, payment icons and cancellation countdown, currency loading and retry, chart failure/retry, Chinese/English dashboard/notice/shop/order/payment/nodes, two-language menu, legal copy and legacy locale migration');
