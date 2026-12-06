@@ -970,17 +970,15 @@ try {
     await page.getByText(expected === 'zh-CN' ? '美国S12' : 'United States S12', { exact: true }).waitFor();
   }
   assert(!requests.some(url => /\/(?:vi-VN|zh-TW|ja-JP|ko-KR|ru-RU|fa-IR)-/.test(url)));
-  const contextMenu = page.locator('.custom-context-menu');
+  await page.evaluate(() => {
+    window.addEventListener('contextmenu', event => {
+      document.body.dataset.contextMenuPrevented = String(event.defaultPrevented);
+    }, { once: true });
+  });
   const { width, height } = page.viewportSize();
   await page.mouse.click(width - 2, height - 2, { button: 'right' });
-  const refresh = contextMenu.locator('.menu-item.appear').getByText('Refresh Page', { exact: true });
-  await refresh.waitFor();
-  assert.equal(await contextMenu.locator('.menu-item').count(), 1);
-  const bounds = await contextMenu.boundingBox();
-  assert(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width && bounds.y + bounds.height <= height);
-  const currentUrl = page.url();
-  await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), refresh.click()]);
-  assert.equal(page.url(), currentUrl);
+  assert.equal(await page.locator('body').getAttribute('data-context-menu-prevented'), 'false');
+  assert.equal(await page.locator('.custom-context-menu').count(), 0);
   googleEnabled = true;
   await page.route(url => url.origin === 'https://accounts.google.com' && url.pathname === '/mock', route => {
     const target = new URL(route.request().url()).searchParams.get('target');

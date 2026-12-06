@@ -555,9 +555,6 @@ export default {
         telegram: 'Telegram 通信',
         telegramError: '获取Telegram信息失败'
     },
-    contextMenu: {
-        refresh: '刷新页面'
-    },
     service: {
         title: '在线客服',
         description: '与我们的客服团队实时交流',

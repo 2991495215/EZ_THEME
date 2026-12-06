@@ -556,9 +556,6 @@ export default {
         telegram: 'Telegram Communication',
         telegramError: 'Failed to retrieve Telegram information'
     },
-    contextMenu: {
-        refresh: 'Refresh Page'
-    },
     service: {
         title: 'Online Support',
         description: 'Chat with our support team in real-time',

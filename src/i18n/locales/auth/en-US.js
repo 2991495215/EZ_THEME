@@ -137,13 +137,6 @@ export default {
     scrollText: 'Scroll down to sign in',
     exploreButton: 'Start Exploring'
   },
-  contextMenu: {
-    refresh: 'Refresh Page',
-    back: 'Go Back',
-    forward: 'Go Forward',
-    copy: 'Copy',
-    paste: 'Paste'
-  },
   service: {
     title: 'Online Support',
     description: 'Chat with our support team in real time',

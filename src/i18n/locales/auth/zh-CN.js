@@ -137,13 +137,6 @@ export default {
     scrollText: '向下滑动以登录',
     exploreButton: '开始探索'
   },
-  contextMenu: {
-    refresh: '刷新页面',
-    back: '返回上一页',
-    forward: '前进下一页',
-    copy: '复制',
-    paste: '粘贴'
-  },
   service: {
     title: '在线客服',
     description: '与我们的客服团队实时交流',
