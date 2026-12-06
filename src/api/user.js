@@ -149,6 +149,10 @@ export function createTelegramSubscriptionLink() {
     return request({ url: '/user/telegram/subscription-link', method: 'post' });
 }
 
+export function getTelegramBinding() {
+    return request({ url: '/user/telegram/binding', method: 'get' });
+}
+
 
 
 

@@ -374,6 +374,16 @@
             </div>
 
             <GoogleAuthorization account />
+            <div class="telegram-binding">
+              <span class="telegram-binding-icon"><IconBrandTelegram :size="20" /></span>
+              <div class="telegram-binding-info">
+                <strong>Telegram</strong>
+                <p aria-live="polite">{{ $t(telegramBinding === null ? 'profile.telegramBindingUnknown' : telegramBinding ? 'profile.telegramBound' : 'profile.telegramNotBound') }}</p>
+              </div>
+              <button type="button" class="btn btn-primary" @click="openTelegramBotModal" :disabled="loadingTelegramLink || telegramBinding === null">
+                {{ $t(telegramBinding ? 'profile.telegramChangeBinding' : 'profile.bindTelegram') }}
+              </button>
+            </div>
 
           </div>
 
@@ -423,13 +433,13 @@
 
 
 
-              <button class="action-btn" @click="openTelegramBotModal" :disabled="loadingTelegramLink">
+              <a class="action-btn" href="https://t.me/ZincNetNotifyBot" target="_blank" rel="noopener noreferrer">
 
                 <IconBrandTelegram :size="18" />
 
                 {{ $t('profile.telegramBot') }}
 
-              </button>
+              </a>
 
             </div>
 
@@ -815,7 +825,7 @@
 <script setup name="UserProfile">
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -838,6 +848,7 @@ import {
   getCommConfig,
 
   createTelegramSubscriptionLink,
+  getTelegramBinding,
 
   getUserSubscribe
 
@@ -931,6 +942,7 @@ const telegramConfig = ref({
 });
 
 const telegramLink = ref('');
+const telegramBinding = ref(null);
 const loadingTelegramLink = ref(false);
 
 const loadingTelegram = ref(false);
@@ -1201,7 +1213,16 @@ const openTelegramBotModal = async () => {
 const closeTelegramBotModal = () => {
 
   showTelegramBotModal.value = false;
+  telegramLink.value = '';
+  refreshTelegramBinding();
 
+};
+
+const refreshTelegramBinding = async () => {
+  try {
+    const { data } = await getTelegramBinding();
+    if (typeof data?.linked === 'boolean') telegramBinding.value = data.linked;
+  } catch { /* Keep the last confirmed status. */ }
 };
 
 
@@ -1555,6 +1576,8 @@ const formatTimestamp = (timestamp) => {
 
 
 onMounted(() => {
+  window.addEventListener('focus', refreshTelegramBinding);
+  refreshTelegramBinding();
 
   loading.value = true;
   Promise.all([
@@ -1575,11 +1598,19 @@ onMounted(() => {
 
 });
 
+onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
+
 </script>
 
 
 
 <style lang="scss" scoped>
+
+.telegram-binding { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .75rem; padding: .85rem; border: 1px solid var(--border-color); border-radius: .75rem; }
+.telegram-binding-icon { display: grid; place-items: center; flex: 0 0 2.5rem; height: 2.5rem; color: #229ed9; border: 1px solid var(--border-color); border-radius: .65rem; }
+.telegram-binding-info { flex: 1 0 5rem; min-width: 0; font-size: .95rem; }
+.telegram-binding-info p { margin: 0; color: var(--secondary-text-color); font-size: .8rem; }
+.telegram-binding .btn { padding: .45rem .75rem; min-height: 36px; font-size: .875rem; }
 
 .profile-container {
 
