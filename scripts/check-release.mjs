@@ -992,6 +992,21 @@ try {
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
   await googleConnect.waitFor();
+  await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { bound: true, telegram_id: '123' } } }));
+  const bindingUrl = 'https://oauth.telegram.org/auth?state=binding';
+  await page.route(bindingUrl, route => route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(origin + '#/profile?telegram_binding=ready') + ')</script>' }));
+  for (const action of ['start', 'finish']) {
+    await page.route('**/api/v1/passport/telegram/binding-' + action, route => {
+      assert.equal(route.request().method(), 'POST');
+      assert(route.request().headers().authorization);
+      return route.fulfill({ json: { data: action === 'start' ? { url: bindingUrl } : { result: 'ok' } } });
+    });
+  }
+  await page.reload();
+  const bindingFinished = page.waitForResponse(res => res.url().endsWith('/telegram/binding-finish'));
+  await page.getByRole('button', { name: '修改绑定', exact: true }).click();
+  assert((await bindingFinished).ok());
+  await page.waitForURL('**/#/profile');
   assert.equal(await page.locator('.top-toolbar .gift-btn').count(), 0);
   await page.locator('.avatar-wrapper').click();
   await page.getByRole('button', { name: '礼品卡兑换', exact: true }).click();

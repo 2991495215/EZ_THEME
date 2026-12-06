@@ -380,7 +380,7 @@
                 <strong>Telegram</strong>
                 <p aria-live="polite">{{ $t(telegramBinding === null ? 'profile.telegramBindingUnknown' : telegramBinding ? 'profile.telegramBound' : 'profile.telegramNotBound') }}</p>
               </div>
-              <button type="button" class="btn btn-primary" @click="openTelegramBotModal" :disabled="loadingTelegramLink || telegramBinding === null">
+              <button type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink || telegramBinding === null">
                 {{ $t(telegramBinding ? 'profile.telegramChangeBinding' : 'profile.bindTelegram') }}
               </button>
             </div>
@@ -775,54 +775,12 @@
 
 
 
-  <!-- Telegram机器人绑定弹窗 -->
-
-  <transition name="modal-fade">
-
-    <div v-if="showTelegramBotModal" class="modal-overlay" @click="closeTelegramBotModal">
-
-      <div class="modal-content" @click.stop>
-
-        <div class="modal-header">
-
-          <h3>{{ $t('profile.bindTelegram') }}</h3>
-
-          <button class="modal-close" @click="closeTelegramBotModal">
-
-            <IconX :size="20" />
-
-          </button>
-
-        </div>
-
-        <div class="modal-body">
-
-          <p>{{ $t('profile.telegramSubscriptionTip') }}</p>
-          <a v-if="telegramLink" :href="telegramLink" target="_blank" rel="noopener noreferrer" class="tg-link">@ZincNetNotifyBot</a>
-
-        </div>
-
-        <div class="modal-footer">
-
-          <button class="btn-submit" @click="closeTelegramBotModal">
-
-            {{ $t('profile.iKnow') }}
-
-          </button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </transition>
-
 </template>
 
 
 
 <script setup name="UserProfile">
+import { readAuthData, getAuthSession } from '@/api/client/authToken';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
@@ -847,7 +805,6 @@ import {
 
   getCommConfig,
 
-  createTelegramSubscriptionLink,
   getTelegramBinding,
 
   getUserSubscribe
@@ -941,14 +898,12 @@ const telegramConfig = ref({
 
 });
 
-const telegramLink = ref('');
 const telegramBinding = ref(null);
 const loadingTelegramLink = ref(false);
 
 const loadingTelegram = ref(false);
 
 
-const showTelegramBotModal = ref(false);
 
 
 
@@ -1194,28 +1149,51 @@ const openTelegramGroup = () => {
 
 
 
-const openTelegramBotModal = async () => {
+const requestTelegramBinding = async (step) => {
+  const session = getAuthSession();
+  const authorization = await readAuthData();
+  if (!authorization || session !== getAuthSession()) throw new Error();
+  const response = await fetch('/api/v1/passport/telegram/binding-' + step, {
+    method: 'POST', headers: { Authorization: authorization, Accept: 'application/json' },
+    credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+  });
+  const json = await response.json();
+  if (!response.ok || session !== getAuthSession()) throw new Error();
+  return json.data;
+};
+
+const startTelegramBinding = async () => {
   loadingTelegramLink.value = true;
   try {
-    const { data } = await createTelegramSubscriptionLink();
-    if (!/^https:\/\/t\.me\/ZincNetNotifyBot\?start=[A-Za-z0-9]{40}$/.test(data?.url ?? '')) throw new Error('Invalid Telegram link');
-    telegramLink.value = data.url;
-    showTelegramBotModal.value = true;
+    const { url } = await requestTelegramBinding('start');
+    const target = new URL(url);
+    if (target.origin !== 'https://oauth.telegram.org' || target.pathname !== '/auth') throw new Error();
+    window.location.assign(target.href);
   } catch {
-    error(t('profile.telegramSubscriptionError'));
+    showError(t('profile.telegramBindingError'));
   } finally {
     loadingTelegramLink.value = false;
   }
 };
 
-
-
-const closeTelegramBotModal = () => {
-
-  showTelegramBotModal.value = false;
-  telegramLink.value = '';
-  refreshTelegramBinding();
-
+const completeTelegramBinding = async () => {
+  const { telegram_binding: result, ...query } = route.query;
+  if (!result) return;
+  loadingTelegramLink.value = true;
+  try {
+    await router.replace({ query });
+    if (result === 'cancelled') return;
+    if (result !== 'ready') throw new Error();
+    const data = await requestTelegramBinding('finish');
+    if (data.result === 'conflict') return showError(t('profile.telegramBindingConflict'));
+    if (data.result !== 'ok') throw new Error();
+    success(t('profile.telegramBindingUpdated'));
+  } catch {
+    showError(t('profile.telegramBindingError'));
+  } finally {
+    await refreshTelegramBinding();
+    loadingTelegramLink.value = false;
+  }
 };
 
 const refreshTelegramBinding = async () => {
@@ -1576,6 +1554,7 @@ const formatTimestamp = (timestamp) => {
 
 
 onMounted(() => {
+  completeTelegramBinding();
   window.addEventListener('focus', refreshTelegramBinding);
   refreshTelegramBinding();
 
