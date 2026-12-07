@@ -60,7 +60,7 @@ let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
 let loginConfigGate, googleStatusGate;
 let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
-let shopCurrencyGate, orderCurrencyGate;
+let shopCurrencyGate, orderCurrencyGate, skeletonGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
 let emptyOrders = false;
@@ -162,6 +162,11 @@ try {
     }
     if (url.pathname.startsWith('/api/v1/')) {
       const endpoint = url.pathname.slice('/api/v1'.length);
+      if (skeletonGate?.match(url)) {
+        const gate = skeletonGate;
+        await gate.wait;
+        if (gate.response) return route.fulfill({ json: { data: gate.response } });
+      }
       let data;
       if (/^\/(?:user|passport)\/google\//.test(endpoint)) {
         const account = endpoint.startsWith('/user/');
@@ -506,13 +511,12 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.period-tag').nth(1).click();
-  const holdSkeletonRequest = async (match, response) => {
-    const gate = holdCurrency();
-    await page.route(match, async route => {
-      await gate.wait;
-      return response ? route.fulfill({ json: { data: response } }) : route.fallback();
-    }, { times: 1 });
-    return gate.release;
+  const holdSkeletonRequest = (match, response) => {
+    skeletonGate = { ...holdCurrency(), match, response };
+    return () => {
+      skeletonGate.release();
+      skeletonGate = undefined;
+    };
   };
   const checkSkeleton = async (selector, block = '.content-skeleton-block') => {
     const skeleton = page.locator(selector);
@@ -521,10 +525,11 @@ try {
     assert.equal(await skeleton.locator('.loading-spinner').count(), 0);
     assert.equal(await placeholder.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0.05)');
     assert(await skeleton.getAttribute('aria-label'));
+    console.log('PASS: visible skeleton ' + selector);
   };
   const selectedPeriod = await page.locator('.period-tag.active').innerText();
   await page.evaluate(() => { window.testLayout = document.querySelector('.main-board'); });
-  const releaseNodes = await holdSkeletonRequest(url => url.pathname === '/api/v1/guest/server/fetch');
+  const releaseNodes = holdSkeletonRequest(url => url.pathname === '/api/v1/guest/server/fetch');
   await navigate('/nodes');
   await checkSkeleton('.nodes-content.content-skeleton');
   await page.setViewportSize({ width: 375, height: 900 });
@@ -587,7 +592,7 @@ try {
   await page.getByText('Test plan 2', { exact: true }).waitFor();
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert(await page.evaluate(() => document.querySelector('.main-board') === window.testLayout && !document.body.classList.contains('page-transitioning')));
-  const releaseDocs = await holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && !url.searchParams.has('id'));
+  const releaseDocs = holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && !url.searchParams.has('id'));
   await navigate('/docs');
   await checkSkeleton('.doc-category.content-skeleton');
   releaseDocs();
@@ -602,7 +607,7 @@ try {
   releaseEnglish();
   assert.equal(await page.locator('.docs-inner').getAttribute('aria-busy'), 'false');
   assert.equal(await page.getByText('Stale English', { exact: true }).count(), 0);
-  const releaseDoc = await holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && url.searchParams.get('id') === '1',
+  const releaseDoc = holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && url.searchParams.get('id') === '1',
     { id: 1, title: '测试文档详情', body: '测试文档正文', updated_at: now });
   await page.getByText('中文最新文档', { exact: true }).click();
   await checkSkeleton('.doc-content.content-skeleton');
@@ -1071,7 +1076,7 @@ try {
   }, { times: 1 });
   let telegramLinked = false;
   await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
-  const releaseProfile = await holdSkeletonRequest(url => url.pathname === '/api/v1/user/info');
+  const releaseProfile = holdSkeletonRequest(url => url.pathname === '/api/v1/user/info');
   await page.goto(origin + '#/profile');
   await checkSkeleton('.profile-skeleton', '.skeleton-title');
   await page.evaluate(() => document.body.classList.add('dark-theme'));
@@ -1323,6 +1328,7 @@ try {
 } finally {
   loginConfigGate?.release();
   googleStatusGate?.release();
+  skeletonGate?.release();
   shopCurrencyGate?.release();
   orderCurrencyGate?.release();
   releaseStats?.();
