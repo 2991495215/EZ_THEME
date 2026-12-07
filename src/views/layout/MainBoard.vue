@@ -14,7 +14,7 @@
       <router-view v-slot="{ Component, route }">
         <div class="view-wrapper">
           <keep-alive :include="['ShopView', 'UserDashboard']" :max="2" :key="authScope">
-            <component :is="Component" :key="route.fullPath" />
+            <component v-if="!route.meta.requiresAuth || auth.isLoggedIn" :is="Component" :key="route.fullPath" />
           </keep-alive>
         </div>
       </router-view>
