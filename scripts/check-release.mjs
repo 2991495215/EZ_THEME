@@ -63,6 +63,9 @@ let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
 let shopCurrencyGate, orderCurrencyGate;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
+let emptyOrders = false;
+const ticket = { id: 17, status: 0, level: 0, subject: 'Mobile reply test' };
+const ticketMessages = [];
 let orderCurrency = 'USD', invalidOrderCurrency = true, checkoutRefresh = false;
 const holdCurrency = () => {
   let release;
@@ -292,6 +295,18 @@ try {
         cancelAttempts++;
         return route.fulfill({ status: 409, json: { status: 'fail', message: 'An active payment may still settle.', data: { checkout_hold_remaining: 90 } } });
       }
+      else if (endpoint === '/user/ticket/fetch') {
+        data = url.searchParams.has('id') ? { ...ticket, message: ticketMessages } : [ticket];
+      }
+      else if (endpoint === '/user/ticket/reply') {
+        assert.equal(request.method(), 'POST');
+        const { id, message } = Object.fromEntries(new URLSearchParams(request.postData()));
+        assert.equal(id, String(ticket.id));
+        assert.equal(message, 'Mobile reply submitted');
+        ticketMessages.push({ id: 1, message, created_at: now, is_me: true });
+        data = true;
+      }
+      else if (endpoint === '/user/order/fetch' && emptyOrders) data = [];
       else if (endpoint === '/user/order/fetch' && resetOrderScenario) {
         data = resetOrderSubmissions ? [{ plan_id: 1, status: 0, period: 'reset_price', trade_no: 'mock' }] : [];
       }
@@ -736,6 +751,29 @@ try {
   await payButton.waitFor({ state: 'hidden' });
   assert(checkoutCancelled);
   checkoutCancelled = false;
+  emptyOrders = true;
+  await page.setViewportSize({ width: 360, height: 662 });
+  await navigate('/orders');
+  const emptyCard = page.locator('.orders-empty');
+  await emptyCard.waitFor();
+  assert.equal(await emptyCard.evaluate(el => getComputedStyle(el).borderRadius), '12px');
+  await navigate('/mobile/tickets');
+  await page.getByText(ticket.subject, { exact: true }).click();
+  const replyBox = page.locator('.reply-box');
+  for (const width of [360, 768]) {
+    await page.setViewportSize({ width, height: 662 });
+    await page.waitForFunction(() => {
+      const reply = document.querySelector('.reply-box');
+      const nav = document.querySelector('.slide-tabs-wrapper');
+      return reply && nav && reply.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top;
+    });
+  }
+  await page.setViewportSize({ width: 360, height: 662 });
+  await replyBox.locator('textarea').fill('Mobile reply submitted');
+  await replyBox.locator('.send-btn').last().click();
+  await page.locator('.message-text').getByText('Mobile reply submitted', { exact: true }).waitFor();
+  emptyOrders = false;
+  await page.setViewportSize({ width: 1440, height: 900 });
   await navigate('/orders');
   await page.getByText('$7.00', { exact: true }).waitFor();
   await page.getByText('¥9.00', { exact: true }).waitFor();

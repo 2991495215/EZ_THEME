@@ -721,6 +721,7 @@ watch(locale, () => {
 .orders-loading, 
 .orders-error, 
 .orders-empty {
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;

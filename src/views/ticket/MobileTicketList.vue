@@ -1530,6 +1530,11 @@ const addImageToInput = (imgUrl) => {
 
     bottom: 0;
 
+    @media (max-width: 768px) {
+        // Leave room for the fixed bottom navigation.
+        bottom: 96px;
+    }
+
     z-index: 20;
 
     animation: slideInRight 0.3s ease;
