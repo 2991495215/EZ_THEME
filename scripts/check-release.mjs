@@ -523,7 +523,8 @@ try {
     const placeholder = skeleton.locator(block).first();
     await placeholder.waitFor();
     assert.equal(await skeleton.locator('.loading-spinner').count(), 0);
-    assert.equal(await placeholder.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0.05)');
+    const [dark, color] = await placeholder.evaluate(el => [document.body.classList.contains('dark-theme'), getComputedStyle(el).backgroundColor]);
+    assert.equal(color, dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)');
     assert(await skeleton.getAttribute('aria-label'));
     console.log('PASS: visible skeleton ' + selector);
   };
@@ -1079,9 +1080,9 @@ try {
   const releaseProfile = holdSkeletonRequest(url => url.pathname === '/api/v1/user/info');
   await page.goto(origin + '#/profile');
   await checkSkeleton('.profile-skeleton', '.skeleton-title');
-  await page.evaluate(() => document.body.classList.add('dark-theme'));
-  assert.equal(await page.locator('.profile-skeleton .skeleton-title').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(255, 255, 255, 0.08)');
-  await page.evaluate(() => document.body.classList.remove('dark-theme'));
+  await page.evaluate(() => document.body.classList.toggle('dark-theme'));
+  await checkSkeleton('.profile-skeleton', '.skeleton-title');
+  await page.evaluate(() => document.body.classList.toggle('dark-theme'));
   releaseProfile();
   console.log('PASS: delayed content requests render visible skeletons for nodes, documents and profile');
   const googleRow = page.locator('.google-account');
