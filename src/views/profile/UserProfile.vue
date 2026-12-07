@@ -383,6 +383,9 @@
               <button type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink || telegramBinding === null">
                 {{ $t(telegramBinding ? 'profile.telegramChangeBinding' : 'profile.bindTelegram') }}
               </button>
+              <button v-if="telegramBinding" type="button" class="btn btn-secondary" @click="unlinkTelegram" :disabled="loadingTelegramLink">
+                {{ $t('profile.telegramUnlink') }}
+              </button>
             </div>
 
           </div>
@@ -1149,11 +1152,11 @@ const openTelegramGroup = () => {
 
 
 
-const requestTelegramBinding = async (step) => {
+const requestTelegramBinding = async (path) => {
   const session = getAuthSession();
   const authorization = await readAuthData();
   if (!authorization || session !== getAuthSession()) throw new Error();
-  const response = await fetch('/api/v1/passport/telegram/binding-' + step, {
+  const response = await fetch('/api/v1' + path, {
     method: 'POST', headers: { Authorization: authorization, Accept: 'application/json' },
     credentials: 'same-origin', cache: 'no-store', redirect: 'error',
   });
@@ -1165,7 +1168,7 @@ const requestTelegramBinding = async (step) => {
 const startTelegramBinding = async () => {
   loadingTelegramLink.value = true;
   try {
-    const { url } = await requestTelegramBinding('start');
+    const { url } = await requestTelegramBinding('/passport/telegram/binding-start');
     const target = new URL(url);
     if (target.origin !== 'https://oauth.telegram.org' || target.pathname !== '/auth') throw new Error();
     window.location.assign(target.href);
@@ -1184,7 +1187,7 @@ const completeTelegramBinding = async () => {
     await router.replace({ query });
     if (result === 'cancelled') return;
     if (result !== 'ready') throw new Error();
-    const data = await requestTelegramBinding('finish');
+    const data = await requestTelegramBinding('/passport/telegram/binding-finish');
     if (data.result === 'conflict') return showError(t('profile.telegramBindingConflict'));
     if (data.result !== 'ok') throw new Error();
     success(t('profile.telegramBindingUpdated'));
@@ -1196,10 +1199,26 @@ const completeTelegramBinding = async () => {
   }
 };
 
+const unlinkTelegram = async () => {
+  if (!window.confirm(t('profile.telegramUnlinkConfirm'))) return;
+  loadingTelegramLink.value = true;
+  try {
+    const data = await requestTelegramBinding('/user/telegram/unlink');
+    if (data?.linked !== false) throw new Error();
+    telegramBinding.value = false;
+    success(t('profile.telegramUnlinked'));
+  } catch {
+    showError(t('profile.telegramUnlinkError'));
+  } finally {
+    loadingTelegramLink.value = false;
+  }
+};
+
 const refreshTelegramBinding = async () => {
+  const previous = telegramBinding.value;
   try {
     const { data } = await getTelegramBinding();
-    if (typeof data?.linked === 'boolean') telegramBinding.value = data.linked;
+    if (telegramBinding.value === previous && typeof data?.linked === 'boolean') telegramBinding.value = data.linked;
   } catch { /* Keep the last confirmed status. */ }
 };
 

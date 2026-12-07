@@ -992,7 +992,8 @@ try {
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
   await googleConnect.waitFor();
-  await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { status: 'success', data: { linked: true, telegram_id: '123' } } }));
+  let telegramLinked = true;
+  await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
   const bindingUrl = 'https://oauth.telegram.org/auth?state=binding';
   await page.route(bindingUrl, route => route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(origin + '#/profile?telegram_binding=ready') + ')</script>' }));
   for (const action of ['start', 'finish']) {
@@ -1008,6 +1009,20 @@ try {
   const [bindingFinished] = await Promise.all([page.waitForResponse(res => res.url().endsWith('/telegram/binding-finish')), rebind.click()]);
   assert(bindingFinished.ok());
   await page.waitForURL('**/#/profile');
+  await page.route('**/api/v1/user/telegram/unlink', route => {
+    assert.equal(route.request().method(), 'POST');
+    assert(route.request().headers().authorization);
+    telegramLinked = false;
+    return route.fulfill({ json: { data: { linked: false } } });
+  });
+  const telegramUnlink = page.getByRole('button', { name: '解除绑定', exact: true });
+  page.once('dialog', dialog => dialog.dismiss());
+  await telegramUnlink.click();
+  assert(telegramLinked);
+  page.once('dialog', dialog => dialog.accept());
+  await telegramUnlink.click();
+  await page.getByRole('button', { name: '绑定 Telegram', exact: true }).waitFor();
+  assert(!telegramLinked);
   assert.equal(await page.locator('.top-toolbar .gift-btn').count(), 0);
   await page.locator('.avatar-wrapper').click();
   await page.getByRole('button', { name: '礼品卡兑换', exact: true }).click();
