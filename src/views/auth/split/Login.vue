@@ -30,7 +30,7 @@
         </div>
 
         <div class="auth-form-container zinc-auth-card" v-else>
-          <div v-if="!googleStep" class="auth-header">
+          <div v-if="!googleStep && !telegramStep" class="auth-header">
             <div class="auth-logo">
               <img
                 :src="logoPath"
@@ -43,7 +43,7 @@
             <p class="auth-subtitle">{{ $t('auth.loginSubtitle') }}</p>
           </div>
 
-          <form v-if="!googleStep" class="auth-form" @submit.prevent="handleLogin">
+          <form v-if="!googleStep && !telegramStep" class="auth-form" @submit.prevent="handleLogin">
             <div class="form-group">
               <label for="email">{{ $t('common.email') }} <span class="required">*</span></label>
               <div class="input-with-icon">
@@ -111,17 +111,17 @@
           </form>
 
           <div class="social-login-row">
-            <GoogleAuthorization :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+            <GoogleAuthorization v-if="!telegramStep" :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
               <template #captcha>
                 <LoginCaptcha :key="googleCaptchaKey" ref="loginCaptcha" :site-key="googleCaptchaKey"
                   :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
                   @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
               </template>
             </GoogleAuthorization>
-            <TelegramLogin v-if="!googleStep" />
+            <TelegramLogin v-if="!googleStep" @step="telegramStep = $event" />
           </div>
 
-          <div v-if="!googleStep" class="auth-footer">
+          <div v-if="!googleStep && !telegramStep" class="auth-footer">
             <div class="auth-divider">
               <span class="auth-divider-text">{{ $t('auth.noAccount') }}</span>
             </div>
@@ -202,6 +202,7 @@ export default {
     const { showToast } = useToast();
     const captcha = useLoginCaptcha();
     const googleStep = ref(router.currentRoute.value.query.google === 'ready');
+    const telegramStep = ref(router.currentRoute.value.query.telegram === 'ready');
     function setGoogleStep(active) {
       if (googleStep.value !== active) captcha.loginCaptchaToken.value = '';
       googleStep.value = active;
@@ -413,6 +414,7 @@ export default {
     return {
       ...captcha,
       googleStep,
+      telegramStep,
       setGoogleStep,
       formData,
       errors,

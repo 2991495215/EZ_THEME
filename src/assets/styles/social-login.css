@@ -24,3 +24,15 @@
 body.dark-theme .social-login-row button.social-login-icon { background: #2a2b2e; border-color: #55575b; }
 body.dark-theme .social-login-row button.social-login-icon:not(:disabled):hover { background: #35363a; }
 .social-login-row button.social-login-icon:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
+
+.social-login-row .social-auth-step { display: grid; gap: .65rem; justify-items: stretch; min-width: 0; }
+.social-auth-step p { margin: 0; }
+.social-auth-step input { width: 100%; max-width: 100%; min-width: 0; min-height: 42px; padding: .45rem .65rem; border: 1px solid var(--border-color); border-radius: .4rem; }
+.social-auth-header { display: grid; justify-items: center; gap: .5rem; margin-bottom: .45rem; text-align: center; }
+.social-auth-header h1 { margin: 0; font-size: 1.6rem; }
+.social-auth-header h1:focus { outline: none; }
+.social-auth-header p { color: var(--secondary-text-color); font-size: .875rem; }
+.social-auth-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.social-auth-step .btn-primary { margin-top: .35rem; }
+.social-auth-message { font-size: .875rem; }
+.social-auth-back { border: 0; background: none; color: var(--theme-color); cursor: pointer; min-height: 36px; font: inherit; }

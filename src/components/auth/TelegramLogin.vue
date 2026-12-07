@@ -1,36 +1,44 @@
 <template>
-  <button v-if="!signup" type="button" class="telegram-sign-in social-login-icon" :aria-label="zh ? '使用 Telegram 登录' : 'Sign in with Telegram'"
+  <button v-if="!signup && !checking" type="button" class="telegram-sign-in social-login-icon" :aria-label="zh ? '使用 Telegram 登录' : 'Sign in with Telegram'"
     :disabled="busy" @click="start">
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="12" fill="#229ed9" />
       <path fill="white" d="m5.6 11.7 11.1-4.3c.5-.2 1 .1.8.8l-1.9 8.9c-.1.6-.5.7-1 .4l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.8 5-4.5c.2-.2 0-.3-.3-.1l-6.1 3.9-2.7-.8c-.6-.2-.6-.6.1-1z" />
     </svg>
   </button>
-  <form v-if="signup" class="telegram-signup" @submit.prevent="register">
-    <h2>{{ zh ? '用 Telegram 创建账号' : 'Create an account with Telegram' }}</h2>
-    <label>{{ zh ? '邮箱' : 'Email' }}
-      <input ref="emailInput" v-model.trim="email" class="form-input" type="email" autocomplete="email" maxlength="254" required />
-    </label>
-    <label>{{ zh ? '邮箱验证码' : 'Email verification code' }}
-      <input v-model.trim="code" class="form-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
-    </label>
-    <button type="button" class="btn btn-secondary" :disabled="blocked || sentEmail === email" @click="sendCode">
-      {{ sentEmail === email && email ? (zh ? '验证码已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
-    </button>
-    <label v-if="signup.invite">{{ zh ? '邀请码' : 'Invitation code' }}
-      <input v-model.trim="invite" class="form-input" maxlength="128" required />
-    </label>
+  <div v-if="checking" class="telegram-checking" role="status">{{ zh ? '正在确认 Telegram 登录…' : 'Checking Telegram sign-in…' }}</div>
+  <form v-if="signup" class="social-auth-step telegram-signup" aria-labelledby="telegram-signup-title" @submit.prevent="register">
+    <header class="social-auth-header">
+      <IconBrandTelegram :size="32" color="#229ed9" aria-hidden="true" />
+      <h1 id="telegram-signup-title" ref="stepTitle" tabindex="-1">{{ zh ? '用 Telegram 创建账号' : 'Create an account with Telegram' }}</h1>
+      <p>{{ zh ? '验证邮箱后即可创建账号。' : 'Verify your email to create an account.' }}</p>
+    </header>
+    <label for="telegram-signup-email">{{ zh ? '邮箱' : 'Email' }}</label>
+    <input id="telegram-signup-email" ref="emailInput" v-model.trim="email" class="form-control" type="email" autocomplete="email" maxlength="254" required />
+    <label for="telegram-signup-code">{{ zh ? '邮箱验证码' : 'Email verification code' }}</label>
+    <div class="social-auth-code-row">
+      <input id="telegram-signup-code" v-model.trim="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+      <button type="button" class="btn btn-secondary" :disabled="blocked || !email || sentEmail === email" @click="sendCode">
+        {{ sentEmail === email && email ? (zh ? '验证码已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
+      </button>
+    </div>
+    <template v-if="signup.invite">
+      <label for="telegram-signup-invite">{{ zh ? '邀请码' : 'Invitation code' }}</label>
+      <input id="telegram-signup-invite" v-model.trim="invite" class="form-control" maxlength="128" required />
+    </template>
     <LoginCaptcha v-if="signup.captcha" ref="captcha" :site-key="siteKey" :failed="captchaFailed" @verified="token = $event" @retry="loadCaptcha" />
-    <button type="submit" class="btn btn-primary" :disabled="blocked">{{ zh ? '创建账号并登录' : 'Create account and sign in' }}</button>
-    <button type="button" class="btn btn-secondary" :disabled="busy" @click="cancelSignup">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
+    <p v-if="officialMessage" class="social-auth-message" role="status">{{ officialMessage }}</p>
+    <button type="submit" class="btn btn-primary btn-block" :disabled="blocked">{{ zh ? '创建账号并登录' : 'Create account and sign in' }}</button>
+    <button type="button" class="social-auth-back" :disabled="busy" @click="cancelSignup">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
   </form>
-  <p v-if="officialMessage" class="telegram-login-message" role="status">{{ officialMessage }}</p>
+  <p v-if="officialMessage && !signup" class="telegram-login-message" role="status">{{ officialMessage }}</p>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { IconBrandTelegram } from '@tabler/icons-vue';
 import { getAuthSession } from '@/api/client/authToken';
 import { getWebsiteConfig, handleLoginSuccess } from '@/api/auth';
 import LoginCaptcha from '@/views/auth/LoginCaptcha.vue';
@@ -38,10 +46,13 @@ import LoginCaptcha from '@/views/auth/LoginCaptcha.vue';
 const { locale } = useI18n();
 const zh = computed(() => locale.value.startsWith('zh'));
 const router = useRouter();
+const emit = defineEmits(['step']);
+const checking = ref(router.currentRoute.value.query.telegram === 'ready');
 const officialMessage = ref('');
 const busy = ref(false);
 const controller = new AbortController();
 const signup = ref(null);
+const stepTitle = ref(null);
 const emailInput = ref(null);
 const email = ref('');
 const code = ref('');
@@ -80,7 +91,7 @@ onMounted(async () => {
         if (data.result === 'signup') {
           signup.value = data;
           await nextTick();
-          emailInput.value?.focus();
+          stepTitle.value?.focus();
           if (data.captcha) await loadCaptcha();
         } else if (data.result === 'unavailable') {
           officialMessage.value = zh.value ? '此 Telegram 账号无法登录。请先在个人中心绑定 Telegram。' : 'This Telegram account cannot sign in. Connect Telegram in your account settings first.';
@@ -94,6 +105,8 @@ onMounted(async () => {
     } catch {
       showOfficialError();
     } finally {
+      checking.value = false;
+      if (!signup.value) emit('step', false);
       busy.value = false;
     }
   }
@@ -117,6 +130,7 @@ function resetCaptcha() {
 
 function cancelSignup() {
   signup.value = null;
+  emit('step', false);
   email.value = code.value = invite.value = officialMessage.value = '';
   sentEmail.value = null;
   clearTimeout(resend);
@@ -188,7 +202,6 @@ async function finishLogin(data) {
 
 <style scoped>
 .telegram-login-message { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; font-size: 14px; }
-.telegram-signup { grid-column: 1 / -1; display: grid; gap: .65rem; }
-.telegram-signup label { display: grid; gap: .35rem; }
-.telegram-signup input { width: 100%; }
+.telegram-signup, .telegram-checking { grid-column: 1 / -1; }
+.telegram-checking { display: grid; place-items: center; min-block-size: 160px; }
 </style>

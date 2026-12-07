@@ -1167,6 +1167,18 @@ try {
   await page.setViewportSize({ width: 320, height: 740 });
   await telegramIcon.click();
   const signup = page.locator('.telegram-signup');
+  await signup.getByRole('heading', { name: /用 Telegram 创建账号|Create an account with Telegram/ }).waitFor();
+  assert.equal(await page.locator('.auth-form').count(), 0);
+  assert.equal(await googleIcon.count(), 0);
+  const codeRow = signup.locator('.social-auth-code-row');
+  for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    const [row, input, button] = await Promise.all([codeRow.boundingBox(), codeRow.locator('input').boundingBox(), codeRow.locator('button').boundingBox()]);
+    assert(input.height >= 42 && input.x + input.width <= button.x && button.x + button.width <= row.x + row.width + 1);
+  }
+  await signup.getByRole('button', { name: /返回登录|Back to sign-in/ }).click();
+  await page.locator('.auth-form').waitFor();
+  await telegramIcon.click();
   await signup.locator('input[type=email]').fill('telegram@example.test');
   await signup.getByRole('button', { name: /发送验证码|Send code/ }).click();
   await signup.getByRole('button', { name: /验证码已发送|Code sent/ }).waitFor();

@@ -22,7 +22,7 @@
 
     <div class="auth-card zinc-auth-card">
 
-      <div v-if="!googleStep" class="auth-header">
+      <div v-if="!googleStep && !telegramStep" class="auth-header">
 
         <div class="auth-logo">
 
@@ -48,7 +48,7 @@
 
 
 
-      <form v-if="!googleStep" class="auth-form" @submit.prevent="handleLogin">
+      <form v-if="!googleStep && !telegramStep" class="auth-form" @submit.prevent="handleLogin">
 
         <div class="form-group">
 
@@ -179,19 +179,19 @@
       </form>
 
       <div class="social-login-row">
-        <GoogleAuthorization :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
+        <GoogleAuthorization v-if="!telegramStep" :captcha-token="loginCaptchaToken" :captcha-required="googleCaptchaRequired" :refresh-captcha="loadLoginCaptcha" @reset-captcha="loginCaptcha?.reset()" @step="setGoogleStep">
           <template #captcha>
             <LoginCaptcha :key="googleCaptchaKey" ref="loginCaptcha" :site-key="googleCaptchaKey"
               :failed="loginCaptchaFailed || (loginCaptchaReady && !googleCaptchaKey)"
               @verified="loginCaptchaToken = $event" @retry="loadLoginCaptcha" />
           </template>
         </GoogleAuthorization>
-        <TelegramLogin v-if="!googleStep" />
+        <TelegramLogin v-if="!googleStep" @step="telegramStep = $event" />
       </div>
 
 
 
-      <div v-if="!googleStep" class="auth-footer">
+      <div v-if="!googleStep && !telegramStep" class="auth-footer">
 
         <div class="auth-divider">
 
@@ -325,6 +325,7 @@ export default {
     const { showToast } = useToast();
     const captcha = useLoginCaptcha();
     const googleStep = ref(router.currentRoute.value.query.google === 'ready');
+    const telegramStep = ref(router.currentRoute.value.query.telegram === 'ready');
     function setGoogleStep(active) {
       if (googleStep.value !== active) captcha.loginCaptchaToken.value = '';
       googleStep.value = active;
@@ -624,6 +625,7 @@ export default {
 
       ...captcha,
       googleStep,
+      telegramStep,
       setGoogleStep,
       formData,
 

@@ -31,8 +31,8 @@
       <img :src="googleLogo" width="24" height="24" alt="" />
       {{ zh ? '正在确认 Google 登录…' : 'Checking Google sign-in…' }}
     </div>
-    <form v-else-if="pending" class="google-step" aria-labelledby="google-step-title" @submit.prevent="complete">
-      <header class="google-step-header">
+    <form v-else-if="pending" class="social-auth-step" aria-labelledby="google-step-title" @submit.prevent="complete">
+      <header class="social-auth-header">
         <img :src="googleLogo" width="32" height="32" alt="" />
         <h1 id="google-step-title" ref="stepTitle" tabindex="-1">{{ pending.next === 'link' ? (zh ? '绑定 Google 账号' : 'Connect your Google account') : (zh ? '继续 Google 登录' : 'Continue with Google') }}</h1>
         <p class="google-email">{{ pending.email }}</p>
@@ -48,7 +48,7 @@
       </template>
       <template v-if="pending.email_code">
         <label for="google-email-code">{{ zh ? '验证邮箱' : 'Verify your email' }}</label>
-        <div class="google-code-row">
+        <div class="social-auth-code-row">
           <input id="google-email-code" v-model="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required maxlength="6" />
           <button type="button" class="btn btn-secondary" :disabled="busy || sent || (needsCaptcha && !captchaToken)" @click="sendCode">
             {{ sent ? (zh ? '已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
@@ -59,11 +59,11 @@
         <label for="google-invite-code">{{ zh ? '邀请码' : 'Invitation code' }}</label>
         <input id="google-invite-code" v-model.trim="invite" class="form-control" required maxlength="128" />
       </template>
-      <p v-if="message" class="google-step-message" role="status">{{ message }}</p>
+      <p v-if="message" class="social-auth-message" role="status">{{ message }}</p>
       <button class="btn btn-primary btn-block" type="submit" :disabled="busy || (needsCaptcha && !captchaToken)">
         {{ busy ? $t('common.loading') : pending.next === 'link' ? (zh ? '绑定并登录' : 'Connect and sign in') : (zh ? '创建账户并登录' : 'Create account and sign in') }}
       </button>
-      <button class="google-back" type="button" :disabled="busy" @click="cancel">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
+      <button class="social-auth-back" type="button" :disabled="busy" @click="cancel">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
     </form>
     <button v-else-if="!account" class="google-sign-in social-login-icon" :class="{ 'google-unavailable': statusLoaded && !visible }" type="button" :aria-label="zh ? '使用 Google 登录' : 'Sign in with Google'" :disabled="busy || !visible" @click="start">
       <img :src="googleLogo" width="20" height="20" alt="" />
@@ -290,8 +290,6 @@ onMounted(async () => {
 
 <style scoped>
 .google-authorization { display: grid; gap: .6rem; margin-block: .85rem; }
-.google-authorization form { display: grid; gap: .5rem; justify-items: start; }
-.google-step input { max-width: 100%; padding: .45rem .65rem; border: 1px solid var(--border-color); border-radius: .4rem; }
 .google-authorization p { margin: 0; }
 .google-account { padding: .85rem; border: 1px solid var(--border-color); border-radius: .75rem; }
 .google-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
@@ -300,22 +298,12 @@ onMounted(async () => {
 .google-account-info h4 { margin: 0; font-size: .95rem; }
 .google-account-info p { color: var(--secondary-text-color); font-size: .8rem; }
 .google-account .btn { padding: .45rem .75rem; font-size: .875rem; min-height: 36px; }
-.google-authorization .google-account-form { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border-color); max-width: 24rem; justify-items: stretch; font-size: .875rem; }
+.google-authorization .google-account-form { display: grid; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border-color); max-width: 24rem; font-size: .875rem; }
 .google-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 .google-account .google-account-message { margin-top: .6rem; font-size: .875rem; }
 .google-login { margin: 0; }
 .google-unavailable { visibility: hidden; }
 .google-checking { display: flex; justify-content: center; align-items: center; gap: .75rem; min-block-size: 160px; }
-.google-authorization .google-step { gap: .65rem; justify-items: stretch; }
-.google-step-header { display: grid; justify-items: center; gap: .5rem; margin-bottom: .45rem; text-align: center; }
-.google-step-header h1 { margin: 0; font-size: 1.6rem; }
-.google-step-header h1:focus { outline: none; }
-.google-step-header p { color: var(--secondary-text-color); font-size: .875rem; }
-.google-step-header .google-email { font-weight: 600; overflow-wrap: anywhere; }
-.google-step input { width: 100%; min-width: 0; min-height: 42px; }
+.google-email { font-weight: 600; overflow-wrap: anywhere; }
 .google-forgot { justify-self: end; font-size: .875rem; }
-.google-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
-.google-step .btn-primary { margin-top: .35rem; }
-.google-step-message { font-size: .875rem; }
-.google-back { border: 0; background: none; color: var(--theme-color); cursor: pointer; min-height: 36px; font: inherit; }
 </style>
