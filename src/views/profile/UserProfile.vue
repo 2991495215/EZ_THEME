@@ -1040,7 +1040,7 @@ const fetchUserInfo = async (showLoading = true) => {
 
   } finally {
 
-    if (showLoading && !loadingTelegram.value && !loadingSessions.value) {
+    if (showLoading) {
 
       loading.value = false;
 
@@ -1135,7 +1135,6 @@ const fetchTelegramInfo = async () => {
     telegramConfig.value = null;
   } finally {
     loadingTelegram.value = false;
-    if (!loadingSessions.value) loading.value = false;
   }
 };
 
@@ -1541,11 +1540,6 @@ const fetchActiveSessions = async () => {
 
     loadingSessions.value = false;
 
-    if (!loading.value && !loadingTelegram.value) {
-
-      loading.value = false;
-
-    }
 
   }
 
