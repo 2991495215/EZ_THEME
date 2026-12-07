@@ -552,7 +552,7 @@ export default {
         telegramUnlinked: 'Telegram unlinked.',
         telegramUnlinkError: 'Could not unlink Telegram. Please try again.',
         telegramBindingError: 'Telegram binding did not complete. Try again.',
-        telegramBindingConflict: 'This Telegram account is linked to another account.',
+        accountBindingConflict: 'Already linked to another account',
         telegramBindingUpdated: 'Telegram binding updated.',
         telegramSearchTip: 'Open Telegram Search',
         telegramSendCommand: 'Send the following command to the bot',

@@ -1062,6 +1062,11 @@ try {
       return route.fulfill({ json: { data: action === 'start' ? { url: bindingUrl } : { result: 'ok' } } });
     });
   }
+  await page.route('**/api/v1/passport/telegram/binding-finish', route => route.fulfill({ json: { data: { result: 'conflict' } } }), { times: 1 });
+  await telegramConnect.click();
+  await page.getByText('已绑定其他账号', { exact: true }).waitFor();
+  await telegramConnect.waitFor();
+  assert(!telegramLinked);
   const [bindingFinished] = await Promise.all([page.waitForResponse(res => res.url().endsWith('/telegram/binding-finish')), telegramConnect.click()]);
   assert(bindingFinished.ok());
   await page.waitForURL('**/#/profile');
@@ -1108,8 +1113,19 @@ try {
   await page.setViewportSize(googleViewport);
   await googleConnect.click();
   assert.equal(await googlePassword.inputValue(), '');
+  const googleContinue = page.getByRole('button', { name: '继续绑定', exact: true });
+  await page.route('**/api/v1/user/google/start', route => route.fulfill({ status: 400, json: { status: 'fail', message: 'Invalid password' } }), { times: 1 });
+  await googlePassword.fill('wrong-password');
+  await googleContinue.click();
+  await googleRow.getByText('授权操作未完成。请检查当前密码后重试。', { exact: true }).waitFor();
+  await page.route('**/api/v1/user/google/finish', route => route.fulfill({ status: 409, json: { status: 'fail', message: 'This Google account is already linked.' } }), { times: 1 });
   await googlePassword.fill('mock-password');
-  await page.getByRole('button', { name: '继续绑定', exact: true }).click();
+  await googleContinue.click();
+  await page.getByText('已绑定其他账号', { exact: true }).waitFor();
+  assert(!googleBound);
+  await googleConnect.click();
+  await googlePassword.fill('mock-password');
+  await googleContinue.click();
   await page.getByText('已绑定 Google。', { exact: true }).waitFor().catch(async error => {
     throw new Error('Google bind failed at ' + page.url() + '; attempts: ' + googleStarts + '; bound: ' + googleBound +
       '; status: ' + (await page.locator('.google-authorization').allTextContents()).join(' ') + '; errors: ' + errors.join('; '), { cause: error });
@@ -1141,7 +1157,7 @@ try {
   console.log('PASS: profile sign-out reaches login without unauthenticated profile requests or error toasts');
   await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
   await page.waitForURL('**/#/dashboard');
-  assert.equal(googleStarts, 2);
+  assert.equal(googleStarts, 3);
   googleSignup = true;
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(origin + '#/login');

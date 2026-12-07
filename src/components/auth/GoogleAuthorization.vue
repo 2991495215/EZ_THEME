@@ -84,7 +84,7 @@ import googleLogo from '@/assets/images/google-sign-in.svg';
 
 const props = defineProps({ account: Boolean, captchaToken: String, captchaRequired: { type: Boolean, default: null }, refreshCaptcha: Function });
 const emit = defineEmits(['reset-captcha', 'step']);
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const zh = computed(() => locale.value.startsWith('zh'));
 const router = useRouter();
 const route = useRoute();
@@ -137,6 +137,7 @@ async function request(action, body) {
   if (session !== getAuthSession()) throw new Error();
   if (!response.ok || json.status !== 'success') {
     const error = new Error(json.message);
+    error.status = response.status;
     error.expired = json.data?.reason === 'expired';
     throw error;
   }
@@ -274,8 +275,9 @@ onMounted(async () => {
         } else {
           showToast(zh.value ? '已绑定 Google。' : 'Google connected.', 'success');
         }
-      } catch {
-        failure(true);
+      } catch (error) {
+        if (props.account && error.status === 409) showToast(t('profile.accountBindingConflict'), 'error');
+        else failure(true);
       } finally {
         checking.value = false;
       }

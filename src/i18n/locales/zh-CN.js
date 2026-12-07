@@ -551,7 +551,7 @@ export default {
         telegramUnlinked: '已解除 Telegram 绑定。',
         telegramUnlinkError: '解除 Telegram 绑定失败，请重试。',
         telegramBindingError: 'Telegram 绑定未完成，请重试。',
-        telegramBindingConflict: '这个 Telegram 已绑定其他账号。',
+        accountBindingConflict: '已绑定其他账号',
         telegramBindingUpdated: 'Telegram 绑定已更新。',
         telegramSearchTip: '打开 Telegram 搜索',
         telegramSendCommand: '向机器人发送如下指令',

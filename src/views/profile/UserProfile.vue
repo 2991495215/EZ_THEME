@@ -1189,7 +1189,7 @@ const completeTelegramBinding = async () => {
     if (result === 'cancelled') return;
     if (result !== 'ready') throw new Error();
     const data = await requestTelegramBinding('/passport/telegram/binding-finish');
-    if (data.result === 'conflict') return showError(t('profile.telegramBindingConflict'));
+    if (data.result === 'conflict') return showError(t('profile.accountBindingConflict'));
     if (data.result !== 'ok') throw new Error();
     success(t('profile.telegramBindingUpdated'));
   } catch {
