@@ -740,13 +740,15 @@ try {
   assert(await cancelButton.isEnabled());
   await cancelButton.click();
   let cancellationMessage;
-  page.once('dialog', async dialog => { cancellationMessage = dialog.message(); await dialog.accept(); });
+  const captureCancellationDialog = async dialog => { cancellationMessage = dialog.message(); await dialog.accept(); };
+  page.once('dialog', captureCancellationDialog);
   await page.getByRole('button', { name: '确认', exact: true }).click();
   const heldOrder = page.getByRole('button', { name: /付款链接已生成，1 分 \d+ 秒后可取消/ });
   await heldOrder.waitFor();
   assert(await heldOrder.isDisabled());
   assert.equal(cancelAttempts, 1);
   assert.equal(cancellationMessage, undefined);
+  page.off('dialog', captureCancellationDialog);
   assert.equal(await page.locator('.toast-error').filter({ hasText: /付款链接|取消订单/ }).count(), 0);
   await page.evaluate(() => { window.testNow += 91000; });
   await page.locator('.cancel-button:enabled').filter({ visible: true }).waitFor();
