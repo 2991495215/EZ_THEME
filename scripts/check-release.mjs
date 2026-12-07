@@ -1122,10 +1122,23 @@ try {
   await page.getByRole('button', { name: '确认解绑', exact: true }).click();
   await page.getByText('已解绑 Google。', { exact: true }).waitFor();
   assert.equal(await googlePassword.isVisible(), false);
-  await context.clearCookies();
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-  await page.goto(origin + '#/login');
-  await page.reload();
+  const unauthenticatedProfileReads = [];
+  const profileApi = url => ['info', 'getSubscribe', 'google/status', 'telegram/binding']
+    .some(path => url.pathname === '/api/v1/user/' + path);
+  const rejectUnauthenticatedProfileRead = route => {
+    if (route.request().headers().authorization) return route.fallback();
+    unauthenticatedProfileReads.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 403, json: { message: 'Not authenticated' } });
+  };
+  await page.route(profileApi, rejectUnauthenticatedProfileRead);
+  await page.locator('.avatar-wrapper').click();
+  await page.locator('.logout-item').click();
+  await page.waitForURL('**/#/login');
+  await page.getByRole('button', { name: '使用 Google 登录', exact: true }).waitFor();
+  assert.deepEqual(unauthenticatedProfileReads, [], 'Sign-out must not remount the profile without credentials');
+  assert.equal(await page.locator('.toast-error').count(), 0);
+  await page.unroute(profileApi, rejectUnauthenticatedProfileRead);
+  console.log('PASS: profile sign-out reaches login without unauthenticated profile requests or error toasts');
   await page.getByRole('button', { name: '使用 Google 登录', exact: true }).click();
   await page.waitForURL('**/#/dashboard');
   assert.equal(googleStarts, 2);

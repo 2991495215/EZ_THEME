@@ -1029,6 +1029,7 @@ const fetchUserInfo = async (showLoading = true) => {
 
   } catch (err) {
 
+    if (err.code === 'ERR_CANCELED') return;
     console.error('Failed to fetch user info:', err);
 
     error.value = err?.message || t('common.networkError');
