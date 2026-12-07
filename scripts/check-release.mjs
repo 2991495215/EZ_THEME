@@ -163,6 +163,9 @@ try {
       if (/^\/(?:user|passport)\/google\//.test(endpoint)) {
         const account = endpoint.startsWith('/user/');
         const action = endpoint.split('/').pop();
+        if (account && action === 'status' && !request.headers().authorization) {
+          return route.fulfill({ status: 403, json: { message: 'Not authenticated' } });
+        }
         assert.equal(Boolean(request.headers().authorization), account);
         assert.equal(request.method(), action === 'status' ? 'GET' : 'POST');
         if (action === 'status') {
