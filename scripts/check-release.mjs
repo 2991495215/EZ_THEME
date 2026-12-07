@@ -524,7 +524,7 @@ try {
   };
   const selectedPeriod = await page.locator('.period-tag.active').innerText();
   await page.evaluate(() => { window.testLayout = document.querySelector('.main-board'); });
-  const releaseNodes = await holdSkeletonRequest('**/api/v1/guest/server/fetch');
+  const releaseNodes = await holdSkeletonRequest(url => url.pathname === '/api/v1/guest/server/fetch');
   await navigate('/nodes');
   await checkSkeleton('.nodes-content.content-skeleton');
   await page.setViewportSize({ width: 375, height: 900 });
@@ -1071,13 +1071,14 @@ try {
   }, { times: 1 });
   let telegramLinked = false;
   await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
-  const releaseProfile = await holdSkeletonRequest('**/api/v1/user/info');
+  const releaseProfile = await holdSkeletonRequest(url => url.pathname === '/api/v1/user/info');
   await page.goto(origin + '#/profile');
   await checkSkeleton('.profile-skeleton', '.skeleton-title');
   await page.evaluate(() => document.body.classList.add('dark-theme'));
   assert.equal(await page.locator('.profile-skeleton .skeleton-title').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(255, 255, 255, 0.08)');
   await page.evaluate(() => document.body.classList.remove('dark-theme'));
   releaseProfile();
+  console.log('PASS: delayed content requests render visible skeletons for nodes, documents and profile');
   const googleRow = page.locator('.google-account');
   const telegramRow = page.locator('.telegram-binding');
   const googlePassword = page.getByLabel('确认当前密码');
