@@ -194,7 +194,7 @@ try {
         } else assert.fail('Unexpected Google action');
         return route.fulfill({ json: { status: 'success', data } });
       }
-      if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout', '/user/gift-card/redeem'].includes(endpoint)) {
+      if (request.method() !== 'GET' && !['/guest/auth/login', '/passport/comm/sendEmailVerify', '/user/order/save', '/user/order/cancel', '/user/order/checkout', '/user/gift-card/redeem', '/user/ticket/reply'].includes(endpoint)) {
         unexpected.push(request.method() + ' ' + endpoint);
         return route.abort();
       }
@@ -772,6 +772,7 @@ try {
   await replyBox.locator('textarea').fill('Mobile reply submitted');
   await replyBox.locator('.send-btn').last().click();
   await page.locator('.message-text').getByText('Mobile reply submitted', { exact: true }).waitFor();
+  console.log('PASS: mobile order empty card and ticket reply above bottom navigation');
   emptyOrders = false;
   await page.setViewportSize({ width: 1440, height: 900 });
   await navigate('/orders');
