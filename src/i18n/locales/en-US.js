@@ -547,7 +547,7 @@ export default {
         telegramNotBound: 'Not linked',
         telegramBindingUnknown: 'Checking link status',
         telegramChangeBinding: 'Change linked account',
-        telegramUnlink: 'Unlink Telegram',
+        telegramUnlink: 'Disconnect',
         telegramUnlinkConfirm: 'This Telegram account will no longer sign in to this account or receive bot reminders from this site. Use your email and password to sign in. Unlink Telegram?',
         telegramUnlinked: 'Telegram unlinked.',
         telegramUnlinkError: 'Could not unlink Telegram. Please try again.',

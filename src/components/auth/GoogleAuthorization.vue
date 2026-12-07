@@ -1,16 +1,16 @@
 <template>
-  <section v-if="!account || visible || message" class="google-authorization" :class="{ 'google-login': !account }">
-    <template v-if="account && visible">
+  <section class="google-authorization" :class="{ 'google-login': !account }">
+    <template v-if="account">
       <div class="google-account">
         <div class="google-account-row">
           <span class="google-account-icon"><img :src="googleLogo" width="20" height="20" alt="" /></span>
           <div class="google-account-info">
             <h4>Google</h4>
-            <p>{{ status.bound ? (zh ? '已绑定' : 'Connected') : (zh ? '未绑定' : 'Not connected') }}</p>
+            <p aria-live="polite">{{ accountStatus }}</p>
           </div>
-          <button ref="accountAction" class="btn" :class="status.bound ? 'btn-secondary' : 'btn-primary'" type="button"
+          <button v-if="visible" ref="accountAction" class="btn" :class="status.bound ? 'btn-secondary' : 'btn-primary'" type="button"
             aria-controls="google-account-form" :aria-expanded="confirming" :disabled="busy" @click="toggleConfirmation(!confirming)">
-            {{ status.bound ? (zh ? '解绑 Google' : 'Disconnect Google') : (zh ? '绑定 Google' : 'Connect Google') }}
+            {{ status.bound ? (zh ? '解除绑定' : 'Disconnect') : (zh ? '绑定 Google' : 'Connect Google') }}
           </button>
         </div>
         <form v-show="confirming" id="google-account-form" class="google-account-form" @submit.prevent="start" @keydown.esc.prevent="!busy && toggleConfirmation(false)">
@@ -69,7 +69,7 @@
       <img :src="googleLogo" width="20" height="20" alt="" />
     </button>
     <RouterLink v-if="manual" to="/register">{{ zh ? '前往注册' : 'Go to registration' }}</RouterLink>
-    <p v-if="message && !pending && !(account && visible)" role="status">{{ message }}</p>
+    <p v-if="!account && message && !pending" role="status">{{ message }}</p>
   </section>
 </template>
 
@@ -108,6 +108,11 @@ const sent = ref(false);
 const manual = ref(false);
 let autoAttempted = false;
 const visible = computed(() => props.account ? status.value.bound || (status.value.eligible && status.value.enabled) : status.value.enabled);
+const accountStatus = computed(() => {
+  if (!statusLoaded.value) return zh.value ? '正在查询…' : 'Checking…';
+  if (typeof status.value.bound !== 'boolean') return zh.value ? '无法读取绑定状态' : 'Could not check connection';
+  return status.value.bound ? (zh.value ? '已绑定' : 'Connected') : (zh.value ? '未绑定' : 'Not connected');
+});
 
 watch(() => checking.value || Boolean(pending.value), active => emit('step', active), { immediate: true });
 watch(pending, async flow => {

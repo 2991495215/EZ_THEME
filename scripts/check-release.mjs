@@ -991,27 +991,39 @@ try {
     const callback = origin + '#/' + target + '?google=ready';
     return route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(callback) + ')</script>' });
   });
-  await page.evaluate(() => localStorage.setItem('language', 'zh-CN'));
+  await changeLanguage('简体中文');
+  let releaseGoogleStatus;
+  const profileStatusGate = new Promise(resolve => { releaseGoogleStatus = resolve; });
+  await page.route('**/api/v1/user/google/status', async route => {
+    await profileStatusGate;
+    await route.fallback();
+  }, { times: 1 });
+  let telegramLinked = false;
+  await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
   await page.goto(origin + '#/profile');
-  await page.reload();
+  const googleRow = page.locator('.google-account');
+  const telegramRow = page.locator('.telegram-binding');
   const googlePassword = page.getByLabel('确认当前密码');
   const googleConnect = page.getByRole('button', { name: '绑定 Google', exact: true });
+  const telegramConnect = telegramRow.getByRole('button', { name: '绑定 Telegram', exact: true });
+  await googleRow.getByText('正在查询…', { exact: true }).waitFor();
+  await telegramConnect.waitFor();
+  const telegramTop = () => telegramRow.evaluate(row => row.offsetTop);
+  const initialTelegramTop = await telegramTop();
+  releaseGoogleStatus();
   await googleConnect.waitFor();
-  let telegramLinked = true;
-  await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
+  assert.equal(await telegramTop(), initialTelegramTop, 'Google status must not move the Telegram row');
   const bindingUrl = 'https://oauth.telegram.org/auth?state=binding';
   await page.route(bindingUrl, route => route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(origin + '#/profile?telegram_binding=ready') + ')</script>' }));
   for (const action of ['start', 'finish']) {
     await page.route('**/api/v1/passport/telegram/binding-' + action, route => {
       assert.equal(route.request().method(), 'POST');
       assert(route.request().headers().authorization);
+      if (action === 'finish') telegramLinked = true;
       return route.fulfill({ json: { data: action === 'start' ? { url: bindingUrl } : { result: 'ok' } } });
     });
   }
-  await page.reload();
-  const rebind = page.getByRole('button', { name: '修改绑定', exact: true });
-  await rebind.waitFor();
-  const [bindingFinished] = await Promise.all([page.waitForResponse(res => res.url().endsWith('/telegram/binding-finish')), rebind.click()]);
+  const [bindingFinished] = await Promise.all([page.waitForResponse(res => res.url().endsWith('/telegram/binding-finish')), telegramConnect.click()]);
   assert(bindingFinished.ok());
   await page.waitForURL('**/#/profile');
   await page.route('**/api/v1/user/telegram/unlink', route => {
@@ -1020,7 +1032,9 @@ try {
     telegramLinked = false;
     return route.fulfill({ json: { data: { linked: false } } });
   });
-  const telegramUnlink = page.getByRole('button', { name: '解除绑定', exact: true });
+  const telegramUnlink = telegramRow.getByRole('button', { name: '解除绑定', exact: true });
+  await telegramUnlink.waitFor();
+  assert.equal(await telegramRow.getByRole('button').count(), 1);
   page.once('dialog', dialog => dialog.dismiss());
   await telegramUnlink.click();
   assert(telegramLinked);
@@ -1061,7 +1075,10 @@ try {
     throw new Error('Google bind failed at ' + page.url() + '; attempts: ' + googleStarts + '; bound: ' + googleBound +
       '; status: ' + (await page.locator('.google-authorization').allTextContents()).join(' ') + '; errors: ' + errors.join('; '), { cause: error });
   });
-  await page.getByRole('button', { name: '解绑 Google', exact: true }).click();
+  const googleUnlink = googleRow.getByRole('button', { name: '解除绑定', exact: true });
+  await googleUnlink.waitFor();
+  assert.equal(await googleRow.getByRole('button').count(), 1);
+  await googleUnlink.click();
   await googlePassword.fill('mock-password');
   await page.getByRole('button', { name: '确认解绑', exact: true }).click();
   await page.getByText('已解绑 Google。', { exact: true }).waitFor();

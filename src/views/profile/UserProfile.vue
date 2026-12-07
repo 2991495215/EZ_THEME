@@ -380,8 +380,8 @@
                 <strong>Telegram</strong>
                 <p aria-live="polite">{{ $t(telegramBinding === null ? 'profile.telegramBindingUnknown' : telegramBinding ? 'profile.telegramBound' : 'profile.telegramNotBound') }}</p>
               </div>
-              <button type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink || telegramBinding === null">
-                {{ $t(telegramBinding ? 'profile.telegramChangeBinding' : 'profile.bindTelegram') }}
+              <button v-if="telegramBinding === false" type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink">
+                {{ $t('profile.bindTelegram') }}
               </button>
               <button v-if="telegramBinding" type="button" class="btn btn-secondary" @click="unlinkTelegram" :disabled="loadingTelegramLink">
                 {{ $t('profile.telegramUnlink') }}
