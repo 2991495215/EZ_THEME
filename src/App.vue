@@ -515,6 +515,19 @@ html {
     scroll-behavior: auto !important;
   }
 }
+body {
+  --content-skeleton-color: rgba(0, 0, 0, 0.05);
+}
+body.dark-theme {
+  --content-skeleton-color: rgba(255, 255, 255, 0.08);
+}
+.content-skeleton {
+  pointer-events: none;
+}
+.content-skeleton-block {
+  background-color: var(--content-skeleton-color);
+  border-radius: 4px;
+}
 .skeleton-card, .skeleton-row, .skeleton-row-sm, .skeleton-row-xs, .skeleton-icon,
 .skeleton-content, .skeleton-loading, .skeleton-loading * {
   animation: none !important;

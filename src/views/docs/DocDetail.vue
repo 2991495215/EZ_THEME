@@ -18,12 +18,15 @@
 
       <!-- 加载状态 -->
 
-      <div v-if="loading" class="doc-loading">
-
-        <LoadingSpinner />
-
-        <p>{{ $t('docs.loading') }}</p>
-
+      <div v-if="loading" class="doc-content content-skeleton" role="status" :aria-label="$t('docs.loading')">
+        <div class="doc-header" aria-hidden="true">
+          <div class="content-skeleton-block" style="width: 55%; height: 1.75rem"></div>
+          <div class="content-skeleton-block" style="width: 30%; height: 1rem; margin-top: 1rem"></div>
+        </div>
+        <div class="doc-body" aria-hidden="true">
+          <div v-for="(width, index) in ['100%', '100%', '72%', '90%', '60%']" :key="index"
+            class="content-skeleton-block" :style="{ width, height: '1rem', marginBottom: '1rem' }"></div>
+        </div>
       </div>
 
 
@@ -101,8 +104,6 @@ import { ref, computed, inject, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useRoute, useRouter } from 'vue-router';
-
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 
 import { IconArrowLeft, IconAlertTriangle, IconRefresh } from '@tabler/icons-vue';
 
@@ -611,38 +612,6 @@ onUnmounted(() => { docSequence += 1; docController?.abort(); });
   }
 
 }
-
-
-
-.doc-loading {
-
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: center;
-
-  justify-content: center;
-
-  padding: 4rem 1rem;
-
-  text-align: center;
-
-  
-
-  p {
-
-    margin-top: 1rem;
-
-    color: var(--text-muted);
-
-    font-size: 1.1rem;
-
-  }
-
-}
-
-
 
 
 

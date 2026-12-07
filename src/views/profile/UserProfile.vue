@@ -26,7 +26,7 @@
 
       <!-- 骨架屏加载状态 -->
 
-      <div v-if="loading" class="profile-skeleton">
+      <div v-if="loading" class="profile-skeleton content-skeleton" role="status" :aria-label="$t('common.loading')">
 
         <!-- 基本信息骨架屏 -->
 
@@ -1749,42 +1749,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 
-    &::after {
-
-      content: '';
-
-      position: absolute;
-
-      top: 0;
-
-      right: 0;
-
-      bottom: 0;
-
-      left: 0;
-
-      transform: translateX(-100%);
-
-      background-image: linear-gradient(
-
-        90deg,
-
-        rgba(255, 255, 255, 0) 0,
-
-        rgba(255, 255, 255, 0.1) 20%,
-
-        rgba(255, 255, 255, 0.2) 60%,
-
-        rgba(255, 255, 255, 0) 100%
-
-      );
-
-      animation: shimmer 2s infinite;
-
-      z-index: 1;
-
-    }
-
   }
 
 
@@ -1807,7 +1771,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
       border-radius: 4px;
 
-      background-color: var(--skeleton-color);
+      background-color: var(--content-skeleton-color);
 
     }
 
@@ -1845,7 +1809,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         margin-bottom: 8px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1859,7 +1823,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         border-radius: 4px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1875,7 +1839,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         margin-top: 6px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1921,7 +1885,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         border-radius: 12px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1937,39 +1901,9 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
       border-radius: 8px;
 
-      background-color: var(--skeleton-color);
+      background-color: var(--content-skeleton-color);
 
     }
-
-  }
-
-}
-
-
-
-
-
-:root {
-
-  --skeleton-color: rgba(0, 0, 0, 0.1);
-
-}
-
-
-
-body.dark-theme {
-
-  --skeleton-color: rgba(255, 255, 255, 0.08);
-
-}
-
-
-
-@keyframes shimmer {
-
-  100% {
-
-    transform: translateX(100%);
 
   }
 
@@ -3269,7 +3203,7 @@ body.dark-theme {
 
       border-radius: 50%;
 
-      background-color: var(--skeleton-color);
+      background-color: var(--content-skeleton-color);
 
       margin-right: 12px;
 
@@ -3291,7 +3225,7 @@ body.dark-theme {
 
         border-radius: 4px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
         margin-bottom: 8px;
 
@@ -3307,7 +3241,7 @@ body.dark-theme {
 
         border-radius: 4px;
 
-        background-color: var(--skeleton-color);
+        background-color: var(--content-skeleton-color);
 
       }
 

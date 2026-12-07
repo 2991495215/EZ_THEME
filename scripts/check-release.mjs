@@ -506,10 +506,32 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.period-tag').nth(1).click();
+  const holdSkeletonRequest = async (match, response) => {
+    const gate = holdCurrency();
+    await page.route(match, async route => {
+      await gate.wait;
+      return response ? route.fulfill({ json: { data: response } }) : route.fallback();
+    }, { times: 1 });
+    return gate.release;
+  };
+  const checkSkeleton = async (selector, block = '.content-skeleton-block') => {
+    const skeleton = page.locator(selector);
+    const placeholder = skeleton.locator(block).first();
+    await placeholder.waitFor();
+    assert.equal(await skeleton.locator('.loading-spinner').count(), 0);
+    assert.equal(await placeholder.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0.05)');
+    assert(await skeleton.getAttribute('aria-label'));
+  };
   const selectedPeriod = await page.locator('.period-tag.active').innerText();
   await page.evaluate(() => { window.testLayout = document.querySelector('.main-board'); });
+  const releaseNodes = await holdSkeletonRequest('**/api/v1/guest/server/fetch');
   await navigate('/nodes');
-  await page.locator('.node-item').first().waitFor();
+  await checkSkeleton('.nodes-content.content-skeleton');
+  await page.setViewportSize({ width: 375, height: 900 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  releaseNodes();
+  await page.locator('.node-name').first().waitFor();
   for (const width of [1440, 768, 320, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => [...document.querySelectorAll('.node-flag')].every(img => img.complete && img.naturalWidth > 0));
@@ -565,7 +587,10 @@ try {
   await page.getByText('Test plan 2', { exact: true }).waitFor();
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert(await page.evaluate(() => document.querySelector('.main-board') === window.testLayout && !document.body.classList.contains('page-transitioning')));
+  const releaseDocs = await holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && !url.searchParams.has('id'));
   await navigate('/docs');
+  await checkSkeleton('.doc-category.content-skeleton');
+  releaseDocs();
   await page.getByText('中文初始文档', { exact: true }).waitFor();
   await page.locator('.language-btn').click();
   await page.getByText('English', { exact: true }).last().click();
@@ -577,6 +602,13 @@ try {
   releaseEnglish();
   assert.equal(await page.locator('.docs-inner').getAttribute('aria-busy'), 'false');
   assert.equal(await page.getByText('Stale English', { exact: true }).count(), 0);
+  const releaseDoc = await holdSkeletonRequest(url => url.pathname.endsWith('/guest/knowledge/fetch') && url.searchParams.get('id') === '1',
+    { id: 1, title: '测试文档详情', body: '测试文档正文', updated_at: now });
+  await page.getByText('中文最新文档', { exact: true }).click();
+  await checkSkeleton('.doc-content.content-skeleton');
+  releaseDoc();
+  await page.getByText('测试文档正文', { exact: true }).waitFor();
+  await navigate('/docs');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.locator('input[type=email]').fill('test@example.test');
   await page.locator('input[type=password]').fill('mock-password');
@@ -1039,7 +1071,13 @@ try {
   }, { times: 1 });
   let telegramLinked = false;
   await page.route('**/api/v1/user/telegram/binding', route => route.fulfill({ json: { data: { linked: telegramLinked } } }));
+  const releaseProfile = await holdSkeletonRequest('**/api/v1/user/info');
   await page.goto(origin + '#/profile');
+  await checkSkeleton('.profile-skeleton', '.skeleton-title');
+  await page.evaluate(() => document.body.classList.add('dark-theme'));
+  assert.equal(await page.locator('.profile-skeleton .skeleton-title').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(255, 255, 255, 0.08)');
+  await page.evaluate(() => document.body.classList.remove('dark-theme'));
+  releaseProfile();
   const googleRow = page.locator('.google-account');
   const telegramRow = page.locator('.telegram-binding');
   const googlePassword = page.getByLabel('确认当前密码');

@@ -32,12 +32,19 @@
 
       <!-- 节点列表状态 -->
 
-      <div v-if="loading" class="nodes-loading">
-
-        <LoadingSpinner />
-
-        <p>{{ $t('nodes.loading') || '正在加载节点...' }}</p>
-
+      <div v-if="loading" class="nodes-content content-skeleton" role="status" :aria-label="$t('nodes.loading')">
+        <div class="node-summary-bar" aria-hidden="true">
+          <div class="content-skeleton-block" style="width: 7rem; height: 1.5rem"></div>
+        </div>
+        <div class="node-items" aria-hidden="true">
+          <div v-for="i in 6" :key="i" class="node-item">
+            <div class="node-meta">
+              <div class="content-skeleton-block" style="width: 1.5rem; height: 1.5rem"></div>
+              <div class="content-skeleton-block" style="width: 55%; height: 1rem"></div>
+            </div>
+            <div class="content-skeleton-block" style="width: 35%; height: 1.25rem"></div>
+          </div>
+        </div>
       </div>
 
       
@@ -167,8 +174,6 @@ import { localizeText } from '@/utils/localizedContent';
 import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
-
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 
 import { 
 
@@ -914,7 +919,6 @@ onMounted(() => {
 
 
 
-.nodes-loading,
 
 .nodes-error,
 
@@ -1086,7 +1090,6 @@ onMounted(() => {
 
 .dashboard-card,
 .node-item,
-.nodes-loading,
 .nodes-error,
 .nodes-empty {
   background-color: var(--card-background);

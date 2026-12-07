@@ -75,12 +75,15 @@
 
       <!-- 加载状态 -->
 
-      <div v-if="loading && !hasDocuments" class="docs-loading">
-
-        <LoadingSpinner />
-
-        <p>{{ $t('docs.loading') }}</p>
-
+      <div v-if="loading && !hasDocuments" class="doc-category content-skeleton" role="status" :aria-label="$t('docs.loading')">
+        <div class="category-title" aria-hidden="true">
+          <div class="content-skeleton-block" style="width: 7rem; height: 1.25rem"></div>
+        </div>
+        <div class="doc-items" aria-hidden="true">
+          <div v-for="i in 3" :key="i" class="doc-item">
+            <div class="content-skeleton-block" style="width: 65%; height: 1rem"></div>
+          </div>
+        </div>
       </div>
 
 
@@ -192,8 +195,6 @@ import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useRouter } from 'vue-router';
-
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 
 import { 
 
@@ -882,7 +883,6 @@ onMounted(() => {
 
 
 
-.docs-loading, 
 
 .docs-error, 
 
