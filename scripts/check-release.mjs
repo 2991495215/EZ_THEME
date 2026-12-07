@@ -1151,9 +1151,9 @@ try {
   await telegramIcon.click();
   await page.waitForURL('**/#/dashboard');
   console.log('PASS: Telegram icon renders immediately and mock official authorization signs in');
-  await page.route('**/api/v1/passport/telegram/finish', route => route.fulfill({ json: { data: { result: 'signup', captcha: false, invite: true } } }));
-  await page.route('**/api/v1/passport/comm/sendEmailVerify', route => {
-    assert.equal(route.request().postDataJSON().email, 'telegram@example.test');
+  await page.route('**/api/v1/passport/telegram/finish', route => route.fulfill({ json: { data: { result: 'signup', captcha: true, site_key: 'mock-site-key', invite: true } } }));
+  await page.route('**/api/v1/passport/telegram/email', route => {
+    assert.deepEqual(route.request().postDataJSON(), { email: 'telegram@example.test', turnstile_token: 'regression-captcha' });
     return route.fulfill({ json: { status: 'success', data: true } });
   });
   await page.route('**/api/v1/passport/telegram/register', route => {
@@ -1167,7 +1167,7 @@ try {
   await page.setViewportSize({ width: 320, height: 740 });
   await telegramIcon.click();
   const signup = page.locator('.telegram-signup');
-  await signup.getByRole('heading', { name: /用 Telegram 创建账号|Create an account with Telegram/ }).waitFor();
+  await signup.getByRole('heading', { name: /继续 Telegram 登录|Continue with Telegram/ }).waitFor();
   assert.equal(await page.locator('.auth-form').count(), 0);
   assert.equal(await googleIcon.count(), 0);
   const codeRow = signup.locator('.social-auth-code-row');
@@ -1180,11 +1180,14 @@ try {
   await page.locator('.auth-form').waitFor();
   await telegramIcon.click();
   await signup.locator('input[type=email]').fill('telegram@example.test');
-  await signup.getByRole('button', { name: /发送验证码|Send code/ }).click();
+  const sendTelegramCode = signup.getByRole('button', { name: /发送验证码|Send code/ });
+  assert.equal(await sendTelegramCode.isEnabled(), false);
+  await signup.locator('[data-test-captcha]').click();
+  await sendTelegramCode.click();
   await signup.getByRole('button', { name: /验证码已发送|Code sent/ }).waitFor();
   await signup.locator('[autocomplete=one-time-code]').fill('123456');
   await signup.getByLabel(/邀请码|Invitation code/).fill('invite');
-  await signup.getByRole('button', { name: /创建账号并登录|Create account and sign in/ }).click();
+  await signup.getByRole('button', { name: /验证并登录|Verify and sign in/ }).click();
   await page.waitForURL('**/#/dashboard');
   console.log('PASS: new Telegram user verifies email and signs in after registration');
   assert.deepEqual(errors, []);

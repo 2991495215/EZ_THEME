@@ -6,36 +6,35 @@
       <path fill="white" d="m5.6 11.7 11.1-4.3c.5-.2 1 .1.8.8l-1.9 8.9c-.1.6-.5.7-1 .4l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.8 5-4.5c.2-.2 0-.3-.3-.1l-6.1 3.9-2.7-.8c-.6-.2-.6-.6.1-1z" />
     </svg>
   </button>
-  <div v-if="checking" class="telegram-checking" role="status">{{ zh ? '正在确认 Telegram 登录…' : 'Checking Telegram sign-in…' }}</div>
-  <form v-if="signup" class="social-auth-step telegram-signup" aria-labelledby="telegram-signup-title" @submit.prevent="register">
+  <form v-if="checking || signup" class="social-auth-step telegram-signup" :aria-busy="checking" aria-labelledby="telegram-signup-title" @submit.prevent="register">
     <header class="social-auth-header">
       <IconBrandTelegram :size="32" color="#229ed9" aria-hidden="true" />
-      <h1 id="telegram-signup-title" ref="stepTitle" tabindex="-1">{{ zh ? '用 Telegram 创建账号' : 'Create an account with Telegram' }}</h1>
-      <p>{{ zh ? '验证邮箱后即可创建账号。' : 'Verify your email to create an account.' }}</p>
+      <h1 id="telegram-signup-title">{{ zh ? '继续 Telegram 登录' : 'Continue with Telegram' }}</h1>
+      <p>{{ zh ? '验证邮箱后，已有账号会绑定 Telegram，新邮箱会创建账号。' : 'Verify your email to link an existing account or create a new one.' }}</p>
     </header>
     <label for="telegram-signup-email">{{ zh ? '邮箱' : 'Email' }}</label>
-    <input id="telegram-signup-email" ref="emailInput" v-model.trim="email" class="form-control" type="email" autocomplete="email" maxlength="254" required />
+    <input id="telegram-signup-email" ref="emailInput" v-model.trim="email" class="form-control" type="email" autocomplete="email" maxlength="254" :disabled="checking || busy" required @input="clearEmailCode" />
     <label for="telegram-signup-code">{{ zh ? '邮箱验证码' : 'Email verification code' }}</label>
     <div class="social-auth-code-row">
-      <input id="telegram-signup-code" v-model.trim="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
-      <button type="button" class="btn btn-secondary" :disabled="blocked || !email || sentEmail === email" @click="sendCode">
+      <input id="telegram-signup-code" v-model.trim="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" :disabled="checking || busy" required />
+      <button type="button" class="btn btn-secondary" :disabled="sendBlocked || !email || sentEmail === email" @click="sendCode">
         {{ sentEmail === email && email ? (zh ? '验证码已发送' : 'Code sent') : (zh ? '发送验证码' : 'Send code') }}
       </button>
     </div>
-    <template v-if="signup.invite">
-      <label for="telegram-signup-invite">{{ zh ? '邀请码' : 'Invitation code' }}</label>
-      <input id="telegram-signup-invite" v-model.trim="invite" class="form-control" maxlength="128" required />
+    <template v-if="signup?.invite">
+      <label for="telegram-signup-invite">{{ zh ? '邀请码（仅新账号需要）' : 'Invitation code (new accounts only)' }}</label>
+      <input id="telegram-signup-invite" v-model.trim="invite" class="form-control" maxlength="128" />
     </template>
-    <LoginCaptcha v-if="signup.captcha" ref="captcha" :site-key="siteKey" :failed="captchaFailed" @verified="token = $event" @retry="loadCaptcha" />
+    <LoginCaptcha v-if="signup?.captcha && !sentEmail" ref="captcha" :site-key="siteKey" :failed="captchaFailed" @verified="token = $event" @retry="loadCaptcha" />
     <p v-if="officialMessage" class="social-auth-message" role="status">{{ officialMessage }}</p>
-    <button type="submit" class="btn btn-primary btn-block" :disabled="blocked">{{ zh ? '创建账号并登录' : 'Create account and sign in' }}</button>
-    <button type="button" class="social-auth-back" :disabled="busy" @click="cancelSignup">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
+    <button type="submit" class="btn btn-primary btn-block" :disabled="checking || busy || verifiedEmail !== email">{{ checking ? (zh ? '正在确认 Telegram 授权…' : 'Checking Telegram authorization…') : (zh ? '验证并登录' : 'Verify and sign in') }}</button>
+    <button type="button" class="social-auth-back" :disabled="checking || busy" @click="cancelSignup">{{ zh ? '返回登录' : 'Back to sign-in' }}</button>
   </form>
   <p v-if="officialMessage && !signup" class="telegram-login-message" role="status">{{ officialMessage }}</p>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { IconBrandTelegram } from '@tabler/icons-vue';
@@ -52,22 +51,22 @@ const officialMessage = ref('');
 const busy = ref(false);
 const controller = new AbortController();
 const signup = ref(null);
-const stepTitle = ref(null);
 const emailInput = ref(null);
 const email = ref('');
 const code = ref('');
 const invite = ref('');
 const sentEmail = ref(null);
+const verifiedEmail = ref(null);
 const captcha = ref(null);
 const captchaFailed = ref(false);
 const siteKey = ref('');
 const token = ref('');
-const blocked = computed(() => busy.value || (signup.value?.captcha && !token.value));
+const sendBlocked = computed(() => checking.value || busy.value || (signup.value?.captcha && !token.value));
 let resend;
 
 async function request(action, body) {
   const session = getAuthSession();
-  const path = action === 'email' ? 'comm/sendEmailVerify' : 'telegram/' + action;
+  const path = 'telegram/' + action;
   const response = await fetch('/api/v1/passport/' + path, {
     method: body ? 'POST' : 'GET',
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -89,10 +88,9 @@ onMounted(async () => {
       if (telegram === 'ready') {
         const data = await request('finish', {});
         if (data.result === 'signup') {
+          siteKey.value = data.site_key || '';
+          captchaFailed.value = data.captcha && !siteKey.value;
           signup.value = data;
-          await nextTick();
-          stepTitle.value?.focus();
-          if (data.captcha) await loadCaptcha();
         } else if (data.result === 'unavailable') {
           officialMessage.value = zh.value ? '此 Telegram 账号无法登录。请先在个人中心绑定 Telegram。' : 'This Telegram account cannot sign in. Connect Telegram in your account settings first.';
         } else {
@@ -132,19 +130,23 @@ function cancelSignup() {
   signup.value = null;
   emit('step', false);
   email.value = code.value = invite.value = officialMessage.value = '';
-  sentEmail.value = null;
+  clearEmailCode();
+}
+
+function clearEmailCode() {
+  verifiedEmail.value = sentEmail.value = null;
+  code.value = '';
   clearTimeout(resend);
-  resetCaptcha();
 }
 
 async function sendCode() {
-  if (blocked.value || !emailInput.value?.reportValidity()) return;
+  if (sendBlocked.value || !emailInput.value?.reportValidity()) return;
   const address = email.value;
   busy.value = true;
   officialMessage.value = '';
   try {
     await request('email', { email: address, turnstile_token: token.value || undefined });
-    sentEmail.value = address;
+    verifiedEmail.value = sentEmail.value = address;
     clearTimeout(resend);
     resend = setTimeout(() => { sentEmail.value = null; }, 60000);
     officialMessage.value = zh.value ? '验证码已发到邮箱。' : 'Check your email for the code.';
@@ -157,12 +159,12 @@ async function sendCode() {
 }
 
 async function register() {
-  if (blocked.value) return;
+  if (checking.value || busy.value || verifiedEmail.value !== email.value) return;
   busy.value = true;
   officialMessage.value = '';
   try {
     await finishLogin(await request('register', { email: email.value, email_code: code.value,
-      invite_code: invite.value || undefined, turnstile_token: token.value || undefined }));
+      invite_code: invite.value || undefined }));
   } catch (error) {
     officialMessage.value = error.status === 409
       ? (zh.value ? '邮箱或 Telegram 已绑定账号。请登录现有账号后再绑定。' : 'This email or Telegram already has an account. Sign in to the existing account to manage its binding.')
@@ -170,7 +172,6 @@ async function register() {
         ? (zh.value ? '授权已过期，请返回登录后重新点纸飞机。' : 'Authorization expired. Return to sign-in and try again.')
         : error.detail || (zh.value ? '注册未完成，请重试。' : 'Registration failed. Try again.');
   } finally {
-    resetCaptcha();
     busy.value = false;
   }
 }
@@ -202,6 +203,5 @@ async function finishLogin(data) {
 
 <style scoped>
 .telegram-login-message { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; font-size: 14px; }
-.telegram-signup, .telegram-checking { grid-column: 1 / -1; }
-.telegram-checking { display: grid; place-items: center; min-block-size: 160px; }
+.telegram-signup { grid-column: 1 / -1; }
 </style>
