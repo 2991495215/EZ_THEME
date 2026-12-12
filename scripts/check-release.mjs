@@ -499,9 +499,11 @@ try {
   const filters = page.locator('.shop-container .filter-option');
   assert.equal(await filters.count(), 2);
   assert.equal(await filters.first().evaluate(el => el.classList.contains('active')), true);
+  assert.equal(await page.locator('.plan-card .period-tag').count(), 2);
   await filters.last().click();
   await page.locator('.plan-card').getByText('Flex Lite', { exact: true }).waitFor();
   assert.equal(await page.locator('.plan-card').count(), 1);
+  assert.equal(await page.locator('.plan-card .supported-periods').count(), 0);
   await filters.first().click();
   await page.locator('.plan-card').filter({ hasText: 'Test plan' }).waitFor();
   for (const width of [320, 390]) {

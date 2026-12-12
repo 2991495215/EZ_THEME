@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 
   <div class="shop-container">
 
@@ -261,45 +261,20 @@
 
               <!-- 支持的周期标签 - 改进显示效果 -->
 
-              <div class="supported-periods" v-if="!SHOP_CONFIG.hidePeriodTabs">
-
-                <div class="period-labels">
-
-                  <span 
-
-                    v-for="(price, type) in getPlanPrices(plan)" 
-
-                    :key="type"
-
-                    class="period-tag"
-
-                    :class="{ 
-
-                      'active': getDisplayPriceType(plan) === type,
-
-                      'disabled': price === null
-
-                    }"
-
-                    @click="price !== null && selectPlanPriceType(plan.id, type)"
-
-                  >
-
-                    <IconCheck v-if="price !== null" class="tag-icon check" />
-
-                    <IconX v-else class="tag-icon error" />
-
-                    {{ $t(`shop.plan.price_options.${getPriceTypeKey(type)}`) }}
-
-                  </span>
-
-                </div>
-
+              <div class="supported-periods" v-if="!SHOP_CONFIG.hidePeriodTabs && getAvailablePeriods(plan).length > 1">
+                <button
+                  v-for="type in getAvailablePeriods(plan)"
+                  :key="type"
+                  type="button"
+                  class="period-tag"
+                  :class="{ active: getDisplayPriceType(plan) === type }"
+                  :aria-pressed="getDisplayPriceType(plan) === type"
+                  @click="selectPlanPriceType(plan.id, type)"
+                >
+                  {{ $t(`shop.plan.price_options.${getPriceTypeKey(type)}`) }}
+                </button>
               </div>
-
             </div>
-
-            
 
             <!-- 周期折扣计算 -->
 
@@ -775,29 +750,11 @@ export default {
 
     
 
-    const getPlanPrices = (plan) => {
-
-      return {
-
-        month_price: plan.month_price,
-
-        quarter_price: plan.quarter_price,
-
-        half_year_price: plan.half_year_price,
-
-        year_price: plan.year_price,
-
-        two_year_price: plan.two_year_price,
-
-        three_year_price: plan.three_year_price,
-
-        onetime_price: plan.onetime_price
-
-      };
-
-    };
-
-    
+    const periodTypes = [
+      'month_price', 'quarter_price', 'half_year_price', 'year_price',
+      'two_year_price', 'three_year_price', 'onetime_price'
+    ];
+    const getAvailablePeriods = plan => periodTypes.filter(type => plan[type] != null);
 
     const getPriceTypeKey = (type) => {
 
@@ -1019,24 +976,7 @@ export default {
 
       
 
-      const availablePrices = Object.entries(getPlanPrices(plan))
-
-        .filter(([, price]) => price !== null)
-
-        .map(([type]) => type);
-
-      
-
-      if (availablePrices.length > 0) {
-
-        return availablePrices[0];
-
-      }
-
-      
-
-      return '';
-
+      return getAvailablePeriods(plan)[0] || '';
     };
 
     
@@ -1177,7 +1117,7 @@ export default {
 
       filteredPlans,
 
-      getPlanPrices,
+      getAvailablePeriods,
 
       getPriceTypeKey,
 
@@ -1968,118 +1908,38 @@ export default {
       
 
       .supported-periods {
-
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        width: 100%;
         margin-top: 15px;
+        padding: 4px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        background: rgba(var(--theme-color-rgb), 0.07);
 
-        
+        .period-tag {
+          flex: 1 0 auto;
+          padding: 7px 12px;
+          border: 0;
+          border-radius: 7px;
+          background: transparent;
+          color: var(--secondary-text-color);
+          font: inherit;
+          font-size: 14px;
+          cursor: pointer;
 
-        .period-labels {
+          &:hover { color: var(--text-color); }
 
-          display: flex;
-
-          justify-content: center;
-
-          flex-wrap: wrap;
-
-          gap: 6px;
-
-          
-
-          .period-tag {
-
-            padding: 5px 10px;
-
-            border-radius: 6px;
-
-            font-size: 12px;
-
-            background-color: rgba(var(--border-color-rgb), 0.1);
-
-            color: var(--secondary-text-color);
-
-            font-weight: 500;
-
-            cursor: pointer;
-
-            transition: all 0.3s ease;
-
-            border: 1px solid transparent;
-
-            display: flex;
-
-            align-items: center;
-
-            
-
-            .tag-icon {
-
-              margin-right: 4px;
-
-              width: 14px;
-
-              height: 14px;
-
-              
-
-              &.check {
-
-                color: #4caf50;
-
-              }
-
-              
-
-              &.error {
-
-                color: #f44336;
-
-              }
-
-            }
-
-            
-
-            &:hover:not(.disabled) {
-
-              background-color: rgba(var(--theme-color-rgb), 0.08);
-
-              color: var(--text-color);
-
-            }
-
-            
-
-            &.active {
-
-              background-color: rgba(var(--theme-color-rgb), 0.1);
-
-              color: var(--text-color);
-
-              border-color: rgba(var(--theme-color-rgb), 0.2);
-
-            }
-
-            
-
-            &.disabled {
-
-              opacity: 0.5;
-
-              cursor: default;
-
-            }
-
+          &.active {
+            background: var(--card-bg-color);
+            color: var(--text-color);
+            font-weight: 600;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
           }
-
         }
-
       }
-
     }
-
-    
-
-    
 
     .discount-calculation {
 
