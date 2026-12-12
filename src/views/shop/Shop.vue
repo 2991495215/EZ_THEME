@@ -261,7 +261,7 @@
 
               <!-- 支持的周期标签 - 改进显示效果 -->
 
-              <div class="supported-periods" v-if="!SHOP_CONFIG.hidePeriodTabs && getAvailablePeriods(plan).length > 1">
+              <div class="supported-periods" v-if="!SHOP_CONFIG.hidePeriodTabs && (plan.onetime_price != null || getAvailablePeriods(plan).length > 1)">
                 <div class="period-labels">
                   <button
                     v-for="type in getAvailablePeriods(plan)"

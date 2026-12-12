@@ -503,7 +503,8 @@ try {
   await filters.last().click();
   await page.locator('.plan-card').getByText('Flex Lite', { exact: true }).waitFor();
   assert.equal(await page.locator('.plan-card').count(), 1);
-  assert.equal(await page.locator('.plan-card .supported-periods').count(), 0);
+  assert.equal(await page.locator('.plan-card .period-tag').count(), 1);
+  assert.equal(await page.locator('.plan-card .period-tag.active .tag-icon.check').count(), 1);
   await filters.first().click();
   await page.locator('.plan-card').filter({ hasText: 'Test plan' }).waitFor();
   for (const width of [320, 390]) {
