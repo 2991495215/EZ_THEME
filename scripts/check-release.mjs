@@ -536,6 +536,11 @@ try {
     assert.equal(await skeleton.locator('.loading-spinner').count(), 0);
     const [dark, color] = await placeholder.evaluate(el => [document.body.classList.contains('dark-theme'), getComputedStyle(el).backgroundColor]);
     assert.equal(color, dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)');
+    const sweep = await placeholder.evaluate(el => {
+      const style = getComputedStyle(el, '::after');
+      return [style.animationName, style.animationDuration, style.animationIterationCount];
+    });
+    assert.deepEqual(sweep, ['content-skeleton-shimmer', '2.5s', 'infinite']);
     assert(await skeleton.getAttribute('aria-label'));
     console.log('PASS: visible skeleton ' + selector);
   };
@@ -544,6 +549,10 @@ try {
   const releaseNodes = holdSkeletonRequest(url => url.pathname === '/api/v1/guest/server/fetch');
   await navigate('/nodes');
   await checkSkeleton('.nodes-content.content-skeleton');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.nodes-content .content-skeleton-block').first().evaluate(
+    el => getComputedStyle(el, '::after').animationName), 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 375, height: 900 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1440, height: 900 });

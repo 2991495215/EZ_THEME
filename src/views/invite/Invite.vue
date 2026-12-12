@@ -41,10 +41,10 @@
       <div class="stats-grid">
         <template v-if="loading.inviteData">
           <div v-for="i in 4" :key="i" class="stats-card skeleton-card">
-            <div class="skeleton-icon"></div>
+            <div class="skeleton-icon content-skeleton-block"></div>
             <div class="skeleton-content">
-              <div class="skeleton-row-sm"></div>
-              <div class="skeleton-row-xs"></div>
+              <div class="skeleton-row-sm content-skeleton-block"></div>
+              <div class="skeleton-row-xs content-skeleton-block"></div>
             </div>
           </div>
         </template>
@@ -148,8 +148,8 @@
           <h2 class="card-title">{{ $t('invite.balance.title') }}</h2>
         </div>
         <div v-if="loading.inviteData" class="card-body skeleton-loading">
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
         </div>
         <div v-else class="card-body">
           <div class="balance-container">
@@ -340,8 +340,8 @@
           </div>
         </div>
         <div v-if="loading.inviteData" class="card-body skeleton-loading">
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
         </div>
         <div v-else class="card-body">
           <template v-if="inviteCodes.length > 0">
@@ -462,16 +462,16 @@
         <div v-if="loading.inviteDetails" class="card-body skeleton-loading">
           <div class="skeleton-table">
             <div class="skeleton-header-row">
-              <div class="skeleton-header-cell"></div>
-              <div class="skeleton-header-cell"></div>
-              <div class="skeleton-header-cell"></div>
-              <div class="skeleton-header-cell"></div>
+              <div class="skeleton-header-cell content-skeleton-block"></div>
+              <div class="skeleton-header-cell content-skeleton-block"></div>
+              <div class="skeleton-header-cell content-skeleton-block"></div>
+              <div class="skeleton-header-cell content-skeleton-block"></div>
             </div>
             <div v-for="i in 3" :key="i" class="skeleton-row-full">
-              <div class="skeleton-cell"></div>
-              <div class="skeleton-cell"></div>
-              <div class="skeleton-cell"></div>
-              <div class="skeleton-cell"></div>
+              <div class="skeleton-cell content-skeleton-block"></div>
+              <div class="skeleton-cell content-skeleton-block"></div>
+              <div class="skeleton-cell content-skeleton-block"></div>
+              <div class="skeleton-cell content-skeleton-block"></div>
             </div>
           </div>
         </div>
@@ -2126,32 +2126,8 @@ export default {
   position: relative;
   border-radius: 5px;
   
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    transform: translateX(-100%);
-    background-image: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0) 0,
-      rgba(255, 255, 255, 0.2) 20%,
-      rgba(255, 255, 255, 0.5) 60%,
-      rgba(255, 255, 255, 0) 100%
-    );
-    animation: shimmer 2s infinite;
-    z-index: 1;
-    border-radius: inherit;
-  }
 }
 
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
 
 .skeleton-card {
   width: 100%;
@@ -2162,25 +2138,6 @@ export default {
   align-items: center;
   padding: 16px;
   
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    transform: translateX(-100%);
-    background-image: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0) 0,
-      rgba(255, 255, 255, 0.2) 20%,
-      rgba(255, 255, 255, 0.5) 60%,
-      rgba(255, 255, 255, 0) 100%
-    );
-    animation: shimmer 2s infinite;
-    z-index: 1;
-    border-radius: inherit;
-  }
 }
 
 .skeleton-icon {

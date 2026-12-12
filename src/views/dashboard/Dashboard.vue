@@ -63,9 +63,9 @@
           </div>
         </div>
         <div v-if="loading.notices" class="card-body skeleton-loading">
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
+          <div class="skeleton-row content-skeleton-block"></div>
         </div>
         <div v-else-if="notices?.data?.length" class="card-body">
           <transition :name="noticeSlide" mode="out-in">
@@ -142,11 +142,11 @@
       <AppCard v-if="hasPlan" class="dashboard-card subscription-card"
            hoverable no-padding>
         <div v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)" class="skeleton-card">
-          <div class="skeleton-header"></div>
+          <div class="skeleton-header content-skeleton-block"></div>
           <div class="skeleton-body">
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
+            <div class="skeleton-row content-skeleton-block"></div>
+            <div class="skeleton-row content-skeleton-block"></div>
+            <div class="skeleton-row content-skeleton-block"></div>
           </div>
         </div>
         <template v-else>
@@ -430,10 +430,10 @@
       <div class="stats-grid">
         <template v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)">
           <AppCard v-for="i in 4" :key="i" class="stats-card skeleton-card" variant="stats" no-padding>
-            <div class="skeleton-icon"></div>
+            <div class="skeleton-icon content-skeleton-block"></div>
             <div class="skeleton-content">
-              <div class="skeleton-row-sm"></div>
-              <div class="skeleton-row-xs"></div>
+              <div class="skeleton-row-sm content-skeleton-block"></div>
+              <div class="skeleton-row-xs content-skeleton-block"></div>
             </div>
           </AppCard>
         </template>
@@ -2804,31 +2804,8 @@ export default {
   overflow: hidden;
   position: relative;
 
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    transform: translateX(-100%);
-    background-image: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0) 0,
-            rgba(255, 255, 255, 0.2) 20%,
-            rgba(255, 255, 255, 0.5) 60%,
-            rgba(255, 255, 255, 0) 100%
-    );
-    animation: shimmer 2s infinite;
-    z-index: 1;
-  }
 }
 
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
 
 
 .btn-primary, .btn-outline, .btn-action {
@@ -3493,24 +3470,6 @@ export default {
   overflow: hidden;
   position: relative;
 
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    transform: translateX(-100%);
-    background-image: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0) 0,
-            rgba(255, 255, 255, 0.2) 20%,
-            rgba(255, 255, 255, 0.5) 60%,
-            rgba(255, 255, 255, 0) 100%
-    );
-    animation: shimmer 2s infinite;
-    z-index: 1;
-  }
 }
 
 
@@ -3596,24 +3555,6 @@ export default {
   position: relative;
 }
 
-.stats-card.skeleton-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  transform: translateX(-100%);
-  background-image: linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0) 0,
-          rgba(255, 255, 255, 0.2) 20%,
-          rgba(255, 255, 255, 0.5) 60%,
-          rgba(255, 255, 255, 0) 100%
-  );
-  animation: shimmer 2s infinite;
-  z-index: 1;
-}
 
 .no-clients-message {
   padding: 20px;

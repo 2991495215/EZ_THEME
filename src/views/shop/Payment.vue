@@ -47,7 +47,7 @@
             
             <!-- 产品信息骨架屏 -->
             <div class="skeleton-card" v-else>
-              <div class="skeleton-text" v-for="i in 3" :key="'product-'+i"></div>
+              <div class="skeleton-text content-skeleton-block" v-for="i in 3" :key="'product-'+i"></div>
             </div>
           </div>
           
@@ -106,7 +106,7 @@
             
             <!-- 订单信息骨架屏 -->
             <div class="skeleton-card" v-else>
-              <div class="skeleton-text" v-for="i in 5" :key="'order-'+i"></div>
+              <div class="skeleton-text content-skeleton-block" v-for="i in 5" :key="'order-'+i"></div>
             </div>
           </div>
         </div>
@@ -144,7 +144,7 @@
             </div>
             
             <div class="skeleton-card" v-else>
-              <div class="skeleton-text"></div>
+              <div class="skeleton-text content-skeleton-block"></div>
             </div>
           </div>
           
@@ -196,7 +196,7 @@
             
             <!-- 支付方式骨架屏 -->
             <div class="skeleton-card" v-else>
-              <div class="skeleton-payment-method" v-for="i in 2" :key="'method-'+i"></div>
+              <div class="skeleton-payment-method content-skeleton-block" v-for="i in 2" :key="'method-'+i"></div>
             </div>
           </div>
           
@@ -1552,21 +1552,6 @@ export default {
       &:nth-child(4) { width: 90%; }
       &:nth-child(5) { width: 80%; }
       
-      &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        background: linear-gradient(90deg, 
-          rgba(255, 255, 255, 0) 0%, 
-          rgba(255, 255, 255, 0.15) 50%, 
-          rgba(255, 255, 255, 0) 100%);
-        transform: translateX(-100%);
-        animation: shimmer 2s infinite;
-        will-change: transform;
-      }
     }
     
     .skeleton-payment-method {
@@ -1658,10 +1643,6 @@ export default {
     to { transform: rotate(360deg); }
   }
   
-  @keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(300%); }
-  }
   
   @keyframes zoomIn {
     from { transform: scale(0); }

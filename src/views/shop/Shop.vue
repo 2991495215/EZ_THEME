@@ -183,19 +183,19 @@
 
           <div class="skeleton-card">
 
-            <div class="skeleton-header"></div>
+            <div class="skeleton-header content-skeleton-block"></div>
 
             <div class="skeleton-body">
 
-              <div class="skeleton-price"></div>
+              <div class="skeleton-price content-skeleton-block"></div>
 
               <div class="skeleton-features">
 
-                <div class="skeleton-feature" v-for="j in 5" :key="'feature-'+j"></div>
+                <div class="skeleton-feature content-skeleton-block" v-for="j in 5" :key="'feature-'+j"></div>
 
               </div>
 
-              <div class="skeleton-button"></div>
+              <div class="skeleton-button content-skeleton-block"></div>
 
             </div>
 
@@ -1367,57 +1367,9 @@ export default {
 
     
 
-    .skeleton-header,
-
-    .skeleton-price,
-
-    .skeleton-feature,
-
-    .skeleton-button {
-
-      position: relative;
-
-      overflow: hidden;
-
-      
-
-      &::after {
-
-        content: '';
-
-        position: absolute;
-
-        top: 0;
-
-        right: 0;
-
-        bottom: 0;
-
-        left: 0;
-
-        background: linear-gradient(90deg, 
-
-          rgba(255, 255, 255, 0) 0%, 
-
-          rgba(255, 255, 255, 0.15) 50%, 
-
-          rgba(255, 255, 255, 0) 100%);
-
-        transform: translateX(-100%);
-
-        animation: shimmer 2.5s infinite;
-
-      }
-
-    }
-
-    
-
     .skeleton-header {
 
       height: 24px;
-
-      background-color: rgba(0, 0, 0, 0.05);
 
       border-radius: 4px;
 
@@ -1434,8 +1386,6 @@ export default {
       .skeleton-price {
 
         height: 60px;
-
-        background-color: rgba(0, 0, 0, 0.05);
 
         border-radius: 8px;
 
@@ -1454,8 +1404,6 @@ export default {
         .skeleton-feature {
 
           height: 16px;
-
-          background-color: rgba(0, 0, 0, 0.05);
 
           border-radius: 4px;
 
@@ -1483,29 +1431,9 @@ export default {
 
         height: 48px;
 
-        background-color: rgba(0, 0, 0, 0.05);
-
         border-radius: 8px;
 
       }
-
-    }
-
-  }
-
-  
-
-  @keyframes shimmer {
-
-    0% {
-
-      transform: translateX(-100%);
-
-    }
-
-    100% {
-
-      transform: translateX(100%);
 
     }
 
@@ -2220,34 +2148,6 @@ export default {
   
 
   .dark-theme {
-
-    .skeleton-header,
-
-    .skeleton-price,
-
-    .skeleton-feature,
-
-    .skeleton-button {
-
-      background-color: rgba(255, 255, 255, 0.08);
-
-      
-
-      &::after {
-
-        background: linear-gradient(90deg, 
-
-          rgba(255, 255, 255, 0) 0%, 
-
-          rgba(255, 255, 255, 0.05) 50%, 
-
-          rgba(255, 255, 255, 0) 100%);
-
-      }
-
-    }
-
-    
 
     .card-badge.glassmorphism {
 

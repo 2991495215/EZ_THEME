@@ -516,17 +516,34 @@ html {
   }
 }
 body {
+  --skeleton-highlight: rgba(255, 255, 255, 0.15);
   --content-skeleton-color: rgba(0, 0, 0, 0.05);
 }
 body.dark-theme {
+  --skeleton-highlight: rgba(255, 255, 255, 0.05);
   --content-skeleton-color: rgba(255, 255, 255, 0.08);
 }
 .content-skeleton {
   pointer-events: none;
 }
 .content-skeleton-block {
+  position: relative;
+  overflow: hidden;
   background-color: var(--content-skeleton-color);
   border-radius: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .content-skeleton-block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+    animation: content-skeleton-shimmer 2.5s infinite;
+  }
+}
+@keyframes content-skeleton-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 .skeleton-card, .skeleton-row, .skeleton-row-sm, .skeleton-row-xs, .skeleton-icon,
 .skeleton-content, .skeleton-loading, .skeleton-loading * {

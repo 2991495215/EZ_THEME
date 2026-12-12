@@ -34,7 +34,7 @@
 
           <div class="card-header">
 
-            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
 
           </div>
 
@@ -42,17 +42,17 @@
 
             <div class="skeleton-item">
 
-              <div class="skeleton-label"></div>
+              <div class="skeleton-label content-skeleton-block"></div>
 
-              <div class="skeleton-value"></div>
+              <div class="skeleton-value content-skeleton-block"></div>
 
             </div>
 
             <div class="skeleton-item">
 
-              <div class="skeleton-label"></div>
+              <div class="skeleton-label content-skeleton-block"></div>
 
-              <div class="skeleton-value"></div>
+              <div class="skeleton-value content-skeleton-block"></div>
 
             </div>
 
@@ -68,7 +68,7 @@
 
           <div class="card-header">
 
-            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
 
           </div>
 
@@ -78,13 +78,13 @@
 
               <div class="skeleton-text">
 
-                <div class="skeleton-label"></div>
+                <div class="skeleton-label content-skeleton-block"></div>
 
-                <div class="skeleton-description"></div>
+                <div class="skeleton-description content-skeleton-block"></div>
 
               </div>
 
-              <div class="skeleton-toggle"></div>
+              <div class="skeleton-toggle content-skeleton-block"></div>
 
             </div>
 
@@ -92,13 +92,13 @@
 
               <div class="skeleton-text">
 
-                <div class="skeleton-label"></div>
+                <div class="skeleton-label content-skeleton-block"></div>
 
-                <div class="skeleton-description"></div>
+                <div class="skeleton-description content-skeleton-block"></div>
 
               </div>
 
-              <div class="skeleton-toggle"></div>
+              <div class="skeleton-toggle content-skeleton-block"></div>
 
             </div>
 
@@ -114,13 +114,13 @@
 
           <div class="card-header">
 
-            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
 
           </div>
 
           <div class="skeleton-content">
 
-            <div class="skeleton-button"></div>
+            <div class="skeleton-button content-skeleton-block"></div>
 
           </div>
 
@@ -412,9 +412,9 @@
 
               <div class="skeleton-wrapper">
 
-                <div class="skeleton-line" style="width: 80%; height: 40px; margin-bottom: 12px;"></div>
+                <div class="skeleton-line content-skeleton-block" style="width: 80%; height: 40px; margin-bottom: 12px;"></div>
 
-                <div class="skeleton-line" style="width: 60%; height: 40px;"></div>
+                <div class="skeleton-line content-skeleton-block" style="width: 60%; height: 40px;"></div>
 
               </div>
 
@@ -518,13 +518,13 @@
 
               <div class="session-skeleton" v-for="i in 3" :key="i">
 
-                <div class="session-skeleton-icon"></div>
+                <div class="session-skeleton-icon content-skeleton-block"></div>
 
                 <div class="session-skeleton-content">
 
-                  <div class="session-skeleton-title"></div>
+                  <div class="session-skeleton-title content-skeleton-block"></div>
 
-                  <div class="session-skeleton-info"></div>
+                  <div class="session-skeleton-info content-skeleton-block"></div>
 
                 </div>
 
@@ -1765,8 +1765,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
       border-radius: 4px;
 
-      background-color: var(--content-skeleton-color);
-
     }
 
   }
@@ -1803,8 +1801,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         margin-bottom: 8px;
 
-        background-color: var(--content-skeleton-color);
-
       }
 
 
@@ -1816,8 +1812,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
         width: 150px;
 
         border-radius: 4px;
-
-        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1832,8 +1826,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
         border-radius: 4px;
 
         margin-top: 6px;
-
-        background-color: var(--content-skeleton-color);
 
       }
 
@@ -1879,8 +1871,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         border-radius: 12px;
 
-        background-color: var(--content-skeleton-color);
-
       }
 
     }
@@ -1894,8 +1884,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
       width: 120px;
 
       border-radius: 8px;
-
-      background-color: var(--content-skeleton-color);
 
     }
 
@@ -3197,8 +3185,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
       border-radius: 50%;
 
-      background-color: var(--content-skeleton-color);
-
       margin-right: 12px;
 
     }
@@ -3219,8 +3205,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
         border-radius: 4px;
 
-        background-color: var(--content-skeleton-color);
-
         margin-bottom: 8px;
 
       }
@@ -3234,8 +3218,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
         width: 160px;
 
         border-radius: 4px;
-
-        background-color: var(--content-skeleton-color);
 
       }
 

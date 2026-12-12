@@ -25,8 +25,8 @@
 
           <!-- 余额信息 - 骨架屏 -->
           <div class="balance-skeleton" v-else>
-            <div class="skeleton-balance-value"></div>
-            <div class="skeleton-balance-label"></div>
+            <div class="skeleton-balance-value content-skeleton-block"></div>
+            <div class="skeleton-balance-label content-skeleton-block"></div>
           </div>
 
           <!-- 自动续费设置 -->
@@ -71,7 +71,7 @@
               <template v-if="loading.config">
                 <div v-for="i in 4" :key="`skeleton-${i}`" class="period-card skeleton-card">
                   <div class="period-card-inner">
-                    <div class="skeleton-price"></div>
+                    <div class="skeleton-price content-skeleton-block"></div>
                   </div>
                 </div>
               </template>
@@ -100,7 +100,7 @@
             <label for="customAmount">{{ $t('wallet.deposit.customAmount') }}</label>
             <!-- 骨架屏 - 当货币符号加载中显示 -->
             <div v-if="loading.config" class="input-container skeleton-input">
-              <div class="skeleton-input-field"></div>
+              <div class="skeleton-input-field content-skeleton-block"></div>
             </div>
             <!-- 实际输入框 - 加载完成后显示 -->
             <div v-else class="input-container">
@@ -120,7 +120,7 @@
           <!-- 充值按钮 -->
           <div class="deposit-actions">
             <!-- 骨架屏 - 当货币符号加载中显示 -->
-            <div v-if="loading.config" class="btn-order-skeleton"></div>
+            <div v-if="loading.config" class="btn-order-skeleton content-skeleton-block"></div>
             <!-- 实际按钮 - 加载完成后显示 -->
             <button 
               v-else
@@ -413,24 +413,6 @@ onMounted(() => {
         overflow: hidden;
       }
       
-      .skeleton-balance-value, .skeleton-balance-label {
-        &::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          width: 30%;
-          background: linear-gradient(90deg, 
-            rgba(255, 255, 255, 0) 0%, 
-            rgba(255, 255, 255, 0.15) 50%, 
-            rgba(255, 255, 255, 0) 100%);
-          transform: translateX(-100%);
-          animation: shimmer 2s infinite;
-          will-change: transform;
-        }
-      }
     }
 
     .balance-setting {
@@ -750,14 +732,6 @@ onMounted(() => {
     }
   }
 }
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(300%);
-  }
-}
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -835,22 +809,6 @@ onMounted(() => {
     position: relative;
     overflow: hidden;
     
-    &::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      width: 30%;
-      background: linear-gradient(90deg, 
-        rgba(255, 255, 255, 0) 0%, 
-        rgba(255, 255, 255, 0.15) 50%, 
-        rgba(255, 255, 255, 0) 100%);
-      transform: translateX(-100%);
-      animation: shimmer 2s infinite;
-      will-change: transform;
-    }
   }
   
   &:hover {
@@ -872,22 +830,6 @@ onMounted(() => {
     position: relative;
     overflow: hidden;
     
-    &::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      width: 30%;
-      background: linear-gradient(90deg, 
-        rgba(255, 255, 255, 0) 0%, 
-        rgba(255, 255, 255, 0.15) 50%, 
-        rgba(255, 255, 255, 0) 100%);
-      transform: translateX(-100%);
-      animation: shimmer 2s infinite;
-      will-change: transform;
-    }
   }
 }
 .btn-order-skeleton {
@@ -898,21 +840,5 @@ onMounted(() => {
   position: relative;
   overflow: hidden;
   
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 30%;
-    background: linear-gradient(90deg, 
-      rgba(255, 255, 255, 0) 0%, 
-      rgba(255, 255, 255, 0.15) 50%, 
-      rgba(255, 255, 255, 0) 100%);
-    transform: translateX(-100%);
-    animation: shimmer 2s infinite;
-    will-change: transform;
-  }
 }
 </style> 

@@ -60,15 +60,15 @@
 
             <div class="skeleton-card">
 
-              <div class="skeleton-header"></div>
+              <div class="skeleton-header content-skeleton-block"></div>
 
               <div class="skeleton-body">
 
-                <div class="skeleton-title"></div>
+                <div class="skeleton-title content-skeleton-block"></div>
 
                 <div class="skeleton-features">
 
-                  <div class="skeleton-feature" v-for="j in 4" :key="'feature-'+j"></div>
+                  <div class="skeleton-feature content-skeleton-block" v-for="j in 4" :key="'feature-'+j"></div>
 
                 </div>
 
@@ -219,7 +219,7 @@
 
               <div class="skeleton-period-cards">
 
-                <div class="skeleton-period-card" v-for="i in 2" :key="'skeleton-period-'+i"></div>
+                <div class="skeleton-period-card content-skeleton-block" v-for="i in 2" :key="'skeleton-period-'+i"></div>
 
               </div>
 
@@ -329,9 +329,9 @@
 
                 <div class="summary-row skeleton">
 
-                  <div class="summary-label skeleton-text"></div>
+                  <div class="summary-label skeleton-text content-skeleton-block"></div>
 
-                  <div class="summary-value skeleton-text"></div>
+                  <div class="summary-value skeleton-text content-skeleton-block"></div>
 
                 </div>
 
@@ -339,9 +339,9 @@
 
                 <div class="summary-row skeleton total">
 
-                  <div class="summary-label skeleton-text"></div>
+                  <div class="summary-label skeleton-text content-skeleton-block"></div>
 
-                  <div class="summary-value skeleton-text"></div>
+                  <div class="summary-value skeleton-text content-skeleton-block"></div>
 
                 </div>
 
@@ -1891,37 +1891,6 @@ export default {
 
         
 
-        &::after {
-
-          content: '';
-
-          position: absolute;
-
-          top: 0;
-
-          right: 0;
-
-          bottom: 0;
-
-          left: 0;
-
-          width: 30%;
-
-          background: linear-gradient(90deg, 
-
-            rgba(255, 255, 255, 0) 0%, 
-
-            rgba(255, 255, 255, 0.15) 50%, 
-
-            rgba(255, 255, 255, 0) 100%);
-
-          transform: translateX(-100%);
-
-          animation: shimmer 2s infinite;
-
-          will-change: transform;
-
-        }
 
       }
 
@@ -2713,39 +2682,6 @@ export default {
 
   
 
-  &::after {
-
-    content: '';
-
-    position: absolute;
-
-    top: 0;
-
-    right: 0;
-
-    bottom: 0;
-
-    left: 0;
-
-    width: 30%;
-
-    background: linear-gradient(90deg, 
-
-      rgba(255, 255, 255, 0) 0%, 
-
-      rgba(255, 255, 255, 0.15) 50%, 
-
-      rgba(255, 255, 255, 0) 100%);
-
-    transform: translateX(-100%);
-
-    animation: shimmer 2s infinite;
-
-    will-change: transform;
-
-    pointer-events: none;
-
-  }
 
 }
 
@@ -2781,21 +2717,6 @@ export default {
 
 
 
-@keyframes shimmer {
-
-  0% {
-
-    transform: translateX(-100%);
-
-  }
-
-  100% {
-
-    transform: translateX(300%);
-
-  }
-
-}
 
 
 
@@ -3104,28 +3025,6 @@ export default {
 
 
 @media (prefers-color-scheme: dark) {
-
-  .skeleton-card,
-
-  .skeleton-period-card,
-
-  .skeleton-text {
-
-    &::after {
-
-      background: linear-gradient(90deg, 
-
-        rgba(255, 255, 255, 0) 0%, 
-
-        rgba(255, 255, 255, 0.08) 50%, 
-
-        rgba(255, 255, 255, 0) 100%);
-
-    }
-
-  }
-
-  
 
   .skeleton-header,
 
