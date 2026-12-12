@@ -157,7 +157,7 @@
             <div class="subscription-info">
               <div class="info-item">
                 <span class="info-label">{{ $t('dashboard.planName') }}</span>
-                <span class="info-value">{{ translateContent(userPlan.name) || $t('dashboard.noSubscription') }}</span>
+                <span class="info-value">{{ userPlan.name || $t('dashboard.noSubscription') }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label">{{ $t('dashboard.expiryDate') }}</span>
@@ -717,7 +717,6 @@
 </template>
 
 <script>
-import { localizeText } from '@/utils/localizedContent';
 import {
   computed,
   inject,
@@ -1951,7 +1950,6 @@ export default {
     )));
 
     return {
-      translateContent: value => localizeText(value, locale.value),
       userStats,
       userBalance,
       currencySymbol,
