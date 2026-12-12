@@ -212,7 +212,7 @@ try {
         };
         const selectedPlan = { ...plan, ...currencyFields, month_price: currency === 'CNY' ? 6682 : 1000,
           reset_price: currency === 'CNY' ? 996 : 149, name: languageRegression ? 'Standard 标准' : 'Test plan ' + planVersion };
-        data = single ? selectedPlan : [selectedPlan];
+        data = single ? selectedPlan : [selectedPlan, { ...selectedPlan, id: 908, name: "Flex Lite", month_price: null, quarter_price: null, onetime_price: 388 }];
       }
       else if (endpoint.endsWith('/comm/config') || endpoint === '/g/conf') {
         await loginConfigGate?.wait;
@@ -496,6 +496,14 @@ try {
   assert.equal(await page.locator('.plan-card .price-display').count(), 0);
   shopCurrencyGate.release();
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
+  const filters = page.locator('.shop-container .filter-option');
+  assert.equal(await filters.count(), 2);
+  assert.equal(await filters.first().evaluate(el => el.classList.contains('active')), true);
+  await filters.last().click();
+  await page.locator('.plan-card').getByText('Flex Lite', { exact: true }).waitFor();
+  assert.equal(await page.locator('.plan-card').count(), 1);
+  await filters.first().click();
+  await page.locator('.plan-card').filter({ hasText: 'Test plan' }).waitFor();
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 640 });
     assert.equal(await page.locator('.shop-container').evaluate(el => getComputedStyle(el).paddingBottom), '0px');

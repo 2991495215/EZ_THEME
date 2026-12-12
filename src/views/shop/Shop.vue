@@ -167,7 +167,7 @@
 
           <p>{{ $t('shop.try_different_filter') }}</p>
 
-          <button class="btn-reset-filter" @click="selectedFilter = 'all'">
+          <button class="btn-reset-filter" @click="selectedFilter = selectedFilter === 'recurring' ? 'onetime' : 'recurring'">
 
             {{ $t('shop.reset_filter') }}
 
@@ -518,7 +518,7 @@ export default {
 
     
 
-    const selectedFilter = ref('all');
+    const selectedFilter = ref('recurring');
 
     
 
@@ -527,8 +527,6 @@ export default {
     
 
     const filters = [
-
-      { label: '全部', value: 'all' },
 
       { label: '周期性', value: 'recurring' },
 
@@ -689,14 +687,6 @@ export default {
     watch(() => currentLanguage.value, () => {
 
       console.log('语言变化为:', currentLanguage.value);
-
-    });
-
-    
-
-    onMounted(() => {
-
-      selectedFilter.value = 'all';
 
     });
 
@@ -979,43 +969,17 @@ export default {
 
     
 
-    const filteredPlans = computed(() => {
-
-      if (selectedFilter.value === 'all') {
-
-        return plans.value;
-
-      } else if (selectedFilter.value === 'recurring') {
-
-        return plans.value.filter(plan => hasRecurringPrice(plan) && !isOnetimeOnly(plan));
-
-      } else if (selectedFilter.value === 'onetime') {
-
-        return plans.value.filter(plan => plan.onetime_price !== null);
-
-      }
-
-      return plans.value;
-
-    });
-
-    
+    const filteredPlans = computed(() =>
+      selectedFilter.value === 'onetime'
+        ? plans.value.filter(plan => plan.onetime_price !== null)
+        : plans.value.filter(hasRecurringPrice)
+    );
 
     const hasRecurringPrice = (plan) => {
 
       const recurringTypes = ['month_price', 'quarter_price', 'half_year_price', 'year_price', 'two_year_price', 'three_year_price'];
 
       return recurringTypes.some(type => plan[type] !== null);
-
-    };
-
-    
-
-    const isOnetimeOnly = (plan) => {
-
-      const recurringTypes = ['month_price', 'quarter_price', 'half_year_price', 'year_price', 'two_year_price', 'three_year_price'];
-
-      return plan.onetime_price !== null && !recurringTypes.some(type => plan[type] !== null);
 
     };
 
