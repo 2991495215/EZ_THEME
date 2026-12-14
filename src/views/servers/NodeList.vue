@@ -34,15 +34,28 @@
 
       <div v-if="loading" class="nodes-content content-skeleton" role="status" :aria-label="$t('nodes.loading')">
         <div class="node-summary-bar" aria-hidden="true">
-          <div class="content-skeleton-block" style="width: 7rem; height: 1.5rem"></div>
+          <div class="content-skeleton-block"></div>
+          <div class="content-skeleton-block"></div>
         </div>
         <div class="node-items" aria-hidden="true">
-          <div v-for="i in 8" :key="i" class="node-item">
-            <div class="node-meta">
-              <div class="content-skeleton-block" style="width: 1.5rem; height: 1.5rem"></div>
-              <div class="content-skeleton-block" style="width: 55%; height: 1rem"></div>
+          <div v-for="i in skeletonCount" :key="i" class="node-item content-skeleton-block">
+            <div class="node-card-top">
+              <div class="node-meta">
+                <span class="node-status"></span>
+                <div class="node-info">
+                  <div class="skeleton-name">
+                    <span class="node-flag"></span>
+                    <span class="skeleton-label"></span>
+                  </div>
+                  <div v-if="showNodeDetails" class="node-host"></div>
+                </div>
+              </div>
+              <div v-if="canOpenNodeDetail" class="node-actions"></div>
             </div>
-            <div class="content-skeleton-block" style="width: 35%; height: 1.25rem"></div>
+            <div class="node-tags">
+              <span v-if="showNodeRate" class="node-tag"></span>
+              <span class="node-tag"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -173,6 +186,7 @@ import { localizeText } from '@/utils/localizedContent';
 
 import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 
+import { useWindowSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 
 import { 
@@ -210,6 +224,13 @@ const $toast = inject('$toast');
 const auth = useAuthStore();
 
 const loading = ref(true);
+const { width, height } = useWindowSize();
+const skeletonCount = computed(() => {
+  const columns = width.value >= 1024 ? 4 : width.value >= 768 ? 2 : 1;
+  // Reserve one row for the page header and summary. Include the grid gap in each row.
+  const rowHeight = columns === 1 ? 90 + 12 : 104 + 16;
+  return columns * Math.max(1, Math.ceil(height.value / rowHeight) - 1);
+});
 
 const error = ref('');
 
@@ -399,6 +420,47 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
+
+.content-skeleton {
+  .node-summary-bar > div {
+    width: 10rem;
+    height: 40px;
+    border-radius: 10px;
+
+    &:last-child { width: 6.75rem; }
+  }
+
+  .node-item :is(.node-status, .node-flag, .skeleton-label, .node-host, .node-tag) {
+    background: var(--content-skeleton-color);
+    border: 0;
+    box-shadow: none;
+  }
+
+  .skeleton-name {
+    display: flex;
+    align-items: center;
+    height: 23px;
+  }
+
+  .skeleton-label {
+    width: min(62%, 6rem);
+    height: 14px;
+    border-radius: 4px;
+  }
+
+  .node-item:nth-child(3n) .skeleton-label { width: min(48%, 4.5rem); }
+  .node-host { width: 75%; height: 1.4em; border-radius: 4px; }
+  .node-actions::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--content-skeleton-color);
+  }
+
+  .node-tag { width: 2.25rem; }
+  .node-tag:last-child { width: 3.25rem; }
+}
 
 // Reveal the whole grid together, including rows below the fold.
 @media (prefers-reduced-motion: no-preference) {

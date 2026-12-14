@@ -593,9 +593,19 @@ try {
   assert.equal(await page.locator('.nodes-content .content-skeleton-block').first().evaluate(
     el => getComputedStyle(el, '::after').animationName), 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 375, height: 900 });
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.setViewportSize({ width: 1440, height: 900 });
+  const firstCardLayout = () => page.locator('.node-item').first().evaluate(card => [
+    card.offsetWidth, card.offsetHeight, card.querySelector('.node-tags').offsetTop
+  ]);
+  const skeletonLayouts = new Map();
+  for (const width of [375, 320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForFunction(() => {
+      const bottom = document.querySelector('.node-items .node-item:last-child').getBoundingClientRect().bottom;
+      return bottom >= innerHeight && bottom < innerHeight + 250;
+    });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    skeletonLayouts.set(width, await firstCardLayout());
+  }
   releaseNodes();
   await page.locator('.node-name').first().waitFor();
   assert(await page.locator('.nodes-content').evaluate(el => getComputedStyle(el).animationName.startsWith('nodes-in')));
@@ -604,6 +614,7 @@ try {
   for (const width of [1440, 768, 320, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => [...document.querySelectorAll('.node-flag')].every(img => img.complete && img.naturalWidth > 0));
+    assert.deepEqual(await firstCardLayout(), skeletonLayouts.get(width), 'node placeholder mismatch: ' + width);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow: ' + width);
     const guestLogin = page.getByRole('button', { name: '登录', exact: true });
     assert.equal(await guestLogin.innerText(), '');
