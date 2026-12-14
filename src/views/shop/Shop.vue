@@ -283,7 +283,8 @@
 
             <div class="discount-calculation" v-if="currencySymbol && SHOP_CONFIG.enableDiscountCalculation && calculateDiscount(plan).showDiscount">
 
-              <i18n-t keypath="shop.plan.discount.summary" tag="div" class="discount-info">
+              <div v-if="currentLanguage === 'zh-CN' && calculateDiscount(plan).twoMonthsFree" class="discount-info">🎁 年付享 2 个月免费</div>
+              <i18n-t v-else keypath="shop.plan.discount.summary" tag="div" class="discount-info">
                 <template #period><span class="period-name">{{ calculateDiscount(plan).periodName }}</span></template>
                 <template #percent><span class="discount-value">{{ calculateDiscount(plan).discountPercentage }}%</span></template>
                 <template #amount><span class="saving-amount">{{ currencySymbol }}{{ calculateDiscount(plan).savingsAmount }}</span></template>
@@ -311,9 +312,7 @@
 
                 >
 
-                  <IconCheck v-if="feature.support" class="feature-icon enabled" />
-
-                  <IconX v-else class="feature-icon disabled" />
+                  <IconX v-if="!feature.support" class="feature-icon disabled" />
 
                   <span :class="{ 'disabled-text': !feature.support }">{{ feature.feature }}</span>
 
@@ -1087,6 +1086,7 @@ export default {
       return {
 
         showDiscount: discountPercentage > 1,
+        twoMonthsFree: selectedPeriod.months === 12 && plan.year_price === plan.month_price * 10,
 
         periodName: selectedPeriod.name,
 
@@ -1966,14 +1966,6 @@ export default {
           flex-shrink: 0; // 防止图标被压缩
 
           margin-top: 1px; // 微调垂直对齐
-
-          
-
-          &.enabled {
-
-            color: var(--theme-color);
-
-          }
 
           
 
