@@ -90,7 +90,7 @@ const authScope = computed(() => auth.token || 'guest');
 
 // Animate the inserted view without remounting the layout or its KeepAlive cache.
 @media (prefers-reduced-motion: no-preference) {
-  .view-wrapper > :deep(:first-child) {
+  .view-wrapper > :deep(:first-child:not(.nodes-container)) {
     animation: view-in var(--motion-base) var(--motion-out);
   }
 }

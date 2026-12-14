@@ -1,5 +1,8 @@
 <template>
   <div class="app-shell">
+    <Transition name="route-progress">
+      <div v-if="showProgress" class="route-progress" aria-hidden="true"></div>
+    </Transition>
     <!-- 静态布局容器，包含不需要过渡效果的菜单和按钮 -->
     <div class="static-layout" v-if="$route.matched.some(record => record.path === '/')">
       <!-- 网站名称 -->
@@ -108,7 +111,17 @@ export default {
     
     const customerServiceConfig = computed(() => CUSTOMER_SERVICE_CONFIG);
     
-    router.beforeEach((to, from, next) => {
+    const showProgress = ref(false);
+    let pendingRoute;
+    let progressTimer;
+    const finishProgress = to => {
+      // A cancelled navigation can finish after its replacement has started.
+      if (to !== pendingRoute) return;
+      pendingRoute = undefined;
+      clearTimeout(progressTimer);
+      showProgress.value = false;
+    };
+    const removeBefore = router.beforeEach((to, from, next) => {
       if (to.meta.keepAlive && to.name) {
         pageCache.addRouteToCache(to.name);
       }
@@ -117,13 +130,14 @@ export default {
         pageCache.removeRouteFromCache(from.name);
       }
       
-      NProgress.start();
+      pendingRoute = to;
+      clearTimeout(progressTimer);
+      progressTimer = setTimeout(() => { showProgress.value = true; }, 110);
       next();
     });
     
-    router.afterEach(() => {
-      NProgress.done();
-    });
+    const removeAfter = router.afterEach(finishProgress);
+    const removeError = router.onError((error, to) => finishProgress(to));
     
     const handleRedirectParam = () => {
       let redirectParam = null;
@@ -215,11 +229,16 @@ export default {
     });
     
     onUnmounted(() => {
+      clearTimeout(progressTimer);
+      removeBefore();
+      removeAfter();
+      removeError();
       window.removeEventListener('languageChanged', onLanguageChanged);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     });
     
     return {
+      showProgress,
       isGuest,
       username,
       avatarUrl,
@@ -450,6 +469,31 @@ html {
   }
 }
 
+
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1031;
+  pointer-events: none;
+  height: 2px;
+  background: var(--theme-color);
+  box-shadow: 0 1px 6px rgba(var(--theme-color-rgb), .26);
+  transform-origin: left;
+  transform: scaleX(.96);
+}
+
+.route-progress-enter-from { transform: scaleX(0); }
+.route-progress-enter-active {
+  transition: transform 14s cubic-bezier(.07, .55, .18, 1);
+}
+.route-progress-leave-active {
+  transition: transform 220ms var(--motion-out), opacity 140ms linear 140ms;
+}
+.route-progress-leave-to { transform: scaleX(1); opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress { transition: none; }
+}
 
 #nprogress {
   pointer-events: none;

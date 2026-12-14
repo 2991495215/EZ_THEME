@@ -37,7 +37,7 @@
           <div class="content-skeleton-block" style="width: 7rem; height: 1.5rem"></div>
         </div>
         <div class="node-items" aria-hidden="true">
-          <div v-for="i in 6" :key="i" class="node-item">
+          <div v-for="i in 8" :key="i" class="node-item">
             <div class="node-meta">
               <div class="content-skeleton-block" style="width: 1.5rem; height: 1.5rem"></div>
               <div class="content-skeleton-block" style="width: 55%; height: 1rem"></div>
@@ -399,6 +399,21 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
+
+// Reveal the whole grid together, including rows below the fold.
+@media (prefers-reduced-motion: no-preference) {
+  .nodes-content:not(.content-skeleton), .nodes-empty, .nodes-error {
+    animation: nodes-in var(--motion-glide) var(--motion-out);
+  }
+
+  .nodes-content.content-skeleton {
+    animation: nodes-in var(--motion-fast) var(--motion-out) 120ms backwards;
+  }
+}
+
+@keyframes nodes-in {
+  from { opacity: 0; translate: 0 7px; }
+}
 
 .nodes-container {
 

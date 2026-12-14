@@ -60,7 +60,7 @@ let googleEnabled = false, googleBound = false, googleStarts = 0;
 let googleSignup = false, googleCompleted = 0, googleLink = false;
 let loginConfigGate, googleStatusGate;
 let loginCaptchaRequired, registerCaptchaRequired, resetCaptchaRequired;
-let shopCurrencyGate, orderCurrencyGate, skeletonGate;
+let shopCurrencyGate, orderCurrencyGate, skeletonGate, nodeChunk;
 let cancelAttempts = 0, checkoutCancelled = false;
 let resetOrderScenario = false, resetOrderSubmissions = 0;
 let emptyOrders = false;
@@ -327,6 +327,7 @@ try {
     if (url.pathname === '/') return route.fulfill({ body: html, contentType: 'text/html' });
     if (!url.pathname.startsWith('/theme/Xboard/')) { unexpected.push(url.href); return route.abort(); }
     const relative = decodeURIComponent(url.pathname.slice('/theme/Xboard/'.length));
+    if (nodeChunk && relative.startsWith('static/NodeList-') && relative.endsWith('.js')) await nodeChunk.wait;
     const file = path.resolve(output, relative);
     assert(file.startsWith(output + path.sep), 'asset must remain inside release');
     if (failCharts && /(?:charts|nodeCharts)-.*\.js$/.test(file)) {
@@ -563,8 +564,20 @@ try {
   const selectedPeriod = await page.locator('.period-tag.active').innerText();
   await page.evaluate(() => { window.testLayout = document.querySelector('.main-board'); });
   const releaseNodes = holdSkeletonRequest(url => url.pathname === '/api/v1/guest/server/fetch');
+  nodeChunk = holdCurrency();
   await navigate('/nodes');
+  const progress = page.locator('.route-progress');
+  await progress.waitFor({ timeout: 4000 });
+  const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width);
+  const startWidth = await progressWidth();
+  await page.waitForTimeout(250);
+  const midWidth = await progressWidth();
+  await page.waitForTimeout(250);
+  assert(startWidth < midWidth && midWidth < await progressWidth(), 'progress must keep advancing while waiting');
+  nodeChunk.release();
+  nodeChunk = undefined;
   await checkSkeleton('.nodes-content.content-skeleton');
+  await progress.waitFor({ state: 'detached', timeout: 1500 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.locator('.nodes-content .content-skeleton-block').first().evaluate(
     el => getComputedStyle(el, '::after').animationName), 'none');
@@ -574,6 +587,9 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   releaseNodes();
   await page.locator('.node-name').first().waitFor();
+  assert(await page.locator('.nodes-content').evaluate(el => getComputedStyle(el).animationName.startsWith('nodes-in')));
+  assert(await page.locator('.node-item').evaluateAll(items => items.every(el => getComputedStyle(el).animationName === 'none')),
+    'individual rows must not fade in separately');
   for (const width of [1440, 768, 320, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => [...document.querySelectorAll('.node-flag')].every(img => img.complete && img.naturalWidth > 0));
@@ -1365,6 +1381,7 @@ try {
 } finally {
   loginConfigGate?.release();
   googleStatusGate?.release();
+  nodeChunk?.release();
   skeletonGate?.release();
   shopCurrencyGate?.release();
   orderCurrencyGate?.release();

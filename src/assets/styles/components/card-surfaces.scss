@@ -78,8 +78,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .plans-wrapper > .plan-card,
-  .stats-grid > .stats-card:not(.skeleton-card),
-  .node-items:not([aria-hidden]) > .node-item:nth-child(-n+8) {
+  .stats-grid > .stats-card:not(.skeleton-card) {
     animation: card-in var(--motion-glide) var(--motion-out) backwards;
     animation-delay: 144ms;
     @for $i from 1 through 4 {
