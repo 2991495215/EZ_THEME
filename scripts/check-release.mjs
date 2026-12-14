@@ -496,7 +496,7 @@ try {
   assert.equal(await page.locator('.plan-card .price-display').count(), 0);
   shopCurrencyGate.release();
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
-  assert.equal(await page.locator('.plan-card .feature-item .feature-icon.enabled').count(), 0);
+  assert.equal(await page.locator('.plan-card .feature-item .feature-icon.enabled').count(), JSON.parse(plan.content).length);
   const filters = page.locator('.shop-container .filter-option');
   assert.equal(await filters.count(), 2);
   assert.equal(await filters.first().evaluate(el => el.classList.contains('active')), true);

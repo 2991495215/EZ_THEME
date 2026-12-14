@@ -120,7 +120,9 @@
 
                   >
 
-                    <IconX v-if="!feature.support" class="feature-icon disabled" />
+                    <IconCheck v-if="feature.support" class="feature-icon enabled" />
+
+                    <IconX v-else class="feature-icon disabled" />
 
                     <span :class="{ 'disabled-text': !feature.support }">{{ feature.feature }}</span>
 
@@ -1786,6 +1788,12 @@ export default {
             margin-right: 10px;
 
             
+
+            &.enabled {
+
+              color: var(--theme-color);
+
+            }
 
             &.disabled {
 
