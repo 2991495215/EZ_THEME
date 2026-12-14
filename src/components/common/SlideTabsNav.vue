@@ -6,7 +6,7 @@
 
       <div class="slide-tabs-nav" ref="tabsNav">
 
-        <template v-for="(item, index) in navItems" :key="`${item.name}-${languageKey}`">
+        <template v-for="item in navItems" :key="item.name">
 
           <router-link 
 
@@ -14,9 +14,9 @@
 
             class="nav-item"
 
-            :class="{ 'active': currentRoute === item.name || (route && route.meta && route.meta.activeNav === item.name) }"
+            :class="{ active: activeName === item.name }"
 
-            @click.prevent="navigateTo(item, index)"
+            @click="previewTab($event, item)"
 
           >
 
@@ -54,9 +54,10 @@
 
 <script>
 
-import { ref, onMounted, watch, nextTick, onBeforeUnmount, computed, reactive, onUnmounted } from 'vue';
+import { ref, onMounted, watch, onBeforeUnmount, computed } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 
 import { INVITE_CONFIG, SHOP_CONFIG, NAVIGATION_CONFIG } from '@/utils/baseConfig';
 
@@ -94,25 +95,8 @@ export default {
 
     const route = useRoute();
 
-    const router = useRouter();
-
     const tabsNav = ref(null);
-
-    const currentRoute = ref('');
-
-    const currentIndex = ref(0);
-
-    const previousIndex = ref(0);
-
-    const isInitialized = ref(false);
-
-    const isTransitionEnabled = ref(false);
-
-    const isComponentMounted = ref(false);
-
-    const languageKey = ref(Date.now());
-
-    
+    const isSmallScreen = useMediaQuery('(max-width: 904px)');
 
     const showInviteBadge = computed(() => {
 
@@ -130,48 +114,7 @@ export default {
 
 
 
-    const sliderState = reactive({
-
-      width: 0,
-
-      transform: 'translateX(0px)',
-
-      opacity: 0,
-
-      transition: 'none'
-      
-    });
-
-    
-
-    const sliderStyle = computed(() => ({
-
-      width: `${sliderState.width}px`,
-
-      transform: sliderState.transform,
-
-      opacity: sliderState.opacity,
-
-      transition: sliderState.transition
-
-    }));
-
-
-
-    const isSmallScreen = ref(false);
-
-
-    const checkScreenSize = () => {
-
-      isSmallScreen.value = window.innerWidth < 905;
-
-    };
-
-
-
-
-    // 替换原有的 navItems 定义
-    const getNavItems = () => {
+    const navItems = computed(() => {
 
         // 基础导航项
         const baseNavItems = [
@@ -234,12 +177,7 @@ export default {
         baseNavItems.push({ title: 'More', path: '/more', name: 'More', icon: 'IconMore', i18nKey: 'more' });
 
         return baseNavItems;
-        
-    };
-
-    const navItems = getNavItems();
-
-    
+    });
 
     const getIcon = (iconName) => {
 
@@ -273,674 +211,43 @@ export default {
 
     
 
-    let positionTimers = [];
+    const activeName = computed(() => {
+      const name = route.meta.activeNav || route.name;
+      return navItems.value.some(item => item.name === name) ? name : 'More';
+    });
+    const sliderStyle = ref({ opacity: 0 });
+    function alignSlider(name, animate) {
+      const index = navItems.value.findIndex(item => item.name === name);
+      const item = tabsNav.value?.querySelectorAll('.nav-item')[index];
+      if (!item) return;
+      sliderStyle.value = {
+        width: item.offsetWidth + 'px',
+        transform: 'translateX(' + item.offsetLeft + 'px)',
+        opacity: 1,
+        transition: animate ? '' : 'none'
+      };
+    }
 
-
-
-    const navigateTo = (item, index) => {
-
-      if (!isComponentMounted.value) return;
-
-      
-
-      previousIndex.value = currentIndex.value;
-
-      currentIndex.value = index;
-
-      updateSliderPosition(index, true);
-
-      
-
-      nextTick(() => {
-
-        if (isComponentMounted.value) {
-
-          // 特殊处理工单跳转
-          if (item.i18nKey === 'tickets') {
-
-            const targetPath = isSmallScreen.value ? '/mobile/tickets' : '/tickets';
-
-            router.push(targetPath);
-
-          } else {
-
-            router.push(item.path);
-
-          }
-
-        }
-
-      });
-
-    };
-
-
-
-    const updateSliderPosition = (index, animate = true) => {
-
-      if (!isComponentMounted.value || index < 0 || !tabsNav.value) return;
-
-      
-
-      positionTimers.forEach(timer => clearTimeout(timer));
-
-      positionTimers = [];
-
-      
-
-      try {
-
-        nextTick(() => {
-
-          if (!isComponentMounted.value || !tabsNav.value) return;
-
-          
-
-          const navItemElements = tabsNav.value.querySelectorAll('.nav-item');
-
-          
-
-          if (navItemElements.length > 0 && index >= 0 && index < navItemElements.length) {
-
-            const activeItem = navItemElements[index];
-
-            const { offsetWidth, offsetLeft } = activeItem;
-
-            
-
-            if (animate) {
-
-              sliderState.transition = 'all 0.6s cubic-bezier(0.25, 0.1, 0.25, 1)';
-
-            } else {
-
-              sliderState.transition = 'none';
-
-            }
-
-            
-
-            sliderState.width = offsetWidth;
-
-            sliderState.transform = `translateX(${offsetLeft}px)`;
-
-            
-
-            sliderState.opacity = 1;
-
-            
-
-            isInitialized.value = true;
-
-          }
-
-        });
-
-      } catch (error) {
-
-        console.warn('SlideTabsNav: Error updating slider position', error);
-
+    // RouterLink owns navigation. Give immediate feedback while a lazy route loads.
+    function previewTab(event, item) {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+        alignSlider(item.name, true);
       }
-
-    };
-
-
-
-    const findIndexByRouteName = (routeName) => {
-
-      if (route && route.meta && route.meta.activeNav) {
-
-        const activeNavName = route.meta.activeNav;
-
-        const activeIndex = navItems.findIndex(item => item.name === activeNavName);
-
-        
-
-        if (activeIndex !== -1) {
-
-          return activeIndex;
-
-        }
-
-      }
-
-      
-
-      const index = navItems.findIndex(item => item.name === routeName);
-
-      return index !== -1 ? index : 0; 
-    };
-
-    
-
-    const handleResize = () => {
-
-      if (isComponentMounted.value) {
-
-        updateSliderPosition(currentIndex.value, false);
-
-        
-
-        safeTimeout(() => {
-
-          updateSliderPosition(currentIndex.value, true);
-
-        }, 200);
-
-      }
-
-    };
-
-
-
-    let stopRouteWatch = null;
-
-    
-
-    const handleVisibilityChange = () => {
-
-      if (!isComponentMounted.value) return;
-
-      
-
-      if (!document.hidden && currentIndex.value >= 0) {
-
-        updateSliderPosition(currentIndex.value, false);
-
-        
-
-        if (isComponentMounted.value) {
-
-          const timer = setTimeout(() => {
-
-            if (isComponentMounted.value) {
-
-              updateSliderPosition(currentIndex.value, true);
-
-            }
-
-          }, 200);
-
-          
-
-          positionTimers.push(timer);
-
-        }
-
-      }
-
-    };
-
-
-
-    const safeTimeout = (callback, delay) => {
-
-      const timer = setTimeout(() => {
-
-        if (isComponentMounted.value) {
-
-          callback();
-
-        }
-
-      }, delay);
-
-      
-
-      positionTimers.push(timer);
-
-      return timer;
-
-    };
-
-
-
-    let positionCheckInterval = null;
-
-    
-
-    const checkAndFixSliderPosition = () => {
-
-      if (!isComponentMounted.value || !tabsNav.value) return;
-
-      
-
-      try {
-
-        const navItemElements = tabsNav.value.querySelectorAll('.nav-item');
-
-        
-
-        let activeIndex;
-
-        if (route && route.meta && route.meta.activeNav) {
-
-          const activeNavName = route.meta.activeNav;
-
-          const indexByActiveNav = navItems.findIndex(item => item.name === activeNavName);
-
-          if (indexByActiveNav !== -1) {
-
-            activeIndex = indexByActiveNav;
-
-          } else {
-
-            activeIndex = findIndexByRouteName(route.name);
-
-          }
-
-        } else {
-
-          activeIndex = findIndexByRouteName(route.name);
-
-        }
-
-        
-
-        if (navItemElements.length > 0 && activeIndex >= 0 && activeIndex < navItemElements.length) {
-
-          const activeItem = navItemElements[activeIndex];
-
-          const { offsetWidth, offsetLeft } = activeItem;
-
-          
-
-          const currentTransform = sliderState.transform;
-
-          const expectedTransform = `translateX(${offsetLeft}px)`;
-
-          
-
-          if (currentTransform !== expectedTransform || sliderState.width !== offsetWidth) {
-
-            updateSliderPosition(activeIndex, true);
-
-          }
-
-        }
-
-      } catch (error) {
-
-        console.warn('SlideTabsNav: Error checking slider position', error);
-
-      }
-
-    };
-
-    
-
-    const handleScroll = debounce(() => {
-
-      if (isComponentMounted.value) {
-
-        checkAndFixSliderPosition();
-
-      }
-
-    }, 200);
-
-    
-
-    const onLanguageChanged = () => {
-
-      languageKey.value = Date.now();
-
-      
-
-      sliderState.transition = 'width 0.6s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.3s ease';
-
-      
-
-      sliderState.opacity = 0.3;
-
-      
-
-      [50, 200, 400, 600].forEach(delay => {
-
-        safeTimeout(() => {
-
-          if (isComponentMounted.value && tabsNav.value) {
-
-            if (delay >= 400) {
-
-              sliderState.opacity = 1;
-
-            }
-
-            updateSliderPosition(currentIndex.value, true);
-
-          }
-
-        }, delay);
-
-      });
-
-    };
-
-
-
+    }
+    watch(activeName, name => alignSlider(name, true), { flush: 'post' });
+    let observer;
     onMounted(() => {
-
-      isComponentMounted.value = true;
-
-      
-
-      // 初始化屏幕尺寸检测
-      checkScreenSize();
-
-      window.addEventListener('resize', checkScreenSize);
-
-
-
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-
-      
-
-      window.addEventListener('languageChanged', onLanguageChanged);
-
-      
-
-      isTransitionEnabled.value = false;
-
-      
-
-      stopRouteWatch = watch(() => route.name, (newRoute) => {
-
-        if (!isComponentMounted.value) return;
-
-        
-
-        if (newRoute) {
-
-          currentRoute.value = newRoute;
-
-          
-
-          let newIndex;
-
-          if (route.meta && route.meta.activeNav) {
-
-            const activeNavName = route.meta.activeNav;
-
-            const indexByActiveNav = navItems.findIndex(item => item.name === activeNavName);
-
-            if (indexByActiveNav !== -1) {
-
-              newIndex = indexByActiveNav;
-
-            } else {
-
-              newIndex = findIndexByRouteName(newRoute);
-
-            }
-
-          } else {
-
-            newIndex = findIndexByRouteName(newRoute);
-
-          }
-
-          
-
-          previousIndex.value = currentIndex.value;
-
-          currentIndex.value = newIndex;
-
-          
-
-          updateSliderPosition(newIndex, true);
-
-        }
-
-      }, { immediate: true });
-
-      
-
-      nextTick(() => {
-
-        if (!isComponentMounted.value) return;
-
-        
-
-        const index = findIndexByRouteName(route.name);
-
-        updateSliderPosition(index, false);
-
-        
-
-        safeTimeout(() => {
-
-          isTransitionEnabled.value = true;
-
-        }, 300);
-
-      });
-
-      
-
-      [100, 300, 500, 1000].forEach(delay => {
-
-        safeTimeout(() => {
-
-          if (tabsNav.value) {
-
-            const index = findIndexByRouteName(route.name);
-
-            updateSliderPosition(index, delay > 300);
-
-          }
-
-        }, delay);
-
-      });
-
-      
-
-      safeTimeout(() => {
-
-        if (isComponentMounted.value && tabsNav.value) {
-
-          const index = findIndexByRouteName(route.name);
-
-          updateSliderPosition(index, false);
-
-          safeTimeout(() => {
-
-            updateSliderPosition(index, true);
-
-          }, 50);
-
-        }
-
-      }, 1500);
-
-      
-
-      window.addEventListener('load', () => {
-
-        if (isComponentMounted.value && tabsNav.value) {
-
-          const index = findIndexByRouteName(route.name);
-
-          updateSliderPosition(index, false);
-
-          safeTimeout(() => {
-
-            updateSliderPosition(index, true);
-
-          }, 100);
-
-        }
-
-      });
-
-      
-
-      const debouncedResize = debounce(handleResize, 100);
-
-      window.addEventListener('resize', debouncedResize);
-
-      
-
-      window.addEventListener('scroll', handleScroll, { passive: true });
-
-      
-
-      positionCheckInterval = setInterval(() => {
-
-        if (isComponentMounted.value) {
-
-          checkAndFixSliderPosition();
-
-        }
-
-      }, 3000);
-
-      
-
-      safeTimeout(() => {
-
-        handleResize();
-
-      }, 1500);
-
-      
-
-      window.addEventListener('popstate', () => {
-
-        if (isComponentMounted.value && tabsNav.value) {
-
-          safeTimeout(() => {
-
-            const index = findIndexByRouteName(route.name);
-
-            updateSliderPosition(index, false);
-
-            safeTimeout(() => {
-
-              updateSliderPosition(index, true);
-
-            }, 50);
-
-          }, 0);
-
-        }
-
-      });
-
+      const measure = () => alignSlider(activeName.value, false);
+      measure();
+      observer = new ResizeObserver(measure);
+      observer.observe(tabsNav.value);
+      tabsNav.value.querySelectorAll('.nav-item').forEach(item => observer.observe(item));
     });
+    onBeforeUnmount(() => observer?.disconnect());
 
-    
-
-    onUnmounted(() => {
-
-      if (stopRouteWatch) {
-
-        stopRouteWatch();
-
-        stopRouteWatch = null;
-
-      }
-
-      
-
-      if (positionCheckInterval) {
-
-        clearInterval(positionCheckInterval);
-
-        positionCheckInterval = null;
-
-      }
-
-      
-
-      window.removeEventListener('popstate', () => {});
-
-    });
-
-    
-
-    onBeforeUnmount(() => {
-
-      isComponentMounted.value = false;
-
-
-      // 移除屏幕尺寸监听器
-      window.removeEventListener('resize', checkScreenSize);
-
-
-      
-
-      positionTimers.forEach(timer => clearTimeout(timer));
-
-      positionTimers = [];
-
-      
-
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-
-      window.removeEventListener('languageChanged', onLanguageChanged);
-
-      window.removeEventListener('resize', handleResize);
-
-      window.removeEventListener('scroll', handleScroll);
-
-      
-
-      tabsNav.value = null;
-
-    });
-
-
-
-    return {
-
-      navItems,
-
-      tabsNav,
-
-      currentRoute,
-
-      navigateTo,
-
-      sliderStyle,
-
-      getIcon,
-
-      languageKey,
-
-      route,
-
-      showInviteBadge,
-
-      showShopBadge
-
-    };
-
+    return { navItems, tabsNav, activeName, previewTab, sliderStyle, getIcon, showInviteBadge, showShopBadge };
   }
-
 };
-
-
-
-function debounce(fn, delay) {
-
-  let timer = null;
-
-  return function(...args) {
-
-    if (timer) clearTimeout(timer);
-
-    timer = setTimeout(() => {
-
-      fn.apply(this, args);
-
-    }, delay);
-
-  };
-
-}
-
 </script>
 
 
@@ -977,7 +284,7 @@ function debounce(fn, delay) {
 
     padding: 5px;
 
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 5px #0f19300a, 0 8px 28px -12px #0f19302b;
 
     border: 1px solid var(--border-color);
 
@@ -1037,7 +344,11 @@ function debounce(fn, delay) {
 
       z-index: 2;
 
-      transition: color 0.3s;
+      transition: color var(--motion-fast) var(--motion-out), scale var(--motion-base) var(--motion-out);
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:active { scale: .96; transition-duration: var(--motion-press); }
+      }
 
       white-space: nowrap;
 
@@ -1135,7 +446,8 @@ function debounce(fn, delay) {
 
           height: 18px;
 
-          transition: color 0.3s ease, transform 0.3s ease;
+          transition: color var(--motion-fast) var(--motion-out),
+                      transform var(--motion-base) var(--motion-spring);
 
           transform: scale(1);
 
@@ -1155,7 +467,7 @@ function debounce(fn, delay) {
 
           color: var(--theme-color);
 
-          transform: scale(1.15);
+          transform: scale(1.1);
 
         }
 
@@ -1191,11 +503,13 @@ function debounce(fn, delay) {
 
       box-shadow: 0 4px 15px rgba(var(--theme-color-rgb), 0.1);
 
-      border: 1px solid var(--theme-color);
+      border: 1px solid rgba(var(--theme-color-rgb), .42);
 
       will-change: transform, width, opacity;
 
-      transition-property: transform, width, opacity;  
+      transition: transform var(--motion-glide) var(--motion-out),
+                  width var(--motion-glide) var(--motion-out),
+                  opacity var(--motion-fast) var(--motion-out);
 
     }
 

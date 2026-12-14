@@ -76,6 +76,47 @@
   transform: none !important;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .plans-wrapper > .plan-card,
+  .stats-grid > .stats-card:not(.skeleton-card),
+  .node-items:not([aria-hidden]) > .node-item:nth-child(-n+8) {
+    animation: card-in var(--motion-glide) var(--motion-out) backwards;
+    animation-delay: 144ms;
+    @for $i from 1 through 4 {
+      &:nth-child(#{$i}) { animation-delay: ($i - 1) * 36ms; }
+    }
+  }
+
+  .main-board .view-wrapper :is(.plan-card, .stats-card, .doc-item, .node-item, .download-card) {
+    transition: translate var(--motion-base) var(--motion-out),
+                box-shadow var(--motion-base) var(--motion-out),
+                border-color var(--motion-fast) var(--motion-out),
+                background-color var(--motion-fast) var(--motion-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .main-board :is(.plan-card, .doc-item, .stats-card.clickable, .stats-card.doc-card):hover {
+      translate: 0 -2px;
+      box-shadow: 0 12px 28px -14px rgba(var(--theme-color-rgb), .28) !important;
+    }
+  }
+
+  .main-board .view-wrapper :is(button:enabled, .filter-option):not(.btn-disabled, [aria-disabled=true]) {
+    transition: scale var(--motion-base) var(--motion-out),
+                color var(--motion-fast) var(--motion-out),
+                background-color var(--motion-fast) var(--motion-out),
+                border-color var(--motion-fast) var(--motion-out);
+    &:active {
+      scale: .97;
+      transition-duration: var(--motion-press);
+    }
+  }
+}
+
+@keyframes card-in {
+  from { opacity: 0; translate: 0 9px; }
+}
+
 :where(.glassmorphism) {
   background-color: var(--card-background) !important;
   border-color: var(--card-border-color, var(--border-color)) !important;

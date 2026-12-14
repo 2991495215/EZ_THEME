@@ -49,18 +49,14 @@ const authScope = computed(() => auth.token || 'guest');
   z-index: 1;
 
   background:
-    linear-gradient(180deg, rgba(var(--theme-color-rgb), 0.035), transparent 220px),
-    var(--background-color);
-
+    radial-gradient(ellipse 54% 460px at 16% 0%, rgba(var(--theme-color-rgb), .09), transparent),
+    radial-gradient(ellipse 42% 500px at 100% 58vh, rgba(128, 112, 226, .06), transparent),
+    var(--board-bg, var(--background-color));
 }
 
 :global(body.dark-theme) .main-board {
-  background:
-    linear-gradient(180deg, rgba(var(--theme-color-rgb), 0.06), transparent 240px),
-    #171A1D;
+  --board-bg: #171a1d;
 }
-
-
 
 .content-area {
 
@@ -92,26 +88,16 @@ const authScope = computed(() => auth.token || 'guest');
 
 
 
-.content-transition-enter-active,
-
-.content-transition-leave-active {
-
-  transition: opacity 0.3s ease, transform 0.3s ease;
-
+// Animate the inserted view without remounting the layout or its KeepAlive cache.
+@media (prefers-reduced-motion: no-preference) {
+  .view-wrapper > :deep(:first-child) {
+    animation: view-in var(--motion-base) var(--motion-out);
+  }
 }
 
-
-
-.content-transition-enter-from,
-
-.content-transition-leave-to {
-
-  opacity: 0;
-
-  transform: translateY(3px); 
+@keyframes view-in {
+  from { opacity: .25; translate: 0 7px; }
 }
-
-
 
 .view-wrapper {
 

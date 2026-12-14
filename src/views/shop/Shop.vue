@@ -1623,8 +1623,6 @@ export default {
 
       border: 1px solid var(--border-color);
 
-      transition: all 0.3s ease;
-
       position: relative;
 
       display: flex;
@@ -1635,15 +1633,6 @@ export default {
 
       
 
-      &:hover {
-
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-
-        border-color: rgba(var(--theme-color-rgb), 0.3);
-
-        transform: translateY(-5px);
-
-      }
 
       
 
@@ -2603,11 +2592,6 @@ export default {
 
   }
 
-}
-
-.plans-wrapper .plan-card:hover {
-  transform: none;
-  box-shadow: none;
 }
 
 .btn-purchase,

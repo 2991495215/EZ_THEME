@@ -497,6 +497,21 @@ try {
   shopCurrencyGate.release();
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
   assert.equal(await page.locator('.plan-card .feature-item .feature-icon.enabled').count(), JSON.parse(plan.content).length);
+  // A translated label can change width after mount, without a window resize.
+  const tabsAligned = await page.locator('.slide-tabs-nav').evaluate(async nav => {
+    const first = nav.querySelector('.nav-item');
+    const selected = nav.querySelector('.nav-item.active');
+    const slider = nav.querySelector('.slider-indicator');
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    first.style.width = (first.offsetWidth + 31) + 'px';
+    await frame();
+    await frame();
+    const aligned = Math.abs(slider.getBoundingClientRect().left - selected.getBoundingClientRect().left) < 1
+      && slider.offsetWidth === selected.offsetWidth;
+    first.style.removeProperty('width');
+    return aligned;
+  });
+  assert(tabsAligned, 'the slider must track tab size changes before the next paint');
   const filters = page.locator('.shop-container .filter-option');
   assert.equal(await filters.count(), 2);
   assert.equal(await filters.first().evaluate(el => el.classList.contains('active')), true);
