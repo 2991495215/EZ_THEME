@@ -2530,12 +2530,12 @@ export default {
     .client-download-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      flex: 1;
-      grid-auto-rows: minmax(58px, 1fr);
+      // Reserve space for all five Android clients without stretching shorter lists.
+      grid-template-rows: repeat(3, 46px);
+      gap: 8px 10px;
     }
     .client-download-item {
-      padding: 10px 14px;
+      padding: 8px 14px;
       gap: 12px;
       border-radius: 12px;
       background: rgba(var(--theme-color-rgb), .045);
@@ -2544,7 +2544,6 @@ export default {
       font-weight: 500;
       text-decoration: none;
       transition: background-color var(--motion-fast) var(--motion-out), scale var(--motion-base) var(--motion-out);
-      &:only-child { grid-column: 1 / -1; }
       svg {
         margin-left: auto;
         color: var(--tool-accent, var(--theme-color));
@@ -2574,8 +2573,13 @@ export default {
       .client-guide-tab { font-size: 12px; min-height: 40px; }
       .client-guide-tab svg { display: none; }
       .ip-check-action { flex-shrink: 0; }
-      .client-download-list { grid-template-columns: 1fr; grid-auto-rows: 54px; }
       .exit-globe { right: 4%; }
+    }
+    @media (max-width: 520px) {
+      .client-download-list {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(5, 48px);
+      }
     }
   }
   :global(body.dark-theme .dashboard-tools) {

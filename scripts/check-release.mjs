@@ -960,9 +960,16 @@ try {
   assert.equal(exitCard.searchParams.get('sticker'), 'none');
   const platforms = tools.locator('.client-guide-tab');
   assert.equal(await platforms.count(), 4);
+  const downloadLayout = () => tools.evaluate(root =>
+    ['.ip-check-card', '.ip-card-display', '.client-guide-section', '.client-download-item'].map(selector => {
+      const el = root.querySelector(selector);
+      return [el.offsetWidth, el.offsetHeight];
+    }));
+  const initialDownloadLayout = await downloadLayout();
   for (const index of [0, 1, 3, 2]) {
     await platforms.nth(index).click();
     assert.equal(await platforms.nth(index).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await downloadLayout(), initialDownloadLayout, 'switching platforms must not resize the dashboard tools');
     const links = tools.locator('.client-download-item');
     assert(await links.evaluateAll(items => items.length > 0 && items.every(link => link.href && link.getAttribute('aria-label'))));
   }
