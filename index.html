@@ -254,7 +254,7 @@
             inset: 0;
             z-index: 2147483000;
             min-height: 100vh;
-            background: var(--background-color, #f5f7fa);
+            pointer-events: none;
             transition: opacity 0.18s ease;
             display: grid;
             place-items: center;
@@ -266,6 +266,8 @@
         }
 
         .app-boot-card {
+            display: none;
+            pointer-events: auto;
             width: min(360px, calc(100vw - 48px));
             box-sizing: border-box;
             padding: 28px 24px;
@@ -278,9 +280,9 @@
         .app-boot-spinner {
             width: 28px;
             height: 28px;
-            margin: 0 auto 16px;
-            border: 3px solid rgba(15, 23, 42, 0.14);
-            border-top-color: #8ee8ae;
+            box-sizing: border-box;
+            border: 3px solid rgba(53, 92, 194, 0.15);
+            border-top-color: var(--theme-color, #355cc2);
             border-radius: 50%;
             animation: app-boot-spin 0.8s linear infinite;
         }
@@ -297,7 +299,6 @@
         }
 
         html.dark-theme .app-boot-state {
-            background: #171A1D;
             color: #e7ebef;
         }
 
@@ -309,7 +310,7 @@
 
         html.dark-theme .app-boot-spinner {
             border-color: rgba(255, 255, 255, 0.16);
-            border-top-color: #8ee8ae;
+            border-top-color: #9cb7ff;
         }
 
         html.dark-theme .app-boot-detail {
@@ -317,20 +318,19 @@
         }
 
         .app-boot-retry {
-            display: none;
             margin: 16px auto 0;
             border: 0;
             border-radius: 7px;
             padding: 9px 16px;
-            background: #4cba78;
-            color: #102018;
+            background: var(--theme-color, #355cc2);
+            color: white;
             font: 600 13px/1 Inter, sans-serif;
             cursor: pointer;
         }
 
-        .app-boot-state.is-ready { opacity: 0; pointer-events: none; }
-        .app-boot-state.is-error .app-boot-spinner { display: none; }
-        .app-boot-state.is-error .app-boot-retry { display: inline-block; }
+        .app-boot-state.is-ready { opacity: 0; }
+        .app-boot-state.is-error .app-boot-card { display: block; }
+        .app-boot-state.is-ready .app-boot-card { pointer-events: none; }
 
         #app .auth-container.page-transition-enter-from,
         #app .auth-container.page-transition-enter-active,
@@ -366,8 +366,8 @@
 <body>
 <div id="app"></div>
 <div class="app-boot-state" id="appBootState" role="status" aria-live="polite">
+    <div class="app-boot-spinner" aria-hidden="true" hidden></div>
     <div class="app-boot-card">
-        <div class="app-boot-spinner" aria-hidden="true"></div>
         <p class="app-boot-title" id="appBootTitle"></p>
         <p class="app-boot-detail" id="appBootDetail"></p>
         <button type="button" class="app-boot-retry" onclick="location.reload()"></button>
@@ -386,13 +386,20 @@
         const state = document.getElementById('appBootState');
         const title = document.getElementById('appBootTitle');
         const detail = document.getElementById('appBootDetail');
-        title.textContent = zh
+        const spinner = state.querySelector('.app-boot-spinner');
+        const loadingLabel = zh
             ? (isLanding ? '正在加载首页' : isAuthRoute ? '正在加载登录页面' : '正在加载页面')
             : (isLanding ? 'Loading home page' : isAuthRoute ? 'Loading sign-in page' : 'Loading page');
-        detail.textContent = zh ? (isLanding ? '正在准备首页内容，请稍候。' : '正在准备页面内容，请稍候。') : 'Please wait while the page loads.';
+        const spinnerTimer = window.setTimeout(() => {
+            spinner.hidden = false;
+            state.setAttribute('aria-label', loadingLabel);
+        }, 300);
         state.querySelector('.app-boot-retry').textContent = zh ? '重新加载' : 'Reload';
         const showFailure = () => {
-            if (finished) return;
+            if (finished || state.classList.contains('is-error')) return;
+            clearTimeout(spinnerTimer);
+            spinner.hidden = true;
+            state.removeAttribute('aria-label');
             state.classList.add('is-error');
             title.textContent = zh
                 ? (isAuthRoute ? '登录页面加载失败' : '页面加载失败')
@@ -418,12 +425,18 @@
                 return;
             }
             finished = true;
+            clearTimeout(spinnerTimer);
+            clearTimeout(failureTimer);
+            if (spinner.hidden && !state.classList.contains('is-error')) {
+                state.remove();
+                return;
+            }
             state.classList.add('is-ready');
             window.setTimeout(() => state.remove(), 220);
         };
         window.XBOARD_BOOT_FAIL = showFailure;
         window.requestAnimationFrame(finish);
-        window.setTimeout(showFailure, 15000);
+        const failureTimer = window.setTimeout(showFailure, 15000);
     })();
 </script>
 <footer class="public-compliance-footer" id="publicComplianceFooter" hidden>

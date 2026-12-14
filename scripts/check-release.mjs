@@ -89,13 +89,24 @@ try {
       if (stored) await boot.addInitScript(language => localStorage.setItem('language', language), stored);
       await boot.route('**/*', req => req.request().isNavigationRequest()
         ? req.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : req.abort());
-      await boot.clock.install();
+      await boot.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      await boot.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
       await boot.goto(origin + '#' + route);
       assert.equal(await boot.locator('html').getAttribute('lang'), lang);
-      assert.equal(await boot.locator('#appBootTitle').innerText(), title);
+      const spinner = boot.locator('.app-boot-spinner');
+      const card = boot.locator('.app-boot-card');
+      await boot.clock.fastForward(299);
+      assert(await spinner.isHidden() && await card.isHidden());
+      await boot.clock.fastForward(1);
+      assert(await spinner.isVisible() && await card.isHidden());
+      assert.equal(await boot.locator('#appBootState').getAttribute('aria-label'), title);
+      assert.deepEqual(await spinner.evaluate(el => [el.offsetWidth, el.offsetHeight]), [28, 28]);
       assert.equal(await boot.locator('#app').innerHTML(), '');
       if (lang === 'en-US') assert(!/\p{Script=Han}/u.test(await boot.locator('#appBootState').innerText()));
-      await boot.clock.fastForward(15000);
+      await boot.clock.fastForward(14699);
+      assert(await spinner.isVisible() && await card.isHidden());
+      await boot.clock.fastForward(1);
+      assert(await spinner.isHidden() && await card.isVisible());
       assert.equal(await boot.locator('#appBootTitle').innerText(), failure);
       const button = boot.locator('.app-boot-retry');
       assert(await button.isVisible());
