@@ -591,73 +591,60 @@
         </div>
       </AppCard>
 
-      <AppCard class="dashboard-card ip-check-card"
-           hoverable no-padding>
-        <div class="card-header ip-check-header">
-          <div>
-            <h2 class="card-title">{{ $t('site.exitTitle') }}</h2>
-            <div class="ip-check-subtitle">{{ $t('site.exitSubtitle') }}</div>
+      <div class="dashboard-tools">
+        <section class="dashboard-card ip-check-card">
+          <header class="tool-header">
+            <h2><IconCrosshair :size="19"/>{{ $t('site.exitTitle') }}</h2>
+            <a class="ip-check-action" href="https://ip.net.coffee/ip/" target="_blank" rel="noopener noreferrer">
+              {{ $t('site.viewScore') }}<IconChevronRight :size="15"/>
+            </a>
+          </header>
+          <div class="ip-card-display" :aria-busy="ipCardState === 'loading'">
+            <svg class="exit-globe" viewBox="0 0 160 160" aria-hidden="true" fill="none" stroke="currentColor">
+              <g transform="rotate(-24 80 80)">
+                <circle cx="80" cy="80" r="66"/>
+                <ellipse cx="80" cy="80" rx="41" ry="66"/>
+                <ellipse cx="80" cy="80" rx="15" ry="66"/>
+                <path d="M14 80h132M22 48q58 14 116 0M22 112q58-14 116 0"/>
+                <ellipse cx="80" cy="80" rx="83" ry="23" transform="rotate(-12 80 80)"/>
+                <circle cx="39" cy="80" r="3.5" fill="currentColor"/>
+                <circle cx="118" cy="52" r="3.5" fill="currentColor"/>
+              </g>
+            </svg>
+            <button v-if="ipCardState === 'error'" class="ip-retry" type="button" @click="ipCardState = 'loading'">
+              <IconRefresh :size="16"/>{{ $t('common.retry') }}
+            </button>
+            <img v-else class="ip-card-image" :class="{ ready: ipCardState === 'ready' }"
+                 src="https://card.net.coffee/v1/card.svg?style=minimal&amp;sticker=none&amp;w=720"
+                 :alt="$t('site.exitAlt')" loading="lazy" referrerpolicy="no-referrer"
+                 @load="ipCardState = 'ready'" @error="ipCardState = 'error'"/>
           </div>
-          <a class="ip-check-action" href="https://ip.net.coffee/ip/" target="_blank" rel="noopener noreferrer">
-            {{ $t('site.viewScore') }}
-            <IconChevronRight :size="16"/>
-          </a>
-        </div>
-        <div class="card-body ip-check-body">
-          <div class="ip-check-copy">
-            <div class="ip-check-title">{{ $t('site.exitConfirm') }}</div>
-            <div class="ip-check-desc">{{ $t('site.exitDescription') }}</div>
-          </div>
-          <div class="ip-card-display">
-            <img
-                class="ip-card-image"
-                src="https://card.net.coffee/v1/card.svg?style=aurora&sticker=rainbow&w=480"
-                :alt="$t('site.exitAlt')"
-                loading="lazy"
-            />
-          </div>
-        </div>
-      </AppCard>
+        </section>
 
-      <section class="dashboard-card client-guide-section">
-        <div class="client-guide-tabs" :aria-label="$t('site.selectPlatform')" role="tablist">
-          <button
-              v-for="guidePlatform in clientGuidePlatforms"
-              :key="guidePlatform.id"
-              class="client-guide-tab"
-              :class="{ active: activeClientGuidePlatform === guidePlatform.id }"
-              type="button"
-              role="tab"
-              :aria-selected="activeClientGuidePlatform === guidePlatform.id"
-              @click="activeClientGuidePlatform = guidePlatform.id"
-          >
-            <component :is="guidePlatform.icon" :size="guidePlatform.iconSize"/>
-            <span>{{ $t(guidePlatform.label) }}</span>
-          </button>
-        </div>
-        <div class="client-download-list">
-          <a
-              v-for="client in activeClientGuideClients"
-              :key="client.name"
-              class="client-download-item"
-              :href="getClientDownloadUrl(client) || undefined"
-              target="_blank"
-              rel="noopener noreferrer"
-              @click.prevent="downloadClient(client)"
-          >
-            <span class="client-download-info">
-              <span class="client-guide-icon-wrap">
-                <img :src="client.icon" :alt="client.name" class="client-guide-icon"/>
-              </span>
-              <span class="client-download-name">{{ client.name }}</span>
-            </span>
-            <span class="client-download-action">
-              <IconDownload :size="18"/>
-              <span>{{ $t('site.download') }}</span>
-            </span>
-          </a>
-        </div>
-      </section>
+        <section class="dashboard-card client-guide-section">
+          <header class="tool-header">
+            <h2><IconDeviceDesktop :size="19"/>{{ $t('site.download') }}</h2>
+          </header>
+          <div class="client-guide-tabs" :aria-label="$t('site.selectPlatform')" role="group"
+               :style="{ '--selected': clientGuidePlatforms.findIndex(item => item.id === activeClientGuidePlatform) }">
+            <button v-for="platform in clientGuidePlatforms" :key="platform.id" class="client-guide-tab"
+                    type="button" :aria-pressed="activeClientGuidePlatform === platform.id"
+                    @click="activeClientGuidePlatform = platform.id">
+              <component :is="platform.icon" :size="platform.iconSize"/>
+              {{ $t(platform.label) }}
+            </button>
+          </div>
+          <div :key="activeClientGuidePlatform" class="client-download-list">
+            <a v-for="client in activeClientGuideClients" :key="client.name" class="client-download-item"
+               :href="getClientDownloadUrl(client) || undefined" :aria-label="$t('site.download') + ' ' + client.name"
+               target="_blank" rel="noopener noreferrer">
+              <img :src="client.icon" alt="" class="client-guide-icon"/>
+              <span>{{ client.name }}</span>
+              <IconDownload :size="18" aria-hidden="true"/>
+            </a>
+          </div>
+        </section>
+      </div>
     </div>
     <!-- 弹窗组件 -->
     <CommonDialog
@@ -980,13 +967,14 @@ export default {
     ];
 
     const activePlatform = ref(detectUserPlatform());
+    const ipCardState = ref('loading');
     const activeClientGuidePlatform = ref(detectUserPlatform());
 
     const clientGuidePlatforms = [
-      {id: 'android', label: 'site.android', icon: 'IconBrandAndroid', iconSize: 24},
-      {id: 'ios', label: 'site.ios', icon: 'IconBrandApple', iconSize: 21},
+      {id: 'android', label: 'site.android', icon: 'IconBrandAndroid', iconSize: 19},
+      {id: 'ios', label: 'site.ios', icon: 'IconBrandApple', iconSize: 17},
       {id: 'windows', label: 'site.windows', icon: 'IconBrandWindows', iconSize: 18},
-      {id: 'macos', label: 'site.macos', icon: 'IconBrandApple', iconSize: 21}
+      {id: 'macos', label: 'site.macos', icon: 'IconBrandFinder', iconSize: 17}
     ];
 
     const clientGuideGroups = computed(() => ({
@@ -1995,6 +1983,7 @@ export default {
       copiedSubscriptionUrl,
       platforms,
       activePlatform,
+      ipCardState,
       clientGuidePlatforms,
       activeClientGuidePlatform,
       activeClientGuideClients,
@@ -2420,210 +2409,183 @@ export default {
       }
     }
   }
-  .client-guide-section {
-    .client-guide-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
+  .dashboard-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 20px;
+    margin-bottom: 24px;
+
+    .dashboard-card {
+      min-width: 0;
+      margin: 0;
+      border-radius: 16px;
+      padding: 20px;
     }
 
-    .client-guide-tab {
+    .tool-header, h2, .ip-check-action, .ip-retry, .client-guide-tab, .client-download-item {
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 8px;
-      min-height: 44px;
-      padding: 10px 12px;
-      border: 1px solid var(--card-border-color);
-      border-radius: 10px;
-      background-color: var(--card-background);
-      color: var(--secondary-text-color);
-      font-size: 14px;
+    }
+    .tool-header {
+      justify-content: space-between;
+      min-height: 26px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 16px;
       font-weight: 600;
-      cursor: pointer;
-      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-
-      &.active,
-      &:hover {
-        border-color: var(--theme-color);
-        background-color: rgba(var(--theme-color-rgb), 0.08);
-        color: var(--theme-color);
+      svg { color: var(--tool-accent, var(--theme-color)); }
+    }
+    .ip-check-action, .ip-retry {
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--tool-accent, var(--theme-color));
+      text-decoration: none;
+      svg { transition: translate var(--motion-base) var(--motion-out); }
+      &:hover svg { translate: 2px 0; }
+    }
+    .ip-check-card, .client-guide-section {
+      display: flex;
+      flex-direction: column;
+    }
+    .ip-card-display {
+      flex: 1;
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 145px;
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: 12px;
+      background: linear-gradient(115deg, rgba(var(--theme-color-rgb), .035), rgba(var(--theme-color-rgb), .1));
+      background-color: var(--card-background);
+      &[aria-busy=true]::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(95deg, transparent 25%, rgba(var(--theme-color-rgb), .06), transparent 75%);
+        animation: content-skeleton-shimmer 1.6s linear infinite;
       }
     }
-
+    .exit-globe {
+      position: absolute;
+      width: 31%;
+      right: 5%;
+      top: 9%;
+      color: var(--tool-accent, var(--theme-color));
+      opacity: .26;
+    }
+    .ip-card-image {
+      width: 100%;
+      max-width: 490px;
+      aspect-ratio: 720 / 340;
+      mix-blend-mode: var(--ip-blend, multiply);
+      filter: var(--ip-filter, none);
+      opacity: 0;
+      transition: opacity var(--motion-base) var(--motion-out);
+      &.ready { opacity: 1; }
+    }
+    .ip-retry {
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .client-guide-tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px;
+      background: rgba(var(--theme-color-rgb), .06);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 4px auto 4px 4px;
+        width: calc((100% - 8px) / 4);
+        transform: translateX(calc(var(--selected) * 100%));
+        transition: transform var(--motion-glide) var(--motion-out);
+        border-radius: 9px;
+        background: var(--card-background);
+        box-shadow: 0 1px 5px rgba(20, 35, 65, .12);
+      }
+    }
+    .client-guide-tab {
+      position: relative;
+      justify-content: center;
+      padding: 0;
+      border: none;
+      background: transparent;
+      min-height: 36px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--secondary-text-color);
+      cursor: pointer;
+      &[aria-pressed=true], &:hover { color: var(--tool-accent, var(--theme-color)); }
+    }
     .client-download-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .client-download-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 58px;
-      padding: 12px 14px;
-      border: 1px solid var(--card-border-color);
-      border-radius: 10px;
-      background-color: rgba(var(--theme-color-rgb), 0.03);
-      color: var(--text-color);
-      cursor: pointer;
-      text-decoration: none;
-      transition: border-color 0.2s ease, background-color 0.2s ease;
-
-      &:hover {
-        border-color: var(--card-hover-border-color);
-        background-color: rgba(var(--theme-color-rgb), 0.06);
-      }
-    }
-
-    .client-download-info,
-    .client-download-action {
-      display: inline-flex;
-      align-items: center;
       gap: 10px;
-      min-width: 0;
+      flex: 1;
+      grid-auto-rows: minmax(58px, 1fr);
     }
-
-    .client-guide-icon-wrap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      flex: 0 0 34px;
-      border-radius: 8px;
-      background-color: rgba(var(--theme-color-rgb), 0.08);
-    }
-
-    .client-guide-icon {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-    }
-
-    .client-download-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .client-download-action {
-      flex-shrink: 0;
-      color: var(--theme-color);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    @media (max-width: 768px) {
-      .client-guide-tabs,
-      .client-download-list {
-        grid-template-columns: 1fr;
-      }
-
-      .client-download-item {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-    }
-  }
-
-  .ip-check-card {
-    position: relative;
-    overflow: hidden;
-    padding: 0;
-    background:
-      radial-gradient(circle at top left, rgba(var(--theme-color-rgb), 0.14), transparent 34%),
-      linear-gradient(135deg, var(--card-background), rgba(var(--theme-color-rgb), 0.04));
-
-    .ip-check-header {
-      gap: 16px;
-      padding: 20px 22px 0;
-      margin-bottom: 0;
-    }
-
-    .ip-check-subtitle {
-      margin-top: 6px;
-      color: var(--secondary-text-color);
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .ip-check-action {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background-color: rgba(var(--theme-color-rgb), 0.1);
-      color: var(--theme-color);
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      transition: transform 0.2s ease, background-color 0.2s ease;
-
-      &:hover {
-        transform: translateX(2px);
-        background-color: rgba(var(--theme-color-rgb), 0.16);
-      }
-    }
-
-    .ip-check-body {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(260px, 420px);
-      align-items: center;
-      gap: 24px;
-      padding: 18px 22px 22px;
-    }
-
-    .ip-check-title {
-      margin-bottom: 8px;
+    .client-download-item {
+      padding: 10px 14px;
+      gap: 12px;
+      border-radius: 12px;
+      background: rgba(var(--theme-color-rgb), .045);
       color: var(--text-color);
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .ip-check-desc {
-      color: var(--secondary-text-color);
       font-size: 14px;
-      line-height: 1.7;
-    }
-
-    .ip-card-display {
-      display: flex;
-      justify-content: flex-end;
-      min-width: 0;
-    }
-
-    .ip-card-image {
-      display: block;
-      width: min(100%, 420px);
-      border-radius: 16px;
-      border: 1px solid rgba(var(--theme-color-rgb), 0.12);
-      background-color: rgba(var(--theme-color-rgb), 0.04);
-    }
-
-    @media (max-width: 768px) {
-      .ip-check-header {
-        flex-direction: column;
-        align-items: flex-start;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--motion-fast) var(--motion-out), scale var(--motion-base) var(--motion-out);
+      &:only-child { grid-column: 1 / -1; }
+      svg {
+        margin-left: auto;
+        color: var(--tool-accent, var(--theme-color));
+        transition: translate var(--motion-base) var(--motion-out);
       }
-
-      .ip-check-body {
-        grid-template-columns: 1fr;
+      &:hover, &:focus-visible {
+        background: rgba(var(--theme-color-rgb), .09);
+        svg { translate: 0 2px; }
       }
-
-      .ip-card-display {
-        justify-content: center;
-      }
+      &:active { scale: .98; transition-duration: var(--motion-press); }
+    }
+    .client-guide-icon { width: 26px; height: 26px; object-fit: contain; }
+    @media (prefers-reduced-motion: no-preference) {
+      & { animation: tools-in var(--motion-base) var(--motion-out); }
+      .client-download-list { animation: tools-in var(--motion-base) var(--motion-out); }
+    }
+    @media (max-width: 940px) {
+      grid-template-columns: minmax(0, 1fr);
+      .ip-card-image { justify-self: start; }
+      .exit-globe { width: min(31%, 148px); right: 6%; }
+    }
+    @media (max-width: 680px) {
+      gap: 14px;
+      .dashboard-card { padding: 14px; }
+      .tool-header { margin-bottom: 12px; }
+      h2 { font-size: 15px; }
+      .client-guide-tab { font-size: 12px; min-height: 40px; }
+      .client-guide-tab svg { display: none; }
+      .ip-check-action { flex-shrink: 0; }
+      .client-download-list { grid-template-columns: 1fr; grid-auto-rows: 54px; }
+      .exit-globe { right: 4%; }
     }
   }
-
+  :global(body.dark-theme .dashboard-tools) {
+    --tool-accent: #9cb7ff;
+    --ip-filter: invert(1) hue-rotate(180deg);
+    --ip-blend: screen;
+  }
+  @keyframes tools-in {
+    from { opacity: .2; translate: 0 5px; }
+  }
 
   .notice-card {
     margin-bottom: 24px;

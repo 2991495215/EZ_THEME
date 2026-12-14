@@ -953,6 +953,19 @@ try {
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.legal-dialog').innerText()));
   await page.locator('.legal-dialog-close').click();
   assert.equal(await page.locator('.client-guide-tabs').getAttribute('aria-label'), 'Select operating system');
+  const tools = page.locator('.dashboard-tools');
+  await tools.locator('.ip-card-image.ready').waitFor();
+  const exitCard = new URL(await tools.locator('.ip-card-image').getAttribute('src'));
+  assert.equal(exitCard.searchParams.get('style'), 'minimal');
+  assert.equal(exitCard.searchParams.get('sticker'), 'none');
+  const platforms = tools.locator('.client-guide-tab');
+  assert.equal(await platforms.count(), 4);
+  for (const index of [0, 1, 3, 2]) {
+    await platforms.nth(index).click();
+    assert.equal(await platforms.nth(index).getAttribute('aria-pressed'), 'true');
+    const links = tools.locator('.client-download-item');
+    assert(await links.evaluateAll(items => items.length > 0 && items.every(link => link.href && link.getAttribute('aria-label'))));
+  }
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.client-guide-section').innerText()));
   await page.getByText('服务器购买建议', { exact: true }).waitFor();
   const noticeTrigger = page.locator('.notice-item .btn-notice').nth(1);
