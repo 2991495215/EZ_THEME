@@ -2,6 +2,7 @@ import {SITE_CONFIG} from '../../utils/baseConfig';
 
 export default {
     site: {
+    nextReset: '下次重置',
     serverTraffic: '服务器流量',
     traffic_low: '服务器流量限制',
     traffic_exhausted: '服务器流量已达上限',
@@ -15,6 +16,7 @@ export default {
         "macos": "macOS",
         "download": "客户端下载",
         "onlineAccounts": "当前在线账号",
+        "probeShort": "探针",
         "openProbe": "前往探针",
         "viewStatus": "查看服务器状态",
         "nodeStatus": "节点状态",
@@ -117,7 +119,7 @@ export default {
         userCenter: '用户中心',
         myWallet: '我的钱包',
         changePassword: '修改密码',
-        logoutText: '退出登录',
+        logoutText: '退出',
         loadingQRCode: '正在生成二维码...',
         qrCodeLoadFailed: '二维码加载失败',
         qrCodeGenerationFailed: '二维码生成失败',
@@ -254,6 +256,10 @@ export default {
         planTraffic: '方案流量',
         remainingTraffic: '剩余流量',
         remainingDays: '剩余天数',
+        expiresOn: '{date} 到期',
+        expiredOn: '{date} 已到期',
+        daysLeft: '剩余 {count} 天',
+        resetsIn: '{count} 天后重置',
         accountBalance: '账户余额',
         permanent: '永久',
         none: '无',
@@ -289,12 +295,14 @@ export default {
 
         importTitle: '选择导入方式',
         copySubscription: '复制订阅地址',
+        showLink: '显示订阅地址', hideLink: '隐藏订阅地址',
+        copyLink: '复制链接', qrCode: '二维码',
         changeSubscriptionDomain: '更换域名',
         backupSubscriptions: '订阅地址',
         copiedSubscription: '已复制',
         probePending: '检测中…',
         probeFailed: '连接失败或超时',
-        probeSwitchHint: '，请更换域名',
+        probeSwitchHint: '建议更换域名',
         copySubscriptionDesc: '复制订阅链接到剪贴板',
         scanQRCode: '扫描二维码订阅',
         scanQRCodeDesc: '使用客户端扫描二维码导入',
@@ -318,10 +326,28 @@ export default {
         windows: 'Windows',
         macos: 'MacOS'
     },
+    pageIntro: {
+        Dashboard: '查看套餐和流量使用情况',
+        Shop: '选择适合你的套餐',
+        NodeList: '查看节点状态与倍率',
+        More: '管理订单与账号，获取使用帮助',
+        OrderList: '查看订单与支付状态',
+        TrafficLog: '查看每日流量明细',
+        Invite: '分享邀请链接，查看返利',
+        TicketList: '提交问题，跟进处理进度',
+        MobileTickets: '提交问题，跟进处理进度',
+        Docs: '查找使用指南与常见问题',
+        DocDetail: '查看详细操作步骤',
+        Profile: '管理账号安全与通知偏好',
+        Deposit: '查看余额与充值记录',
+        OrderConfirm: '核对套餐、周期和金额',
+        Payment: '选择支付方式，完成付款'
+    },
     menu: {
         sidebar: '切换侧边栏',
+        groups: { services: '常用服务', personal: '个人中心', support: '帮助支持' },
         dashboard: '首页',
-        shop: '商店',
+        shop: '方案',
         invite: '邀请',
         docs: '文档',
         tickets: '工单',
@@ -351,6 +377,8 @@ export default {
     nodes: {
         title: '节点列表',
         loading: '正在加载节点...',
+        allNodes: '全部节点',
+        planFilter: '按方案筛选',
         noNodes: '暂无可用节点',
         copiedToClipboard: '已复制到剪贴板',
         welcome: {
@@ -528,6 +556,7 @@ export default {
         cancel: '取消',
         noSubscription: '暂无订阅链接',
         getSubscription: '获取订阅链接',
+        avatarChoices: { default: '默认', cat: '猫咪', rocket: '火箭', planet: '星球', flower: '花朵', mountain: '山峰' },
         avatarUploadSuccess: '头像上传成功',
         avatarUploadError: '头像上传失败',
         confirmLogout: '确认退出登录',
@@ -575,6 +604,9 @@ export default {
         back: '返回'
     },
     shop: {
+        viewNodes: '查看节点',
+        nodeCount: '{count} 个节点',
+        nodesFailed: '暂时无法获取套餐节点',
         title: '共享方案',
         description: '选择方案，加入共享',
         loading: '正在加载共享方案...',

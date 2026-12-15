@@ -37,6 +37,56 @@
         </div>
       </div>
       
+      <!-- 返佣规则卡片 -->
+      <div class="dashboard-card">
+        <div class="card-header">
+          <h2 class="card-title">{{ $t('invite.rules.title') }}</h2>
+        </div>
+        <div class="card-body">
+          <div class="rules-grid">
+            <div class="rule-item">
+              <div class="rule-icon">
+                <IconShare :size="24" />
+              </div>
+              <div class="rule-content">
+                <h3>{{ $t('invite.rules.share.title') }}</h3>
+                <p>{{ $t('invite.rules.share.desc') }}</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-icon">
+                <IconUserPlus :size="24" />
+              </div>
+              <div class="rule-content">
+                <h3>{{ $t('invite.rules.register.title') }}</h3>
+                <p>{{ $t('invite.rules.register.desc') }}</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-icon">
+                <IconShoppingCart :size="24" />
+              </div>
+              <div class="rule-content">
+                <h3>{{ $t('invite.rules.purchase.title') }}</h3>
+                <p>{{ $t('invite.rules.purchase.desc') }}</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-icon">
+                <IconCash :size="24" />
+              </div>
+              <div class="rule-content">
+                <h3>{{ $t('invite.rules.commission.title') }}</h3>
+                <p>{{ $t('invite.rules.commission.desc', { rate: inviteStats.commissionRate }) }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 返佣统计卡片组 -->
       <div class="stats-grid">
         <template v-if="loading.inviteData">
@@ -91,57 +141,7 @@
         </div>
         </template>
       </div>
-      
-      <!-- 返佣规则卡片 -->
-      <div class="dashboard-card">
-        <div class="card-header">
-          <h2 class="card-title">{{ $t('invite.rules.title') }}</h2>
-        </div>
-        <div class="card-body">
-          <div class="rules-grid">
-            <div class="rule-item">
-              <div class="rule-icon">
-                <IconShare :size="24" />
-              </div>
-              <div class="rule-content">
-                <h3>{{ $t('invite.rules.share.title') }}</h3>
-                <p>{{ $t('invite.rules.share.desc') }}</p>
-              </div>
-            </div>
-            
-            <div class="rule-item">
-              <div class="rule-icon">
-                <IconUserPlus :size="24" />
-              </div>
-              <div class="rule-content">
-                <h3>{{ $t('invite.rules.register.title') }}</h3>
-                <p>{{ $t('invite.rules.register.desc') }}</p>
-              </div>
-            </div>
-            
-            <div class="rule-item">
-              <div class="rule-icon">
-                <IconShoppingCart :size="24" />
-              </div>
-              <div class="rule-content">
-                <h3>{{ $t('invite.rules.purchase.title') }}</h3>
-                <p>{{ $t('invite.rules.purchase.desc') }}</p>
-              </div>
-            </div>
-            
-            <div class="rule-item">
-              <div class="rule-icon">
-                <IconCash :size="24" />
-              </div>
-              <div class="rule-content">
-                <h3>{{ $t('invite.rules.commission.title') }}</h3>
-                <p>{{ $t('invite.rules.commission.desc', { rate: inviteStats.commissionRate }) }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
+
       <!-- 佣金余额卡片 -->
       <div class="dashboard-card balance-card">
         <div class="card-header">
@@ -1390,10 +1390,6 @@ export default {
       grid-template-columns: repeat(2, 1fr);
     }
     
-    @media (max-width: 768px) {
-      grid-template-columns: 1fr;
-    }
-    
     .stats-card {
       background-color: var(--card-bg-color);
       border-radius: 12px;
@@ -2123,7 +2119,7 @@ export default {
 
 .balance-placeholder {
   min-height: 105px;
-  @media (max-width: 768px) { min-height: 179px; }
+  @media (max-width: 768px) { min-height: 145px; }
 }
 
 .invite-placeholder { min-height: 140px; }
@@ -2235,11 +2231,39 @@ export default {
 
 @media (max-width: 768px) {
   .account-container {
-    padding: 15px;
-    padding-bottom: 80px; 
-    
-    .stats-grid {
-      grid-template-columns: 1fr;
+    padding: 0;
+    .dashboard-card {
+      padding: 14px; margin-bottom: 12px;
+      .card-header { margin-bottom: 12px; .card-title { font-size: 16px; } }
+    }
+    .stats-grid, .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stats-grid { margin-bottom: 12px; }
+    .stats-grid .stats-card {
+      box-sizing: border-box; padding: 10px; min-height: 72px;
+      .stats-info {
+        min-width: 0; overflow-wrap: anywhere;
+        .stats-value { font-size: 15px; margin-bottom: 2px; }
+        .stats-label { font-size: 12px; }
+      }
+    }
+    .rules-grid .rule-item {
+      padding: 0; gap: 8px; align-items: center;
+      .rule-content {
+        min-width: 0; overflow-wrap: anywhere;
+        h3 { font-size: 13px; margin-bottom: 2px; }
+        p { font-size: 12px; line-height: 1.45; }
+      }
+    }
+    .rules-grid .rule-item .rule-icon, .stats-grid .stats-card :is(.stats-icon, .skeleton-icon) {
+      flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--accent-ink, var(--theme-color));
+      svg { width: 19px; height: 19px; }
+    }
+    .stats-grid .stats-card :is(.stats-icon, .skeleton-icon) { margin-right: 8px; }
+    .balance-container {
+      gap: 12px;
+      .balance-info .balance-value { color: var(--accent-ink, var(--theme-color)); font-size: 24px; margin-bottom: 4px; }
+      .balance-actions { margin-top: 0; }
+      .balance-actions .btn-primary { min-width: 0; padding: 0 8px; height: 40px; }
     }
     
     .invite-link-wrapper {

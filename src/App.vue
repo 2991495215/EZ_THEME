@@ -5,17 +5,23 @@
     </Transition>
     <!-- 静态布局容器，包含不需要过渡效果的菜单和按钮 -->
     <div class="static-layout" v-if="$route.matched.some(record => record.path === '/')">
-      <button type="button" class="side-toggle" :aria-label="$t('menu.sidebar')" :title="$t('menu.sidebar')"
-        :aria-expanded="sideOpen" aria-controls="side-navigation" @click="sideOpen = !sideOpen">
-        <IconLayoutSidebar :size="19" :stroke-width="1.8" />
-      </button>
-      <div class="site-logo">
-        <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="Logo" class="site-logo-img" />
-        <span class="site-logo-name">{{ siteConfig.siteName }}</span>
+      <div class="site-brand">
+        <button type="button" class="side-toggle" :aria-label="$t('menu.sidebar')" :title="$t('menu.sidebar')"
+          :aria-expanded="sideOpen" aria-controls="side-navigation" @click="sideOpen = !sideOpen">
+          <IconLayoutSidebar :size="19" :stroke-width="1.8" />
+        </button>
+        <router-link class="site-logo" to="/dashboard" :aria-label="$t('menu.dashboard')">
+          <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="" class="site-logo-img" />
+          <span class="site-logo-name">{{ siteConfig.siteName }}</span>
+        </router-link>
       </div>
       
       <!-- 顶部导航栏 - 保持不变 -->
-      <SlideTabsNav :side-open="sideOpen" />
+      <SlideTabsNav :mobile="mobile" :side-open="sideOpen" :logged-in="!isGuest"
+        @dismiss="drawerOpen = false" @logout="logout">
+        <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="" width="24" height="24" />
+        <span class="site-logo-name">{{ siteConfig.siteName }}</span>
+      </SlideTabsNav>
       
       <!-- 顶部工具栏：语言选择器、主题切换和用户头像 -->
       <div class="top-toolbar">
@@ -24,7 +30,7 @@
         <button v-if="isGuest" class="btn btn-secondary guest-login-btn" :aria-label="$t('common.login')" @click="$router.push('/login')">
           <IconLogin :size="20" aria-hidden="true" />
         </button>
-        <UserAvatar v-else :username="username" :avatarUrl="avatarUrl" />
+        <UserAvatar v-else @logout="logout" />
       </div>
     </div>
 
@@ -39,6 +45,16 @@
     <router-view v-slot="{ Component, route }">
       <component :is="Component" :key="route.matched[0]?.path || route.path" :is-active="true" />
     </router-view>
+
+    <dialog v-if="loginPromptOpen" class="login-prompt" aria-labelledby="login-prompt-title"
+      @vue:mounted="({ el }) => el.showModal()" @vue:before-unmount="({ el }) => el.close()"
+      @cancel.prevent="loginPromptOpen = false" @click.self="loginPromptOpen = false">
+      <div class="login-prompt-card">
+        <h2 id="login-prompt-title"><IconLock :size="20" aria-hidden="true" />{{ $t('auth.requiresAuth') }}</h2>
+        <button type="button" class="btn btn-secondary" @click="loginPromptOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn btn-primary" @click="$router.push('/login')">{{ $t('auth.loginNow') }}</button>
+      </div>
+    </dialog>
 
     <!-- 全局Toast通知 - 放在最外层，确保不受页面切换影响 -->
     <Toast />
@@ -60,8 +76,11 @@
 
 <script>
 import { onMounted, onUnmounted, ref, computed, provide, watch } from 'vue';
+import { useLocalStorage, useMediaQuery } from '@vueuse/core';
+import { useI18n } from 'vue-i18n';
 import { useStore } from '@/store/useLegacyStore';
 import { useTheme } from '@/composables/useTheme';
+import { loginPromptOpen } from '@/router';
 import { useRouter, useRoute } from 'vue-router';
 import { SITE_CONFIG, CUSTOMER_SERVICE_CONFIG } from '@/utils/baseConfig';
 import { checkAuthAndReloadMessages } from '@/utils/authUtils';
@@ -76,7 +95,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue';
 import BackToTop from '@/components/common/BackToTop.vue';
 import CustomerServiceIcon from '@/components/common/CustomerServiceIcon.vue';
 import CrispEmbed from '@/components/common/CrispEmbed.vue';
-import { IconLogin, IconLayoutSidebar } from '@tabler/icons-vue';
+import { IconCat, IconRocket, IconPlanet, IconFlower, IconMountain, IconLogin, IconLayoutSidebar, IconLock } from '@tabler/icons-vue';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 import pageCache from '@/utils/pageCache';
@@ -101,20 +120,40 @@ export default {
     BackToTop,
     CustomerServiceIcon,
     CrispEmbed,
-    IconLogin, IconLayoutSidebar
+    IconLogin, IconLayoutSidebar, IconLock
   },
   setup() {
     const router = useRouter();
     const route = useRoute();
     const store = useStore();
     const isGuest = computed(() => !store.getters.isLoggedIn);
+    const { t } = useI18n();
+    const { showToast } = useToast();
+    const logout = async () => {
+      if (isGuest.value) return;
+      try {
+        await store.dispatch('logout');
+        showToast(t('auth.logoutSuccess'), 'success', 3000);
+        setTimeout(() => router.push('/login'), 500);
+      } catch (error) {
+        console.error('退出登录失败:', error);
+        showToast(t('common.error'), 'error');
+      }
+    };
     const { applyTheme } = useTheme();
     const siteConfig = ref(SITE_CONFIG);
     const cachedRoutes = computed(() => pageCache.getCachedRoutes());
     
     const customerServiceConfig = computed(() => CUSTOMER_SERVICE_CONFIG);
     
-    const sideOpen = ref(false);
+    const desktopSideOpen = useLocalStorage('zinc.sidebarOpen', false, { writeDefaults: false });
+    const mobile = useMediaQuery('(max-width: 768px)');
+    const drawerOpen = ref(false);
+    const sideOpen = computed({
+      get: () => mobile.value ? drawerOpen.value : desktopSideOpen.value,
+      set: open => { (mobile.value ? drawerOpen : desktopSideOpen).value = open; }
+    });
+    watch([mobile, loginPromptOpen], () => { drawerOpen.value = false; });
     const showProgress = ref(false);
     let pendingRoute;
     let progressTimer;
@@ -166,11 +205,15 @@ export default {
     };
     
     watch(() => route.fullPath, () => {
+      drawerOpen.value = false;
       handleRedirectParam();
     });
     
-    const username = computed(() => store.getters.username);
-    const avatarUrl = computed(() => store.getters.avatarUrl || '');
+    const avatarChoices = { cat: IconCat, rocket: IconRocket, planet: IconPlanet, flower: IconFlower, mountain: IconMountain };
+    const avatarKey = useLocalStorage('zinc.avatar', 'default', { writeDefaults: false });
+    provide('avatarChoices', avatarChoices);
+    provide('avatarKey', avatarKey);
+    provide('avatarIcon', computed(() => Object.hasOwn(avatarChoices, avatarKey.value) ? avatarChoices[avatarKey.value] : null));
     
     const languageChangedSignal = ref(0);
     
@@ -185,7 +228,6 @@ export default {
         
         checkUserLoginStatus().then(result => {
           if (result.isLoggedIn === false && result.message) {
-            const { showToast } = useToast();
             if (showToast) {
               showToast(result.message, 'warning');
             }
@@ -220,7 +262,6 @@ export default {
       
       checkUserLoginStatus().then(result => {
         if (result.isLoggedIn === false && result.message) {
-          const { showToast } = useToast();
           if (showToast) {
             showToast(result.message, 'warning');
           }
@@ -242,10 +283,8 @@ export default {
     });
     
     return {
-      sideOpen, showProgress,
-      isGuest,
-      username,
-      avatarUrl,
+      mobile, drawerOpen, sideOpen, showProgress, loginPromptOpen,
+      isGuest, logout,
       siteConfig,
       cachedRoutes,
       customerServiceConfig
@@ -262,6 +301,27 @@ export default {
 @use "@/assets/styles/base/scrollbar.scss" as *;
 
 
+.login-prompt {
+  margin: auto; padding: 0; border: 0; border-radius: 20px;
+  width: min(320px, calc(100% - 36px));
+  background: var(--card-background); color: var(--text-color);
+  box-shadow: 0 18px 60px rgba(12, 24, 48, .16);
+  &::backdrop { background: rgba(12, 20, 36, .32); }
+  .login-prompt-card {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 22px 10px; padding: 26px 20px 20px;
+  }
+  h2 {
+    grid-column: 1 / -1; margin: 0; font-size: 17px; font-weight: 600;
+    display: flex; gap: 8px; align-items: center; justify-content: center;
+    svg { color: var(--theme-color); }
+  }
+  .btn { padding: 10px 4px; font-size: 14px; border-radius: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: login-prompt-in var(--motion-base) var(--motion-out);
+    @keyframes login-prompt-in { from { opacity: 0; translate: 0 6px; } }
+  }
+}
+
 .page-transitioning {
   overflow: hidden;
 }
@@ -271,7 +331,23 @@ export default {
   background-color: var(--background-color);
 }
 
+// Keep scrolling below the toolbar. Full-viewport scrollers can collapse Edge's browser controls.
+@media (max-width: 768px) {
+  html:has(.main-board) { overflow: hidden; }
+  body:has(.main-board) {
+    --board-header: 58px;
+    position: fixed;
+    inset: var(--board-header) 0 0;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  body:has(.main-board) :is(#app, .app-shell, .main-board) { min-height: 100%; }
+}
+
 body.dark-theme .app-shell {
+  --accent-ink: color-mix(in srgb, var(--theme-color) 50%, white);
   background-color: #171A1D;
 }
 
@@ -285,13 +361,48 @@ body.dark-theme .app-shell {
 }
 
 
+.site-brand { display: contents; }
 .side-toggle { display: none; }
+.side-page-heading {
+  // Match the page gutter until its centered content reaches the width limit.
+  --page-padding: 20px;
+  --page-limit: 1200px;
+  &:is([data-page="Docs"], [data-page="DocDetail"], [data-page="Profile"], [data-page="OrderList"]) {
+    --page-padding: 2rem;
+  }
+  &:is([data-page="TicketList"], [data-page="MobileTickets"]) { --page-limit: 100%; }
+  height: 74px;
+  margin-top: 16px;
+  margin-left: max(var(--page-padding), (100% - var(--page-limit)) / 2);
+  color: var(--text-color);
+  h1, p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h1 { font-size: 25px; line-height: 32px; font-weight: 700; }
+  p { margin-top: 3px; font-size: 13px; line-height: 19px; color: var(--secondary-text-color); }
+  @media (max-width: 768px) {
+    margin: 0;
+    height: var(--mobile-heading-height);
+    h1 { font-size: 22px; line-height: 28px; }
+    p { margin-top: 2px; line-height: 18px; }
+  }
+}
+@media (max-width: 768px) {
+  .content-area { --mobile-heading-height: 62px; }
+}
 @media (min-width: 1100px) {
-  .app-shell { --rail: 224px; }
+  .app-shell {
+    --rail: 224px;
+    --board-gutter: 2rem;
+    @media (min-width: 1200px) { --board-gutter: 4rem; }
+  }
+  .site-brand {
+    position: fixed; z-index: 111; top: 20px; left: 12px;
+    --brand-height: 40px;
+    display: flex; align-items: center; gap: 8px;
+    max-width: calc(var(--rail) - 24px);
+  }
   .static-layout .site-logo {
-    left: 59px;
-    max-width: calc(var(--rail) - 59px);
-    box-sizing: border-box;
+    position: static; min-width: 0;
+    box-sizing: border-box; height: var(--brand-height); padding-block: 6px;
     .site-logo-img { flex: none; }
   }
   .side-open .static-layout .site-logo {
@@ -302,16 +413,25 @@ body.dark-theme .app-shell {
     -webkit-backdrop-filter: none;
   }
   .side-toggle {
-    position: fixed; z-index: 111; top: 25px; left: 16px;
-    display: grid; place-items: center; width: 34px; height: 34px;
-    border: 0; border-radius: 10px; background: transparent;
+    flex: none;
+    display: grid; place-items: center; box-sizing: border-box; padding: 0;
+    width: var(--brand-height); height: var(--brand-height);
+    border: 1px solid rgba(var(--text-color-rgb), .10); border-radius: 10px;
+    background: rgba(var(--card-background-rgb), .76);
+    box-shadow: 0 1px 3px rgba(20,35,65,.05);
+    &[aria-expanded="true"] { background: rgba(var(--theme-color-rgb), .08); color: var(--theme-color); }
     cursor: pointer; color: var(--secondary-text-color);
     &:hover, &:focus-visible {
       color: var(--theme-color); background: rgba(var(--theme-color-rgb), .09);
     }
   }
+  .side-open .side-page-heading {
+    margin-top: -74px;
+    max-width: calc(100% - 210px);
+  }
   .side-open .main-board > .content-area { margin-left: var(--rail); }
   @media (prefers-reduced-motion: no-preference) {
+    .side-page-heading { transition: margin-top 300ms cubic-bezier(.2,.8,.2,1); }
     .site-logo, .side-toggle {
       transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
     }
@@ -320,28 +440,29 @@ body.dark-theme .app-shell {
 }
 
 .site-logo {
+  text-decoration: none;
   position: fixed;
   top: 20px;  
   left: 25px;
-  font-size: 20px;  
+  font-size: 18px;
   font-weight: 700;
-  color: var(--theme-color);
+  color: var(--accent-ink, var(--theme-color));
   z-index: 110;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   letter-spacing: -0.5px;
   background-color: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  padding: 6px 14px;
+  padding: 8px 12px;
   border-radius: 10px;  
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
   display: flex;
   align-items: center;
-  gap: 10px;
-  
+  gap: 8px;
+
   .site-logo-img {
-    height: 32px;
-    width: 32px;
+    height: 28px;
+    width: 28px;
     border-radius: 6px;
     object-fit: cover;
   }
@@ -392,20 +513,34 @@ body.dark-theme .app-shell {
     padding: 12px 16px 0;
   }
 
+  body:has(#side-navigation[open]) { overflow-y: hidden; }
+  .site-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .side-toggle {
+    display: grid; place-items: center; flex: none;
+    width: 38px; height: 38px; padding: 0; border-radius: 10px;
+    color: var(--text-color); background: rgba(var(--card-background-rgb), .8);
+    border: 1px solid var(--border-color); cursor: pointer;
+  }
   .site-logo {
     position: static;
     min-width: 0;
     gap: 6px;
-    padding: 5px 8px;
+    font-size: 16px;
+    padding: 6px 8px;
     border-radius: 8px;
   }
 
   .site-logo .site-logo-img {
-    height: 28px;
-    width: 28px;
+    height: 24px;
+    width: 24px;
     flex: none;
   }
 
+  @media (max-width: 355px) {
+    .static-layout { padding-inline: 10px; }
+    .site-logo { font-size: 14px; padding-inline: 4px; gap: 3px; }
+    .site-logo .site-logo-img { width: 19px; height: 19px; }
+  }
   .static-layout > .top-toolbar {
     position: static;
     flex: none;

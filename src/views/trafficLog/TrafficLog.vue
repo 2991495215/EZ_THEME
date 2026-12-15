@@ -190,17 +190,17 @@
 
                 <tr v-for="(item, index) in trafficData" :key="index">
 
-                  <td>{{ formatDate(item.record_at) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.date') }}</span>{{ formatDate(item.record_at) }}</td>
 
-                  <td>{{ formatTraffic(item.u) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.uploadTraffic') }}</span>{{ formatTraffic(item.u) }}</td>
 
-                  <td>{{ formatTraffic(item.d) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.downloadTraffic') }}</span>{{ formatTraffic(item.d) }}</td>
 
-                  <td>{{ formatTraffic(item.u + item.d) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.totalTraffic') }}</span>{{ formatTraffic(item.u + item.d) }}</td>
 
-                  <td>{{ item.server_rate }}x</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.serverRate') }}</span>{{ item.server_rate }}x</td>
 
-                  <td>{{ formatTraffic((item.u + item.d) * parseFloat(item.server_rate)) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.deductedTraffic') }}</span>{{ formatTraffic((item.u + item.d) * parseFloat(item.server_rate)) }}</td>
 
                 </tr>
 
@@ -449,7 +449,9 @@ const initChart = () => {
       data: [t('trafficLog.uploadTraffic'), t('trafficLog.downloadTraffic'), t('trafficLog.totalTraffic')],
 
       bottom: 0,
-
+      itemWidth: 16,
+      itemGap: 8,
+      formatter: name => name.replace(/ Traffic$/, ''),
       textStyle: {
 
         color: getComputedStyle(document.documentElement).getPropertyValue('--text-color').trim() || '#333333'
@@ -464,9 +466,9 @@ const initChart = () => {
 
       right: '4%',
 
-      bottom: '60px',
+      bottom: '38px',
 
-      top: '30px',
+      top: '16px',
 
       containLabel: true
 
@@ -482,7 +484,9 @@ const initChart = () => {
 
       axisLabel: {
 
-        rotate: 45,
+        rotate: 0,
+        hideOverlap: true,
+        formatter: date => date.replace(/^\d{4}[/-]/, ''),
 
         interval: 'auto',
 
@@ -515,16 +519,6 @@ const initChart = () => {
     yAxis: {
 
       type: 'value',
-
-      name: 'GB',
-
-      nameTextStyle: {
-
-        padding: [0, 0, 0, 10],
-
-        color: getComputedStyle(document.documentElement).getPropertyValue('--text-color').trim() || '#333333'
-
-      },
 
       axisLabel: {
 
@@ -817,6 +811,7 @@ onUnmounted(() => {
 
   
 
+  .cell-label { display: none; }
   .trafficlog-inner {
 
     width: 100%;
@@ -843,7 +838,7 @@ onUnmounted(() => {
 
     .traffic-chart {
 
-      height: 400px;
+      height: 320px;
 
       width: 100%;
 
@@ -851,7 +846,7 @@ onUnmounted(() => {
 
       @media (max-width: 768px) {
 
-        height: 300px;
+        height: clamp(190px, 27svh, 244px);
 
       }
 
@@ -1164,4 +1159,35 @@ onUnmounted(() => {
 
 }
 
+
+@media (max-width: 768px) {
+  .trafficlog-container {
+    padding: 0;
+    .trafficlog-inner { min-width: 0; }
+    .dashboard-card {
+      padding: 14px; margin-bottom: 12px;
+      .card-header { margin-bottom: 10px; .card-title { font-size: 16px; } }
+    }
+    .traffic-table-container {
+      margin-top: 0;
+      .traffic-table {
+        min-width: 0; display: block;
+        thead { display: none; }
+        tbody { display: block; }
+        tr {
+          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px 8px; padding: 10px 0;
+          & + tr { border-top: 1px solid var(--border-color); }
+        }
+        td {
+          border: 0; padding: 0; font-size: 13px; font-variant-numeric: tabular-nums;
+          white-space: normal; overflow-wrap: anywhere;
+          &:first-child { font-weight: 600; }
+          &:last-child { color: var(--accent-ink, var(--theme-color)); }
+        }
+        .cell-label { display: block; font-size: 12px; color: var(--secondary-text-color); }
+      }
+    }
+  }
+}
 </style> 

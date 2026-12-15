@@ -12,15 +12,16 @@ vi.mock('../src/api/request', () => ({
 test('guest browsing uses public APIs and never requests account or machine data', async () => {
   localStorage.clear();
   request.mockClear();
-  const privateReads = [getUserInfo, getSubscribe, getNotices, getUserStats, () => fetchNodeMachine(1)];
+  const privateReads = [getUserInfo, getSubscribe, getUserStats, () => fetchNodeMachine(1)];
   for (const read of privateReads) expect(await read()).toEqual({ data: null });
   expect(request).not.toHaveBeenCalled();
 
-  const publicReads = [getUserConfig, getCommConfig, fetchPlans, () => fetchPlanById(7),
+  const publicReads = [getNotices, getUserConfig, getCommConfig, fetchPlans, () => fetchPlanById(7),
     () => fetchKnowledgeList('zh-CN'), () => fetchKnowledgeDetail(3, 'zh-CN'), fetchServerNodes];
   for (const read of publicReads) await read();
   const guestURLs = request.mock.calls.map(([config]) => config.url);
   expect(guestURLs).toEqual([
+    '/guest/notice/fetch',
     '/guest/comm/config', '/guest/comm/config', '/guest/plan/fetch?pricing_quote=1', '/guest/plan/fetch?pricing_quote=1&id=7',
     '/guest/knowledge/fetch?language=zh-CN', '/guest/knowledge/fetch?id=3&language=zh-CN', '/guest/server/fetch'
   ]);
@@ -33,7 +34,7 @@ test('guest browsing uses public APIs and never requests account or machine data
   request.mockClear();
   for (const read of privateReads) await read();
   expect(request.mock.calls.map(([config]) => config.url)).toEqual([
-    '/user/info', '/user/getSubscribe', '/user/notice/fetch', '/user/getStat', '/user/server/machine'
+    '/user/info', '/user/getSubscribe', '/user/getStat', '/user/server/machine'
   ]);
   localStorage.clear();
 });

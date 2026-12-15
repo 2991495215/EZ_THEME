@@ -2,6 +2,7 @@
 
 export default {
     site: {
+    nextReset: 'Next reset',
     serverTraffic: 'Server traffic',
     traffic_low: 'Server traffic is nearly exhausted',
     traffic_exhausted: 'Server traffic quota exhausted',
@@ -15,6 +16,7 @@ export default {
         "macos": "macOS",
         "download": "Client downloads",
         "onlineAccounts": "Accounts online",
+        "probeShort": "Monitor",
         "openProbe": "Open server monitor",
         "viewStatus": "View server status",
         "nodeStatus": "Node status",
@@ -254,7 +256,11 @@ export default {
         planTraffic: 'Plan Traffic',
         remainingTraffic: 'Remaining Traffic',
         remainingDays: 'Remaining Days',
-        accountBalance: 'Account Balance',
+        expiresOn: 'Expires {date}',
+        expiredOn: 'Expired {date}',
+        daysLeft: '{count} day left | {count} days left',
+        resetsIn: 'Resets in {count} day | Resets in {count} days',
+        accountBalance: 'Balance',
         permanent: 'Permanent',
         none: 'None',
         days: 'Days',
@@ -289,12 +295,14 @@ export default {
 
         importTitle: 'Select Import Method',
         copySubscription: 'Copy Subscription Link',
+        showLink: 'Show subscription URL', hideLink: 'Hide subscription URL',
+        copyLink: 'Copy link', qrCode: 'QR code',
         changeSubscriptionDomain: 'Change domain',
         backupSubscriptions: 'Subscription links',
         copiedSubscription: 'Copied',
         probePending: 'Checking…',
         probeFailed: 'Connection failed or timed out',
-        probeSwitchHint: '. Please change domain.',
+        probeSwitchHint: 'Try another domain',
         copySubscriptionDesc: 'Copy subscription link to clipboard',
         scanQRCode: 'Scan QR Code to Subscribe',
         scanQRCodeDesc: 'Use the client to scan the QR code to import',
@@ -318,10 +326,28 @@ export default {
         windows: 'Windows',
         macos: 'MacOS'
     },
+    pageIntro: {
+        Dashboard: 'Your plan and data usage',
+        Shop: 'Find a plan that fits your needs',
+        NodeList: 'Node status and traffic rates',
+        More: 'Manage orders, account settings and support',
+        OrderList: 'Order history and payment status',
+        TrafficLog: 'Daily data usage',
+        Invite: 'Share your link and track rewards',
+        TicketList: 'Submit a request and track replies',
+        MobileTickets: 'Submit a request and track replies',
+        Docs: 'Guides and frequently asked questions',
+        DocDetail: 'Step-by-step instructions',
+        Profile: 'Account security and notifications',
+        Deposit: 'Balance and top-up history',
+        OrderConfirm: 'Review your plan, billing period and total',
+        Payment: 'Choose a payment method to complete your order'
+    },
     menu: {
         sidebar: 'Toggle sidebar',
+        groups: { services: 'Services', personal: 'My activity', support: 'Help & support' },
         dashboard: 'Dashboard',
-        shop: 'Shop',
+        shop: 'Plans',
         invite: 'Invite',
         docs: 'Docs',
         tickets: 'Tickets',
@@ -329,7 +355,7 @@ export default {
         nodes: 'Nodes',
         wallet: 'Wallet',
         traffic: 'Traffic',
-        profile: 'Profile',
+        profile: 'Account',
         more: 'More',
         commission: 'Commission',
         hotSale: 'Hot'
@@ -351,6 +377,8 @@ export default {
     nodes: {
         title: 'Node List',
         loading: 'Loading nodes...',
+        allNodes: 'All nodes',
+        planFilter: 'Filter by plan',
         noNodes: 'No nodes available',
         copiedToClipboard: 'Copied to clipboard',
         welcome: {
@@ -529,6 +557,7 @@ export default {
         cancel: 'Cancel',
         noSubscription: 'No subscription link available',
         getSubscription: 'Get Subscription Link',
+        avatarChoices: { default: 'Default', cat: 'Cat', rocket: 'Rocket', planet: 'Planet', flower: 'Flower', mountain: 'Mountain' },
         avatarUploadSuccess: 'Avatar uploaded successfully',
         avatarUploadError: 'Avatar upload failed',
         confirmLogout: 'Confirm Logout',
@@ -576,6 +605,9 @@ export default {
         back: 'Back'
     },
     shop: {
+        viewNodes: 'View nodes',
+        nodeCount: '{count} nodes',
+        nodesFailed: 'Could not load nodes for this plan',
         title: 'Shop',
         description: 'View and purchase available plans',
         loading: 'Loading plans...',

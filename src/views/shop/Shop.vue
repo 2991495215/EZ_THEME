@@ -177,26 +177,39 @@
 
         
 
-        <!-- 骨架屏加载动画 -->
-
-        <div v-else-if="loading.plans" v-for="i in 3" :key="'skeleton-'+i" class="plan-card content-skeleton" aria-hidden="true">
+        <!-- Match the current catalogue while the plan request is pending. -->
+        <div v-else-if="loading.plans" v-for="(rows, index) in (selectedFilter === 'recurring' ? [6, 6, 7, 7] : [6, 6])"
+          :key="'skeleton-' + index" class="plan-card content-skeleton" aria-hidden="true">
           <div class="card-header">
-            <div class="content-skeleton-block" style="width: 42%; height: 28px"></div>
-            <div class="content-skeleton-block" style="width: 24%; height: 26px"></div>
+            <div class="card-title"><div class="content-skeleton-block"></div></div>
+            <div class="card-badge content-skeleton-block"></div>
           </div>
           <div class="card-body">
             <div class="plan-price">
-              <div class="content-skeleton-block" style="width: 55%; height: 72px; margin-bottom: 12px"></div>
-              <div v-if="!SHOP_CONFIG.hidePeriodTabs" class="period-labels">
-                <div v-for="j in 3" :key="j" class="content-skeleton-block" style="width: 4rem; height: 30px"></div>
+              <div class="price-row">
+                <div class="price-placeholder">
+                  <div class="amount content-skeleton-block"></div>
+                  <div class="period content-skeleton-block"></div>
+                </div>
+              </div>
+              <div v-if="!SHOP_CONFIG.hidePeriodTabs" class="supported-periods">
+                <div class="period-labels">
+                  <div v-for="j in (selectedFilter === 'recurring' ? 2 : 1)" :key="j" class="period-tag content-skeleton-block"></div>
+                </div>
               </div>
             </div>
-            <div v-if="SHOP_CONFIG.enableDiscountCalculation" class="discount-calculation content-skeleton-block"></div>
-            <div class="plan-features">
-              <div v-for="width in ['70%', '88%', '62%', '78%']" :key="width"
-                class="feature-item content-skeleton-block" :style="{ width, height: '21px' }"></div>
+            <div v-if="selectedFilter === 'recurring' && SHOP_CONFIG.enableDiscountCalculation" class="discount-calculation">
+              <div class="discount-info"><div class="content-skeleton-block"></div></div>
             </div>
-            <div class="skeleton-button content-skeleton-block"></div>
+            <div class="plan-features">
+              <div v-for="j in rows" :key="j" class="feature-item">
+                <div class="feature-icon content-skeleton-block"></div>
+                <span><i class="content-skeleton-block"></i></span>
+              </div>
+            </div>
+            <div class="plan-actions">
+              <div v-for="i in 2" :key="i" class="skeleton-button content-skeleton-block"></div>
+            </div>
           </div>
         </div>
 
@@ -238,18 +251,14 @@
 
             <div class="plan-price">
 
-              <div v-if="currencySymbol" class="price-display">
-
-                <span class="currency">{{ currencySymbol }}</span>
-
-                <span class="amount">{{ getPlanMainPrice(plan) }}</span>
-
-                <span class="period">{{ $t(`shop.plan.periods.${getPriceTypeKey(getDisplayPriceType(plan))}`) }}</span>
+              <div v-if="currencySymbol" class="price-row">
+                <div class="price-display">
+                  <span class="currency">{{ currencySymbol }}</span>
+                  <span class="amount">{{ getPlanMainPrice(plan) }}</span>
+                  <span class="period">{{ $t(`shop.plan.periods.${getPriceTypeKey(getDisplayPriceType(plan))}`) }}</span>
+                </div>
 
               </div>
-
-              
-
               <div v-else-if="currencyLoading" class="skeleton-price" role="status">{{ $t('common.loading') }}</div>
 
               <!-- 支持的周期标签 - 改进显示效果 -->
@@ -325,25 +334,20 @@
 
             
 
-            <!-- 购买按钮 -->
-
-            <button 
-
-              class="btn-purchase glassmorphism" 
-
-              :class="{ 'btn-disabled': plan.capacity_limit === 0 }"
-
-              @click="purchasePlan(plan)"
-
-              :disabled="!currencySymbol || plan.capacity_limit === 0"
-
-            >
-
-              <IconShoppingCart class="btn-icon" />
-
-              <span class="btn-text">{{ plan.capacity_limit === 0 ? $t('shop.plan.sold_out_btn') : $t('shop.plan.purchase') }}</span>
-
-            </button>
+            <div class="plan-actions">
+              <button type="button" class="plan-nodes-btn" @click="$router.push({ name: 'NodeList', query: { plan: plan.id } })">
+                <IconServer :size="15" />{{ $t('shop.viewNodes') }}
+              </button>
+              <button type="button"
+                class="btn-purchase glassmorphism"
+                :class="{ 'btn-disabled': plan.capacity_limit === 0 }"
+                @click="purchasePlan(plan)"
+                :disabled="!currencySymbol || plan.capacity_limit === 0"
+                >
+                <IconShoppingCart class="btn-icon" />
+                <span class="btn-text">{{ plan.capacity_limit === 0 ? $t('shop.plan.sold_out_btn') : $t('shop.plan.purchase') }}</span>
+              </button>
+            </div>
 
           </div>
 
@@ -395,7 +399,7 @@ import ShopPopup from '@/components/shop/ShopPopup.vue';
 
 import {
 
-  IconRocket,
+  IconServer, IconRocket,
 
   IconBolt,
 
@@ -429,7 +433,7 @@ export default {
 
   components: {
 
-    IconRocket,
+    IconServer, IconRocket,
 
     IconBolt,
 
@@ -474,7 +478,6 @@ export default {
     
 
     const plans = ref([]);
-
     const currencySymbol = computed(() => plans.value[0]?.currency_symbol || '');
     const currencyLoading = computed(() => loading.plans);
     const fetchCurrency = () => fetchPlanData();
@@ -1095,7 +1098,6 @@ export default {
     
 
     return {
-
       plans,
 
       loading,
@@ -1185,6 +1187,7 @@ export default {
     width: 100%;
 
     max-width: 1200px;
+    container: shop / inline-size;
 
   }
 
@@ -1354,10 +1357,33 @@ export default {
 
   
 
-  .content-skeleton {
-    .period-labels { display: flex; gap: 6px; }
-    .discount-calculation { height: 39px; background: var(--content-skeleton-color); border: 0; }
-    .skeleton-button { height: 40px; border-radius: 8px; margin-top: auto; }
+  .plans-wrapper .plan-card.content-skeleton {
+    .card-title, .discount-info { display: flex; align-items: center; height: 1lh; }
+    .card-title .content-skeleton-block { width: min(100%, 6em); height: 1em; }
+    .card-badge { width: 7.8em; height: calc(1.5em + 10px); }
+    .price-placeholder {
+      display: flex; align-items: center; gap: 6px;
+      .amount { width: 2.5em; height: 1lh; scale: 1 .66; }
+      .period { width: 2.6em; height: 1em; margin-top: 1em; }
+    }
+    .period-tag { width: 64px; height: 30px; background: var(--content-skeleton-color); }
+    .discount-info { justify-content: center; }
+    .discount-info .content-skeleton-block { width: 10em; height: 1em; }
+    .feature-item {
+      .feature-icon { scale: .72; }
+      &:nth-child(7) span { container-type: inline-size; }
+      i { display: block; width: min(100%, 12em); height: 1em; margin-block: .25em; }
+      &:nth-child(odd) i { width: min(100%, 10em); }
+      &:nth-child(7) i { width: min(100%, 20em); }
+      @container (width < 20.6em) {
+        &:nth-child(7) i { height: 2.5em; }
+      }
+    }
+    .skeleton-button { border-radius: 8px; }
+    @media (max-width: 768px) {
+      .skeleton-button { border-radius: 11px; }
+      .card-badge { width: 7em; height: calc(1.5em + 8px); }
+    }
   }
 
   @keyframes pulse {
@@ -1501,6 +1527,11 @@ export default {
     margin-bottom: 24px;
 
     
+
+    // Leave enough space for names and benefits when the sidebar is open.
+    @container shop (width < 1008px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
 
     @media (max-width: 1200px) {
 
@@ -1699,11 +1730,12 @@ export default {
 
       
 
-      .price-display {
-
+      .price-row {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+        gap: 6px 14px; margin-bottom: 12px;
+      }
+      .price-display, .price-placeholder {
         text-align: center;
-
-        margin-bottom: 12px;
 
         
 
@@ -1951,7 +1983,7 @@ export default {
 
     width: auto;
 
-    min-width: 120px;
+    min-width: 0;
 
     display: flex;
 
@@ -1977,9 +2009,7 @@ export default {
 
     padding: 0 16px;
 
-    margin-top: 12px;
-
-    align-self: flex-start;
+    margin-top: 0;
 
     
 
@@ -2549,4 +2579,78 @@ export default {
   color: var(--secondary-text-color);
 }
 
+@media (max-width: 768px) {
+  .shop-container {
+    padding: 0;
+    .filter-toggle-container { margin-bottom: 12px; }
+    .filter-toggle-container .filter-toggle-wrapper { padding: 4px; }
+    .plans-wrapper {
+      gap: 20px;
+      .plan-card {
+        // Reserve the header, filter and bottom navigation, including a 12px gutter.
+        min-height: calc(100dvh - 198px - var(--mobile-heading-height) - env(safe-area-inset-bottom, 0px));
+        @media (min-width: 481px) {
+          min-height: calc(100dvh - 222px - var(--mobile-heading-height) - env(safe-area-inset-bottom, 0px));
+        }
+        padding: clamp(16px, 2.7dvh, 24px);
+        .card-body { justify-content: space-between; }
+        .plan-actions { margin-top: 14px; }
+        .plan-actions > * {
+          width: 100%;
+          height: 44px;
+          border-radius: 11px;
+        }
+        .card-header {
+          margin-bottom: 12px;
+          .card-title { font-size: 16px; }
+          .card-badge { padding: 3px 8px; }
+        }
+        .plan-price {
+          margin: 0 0 12px;
+          .price-row { margin-bottom: 0; gap: 5px 10px; }
+          .price-display, .price-placeholder {
+            margin-bottom: 0;
+            line-height: 1.25;
+            .currency { font-size: 28px; }
+            .amount { font-size: 34px; }
+            .period { font-size: 14px; }
+          }
+          .supported-periods { margin-top: 8px; }
+          .period-tag { min-height: 34px; }
+        }
+        .discount-calculation { margin: 0 0 12px; padding: 6px 8px; }
+        .discount-info { font-size: 13px; }
+        .plan-features {
+          width: fit-content;
+          max-width: 100%;
+          margin-inline: auto;
+          margin-block: 0;
+          text-align: left;
+          overflow-wrap: anywhere;
+          // Keep the checkmarks aligned across plans, even when a feature wraps.
+          &:has(> .feature-item) { width: min(100%, 16em); box-sizing: border-box; font-size: 14px; }
+          .feature-item span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+          .feature-item { margin-bottom: 0; }
+          .feature-item + .feature-item { margin-top: clamp(7px, 4dvh - 17px, 15px); }
+        }
+      }
+    }
+  }
+}
+
+.plan-actions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  margin-top: 12px;
+  > button, > .skeleton-button {
+    min-width: 0; margin-top: 0; height: 40px; padding-inline: 6px; justify-content: center;
+  }
+}
+.plan-nodes-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(var(--theme-color-rgb), .075); color: var(--accent-ink, var(--theme-color));
+  border: 1px solid rgba(var(--theme-color-rgb), .14); border-radius: 8px;
+  font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--motion-fast) ease;
+  &:hover { background: rgba(var(--theme-color-rgb), .14); }
+}
 </style> 

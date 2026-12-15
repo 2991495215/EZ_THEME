@@ -119,7 +119,7 @@ test('guest cache merges requests, clones data and expires at 15/30/60 seconds',
   let now = 100000;
   clock.mockImplementation(() => now);
   try {
-    for (const [url, ttl] of [['/guest/server/fetch', 15000], ['/guest/plan/fetch', 30000], ['/guest/comm/config', 60000]]) {
+    for (const [url, ttl] of [['/guest/server/fetch', 15000], ['/guest/plan/fetch', 30000], ['/guest/plan/fetch?pricing_quote=1', 30000], ['/guest/comm/config', 60000]]) {
       const adapter = vi.fn(config => Promise.resolve(response(config, { data: [{ value: 1 }] })));
       const config = { url, adapter };
       const [a, b] = await Promise.all([request(config), request(config)]);

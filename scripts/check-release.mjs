@@ -45,9 +45,10 @@ const plan = { id: 1, name: 'Test plan', transfer_enable: 100, capacity_limit: n
   month_price: 1000, quarter_price: 2500, half_year_price: null, year_price: null,
   two_year_price: null, three_year_price: null, onetime_price: null };
 const nodes = ['US 美国S12', 'US 美国S16', 'HK 香港S1'].map((name, index) => ({
-  id: index + 1, name, type: 'vless', rate: 1, is_online: index === 0 ? 1 : 0, ...(index === 2 ? { traffic_status: 'exhausted' } : {}), tags: [], machine_id: index + 1
+  id: index + 1, name, plan_ids: [[1], [1, 908], [908]][index], type: 'vless', rate: 1, is_online: index === 0 ? 1 : 0, ...(index === 2 ? { traffic_status: 'exhausted' } : {}), tags: [], machine_id: index + 1
 }));
 const machine = { machine: { id: 1, name: 'Test server', is_active: true, last_seen_at: now,
+  traffic_quota: { used_bytes: 1024, limit_bytes: 4096, next_reset_date: '2028-02-29' },
   load_status: { cpu: 20, mem: { used: 1, total: 4 }, disk: { used: 1, total: 8 } } },
   history: [now - 60, now].map(recorded_at => ({ recorded_at, cpu: 20, mem_used: 1, mem_total: 4,
     disk_used: 1, disk_total: 8, net_in_speed: 100, net_out_speed: 50 })) };
@@ -124,8 +125,8 @@ try {
     const setInterval = window.setInterval;
     const noticeTimers = new Map();
     window.setInterval = (callback, delay, ...args) => {
-      const id = setInterval.call(window, callback, delay === 8000 ? 2147483647 : delay, ...args);
-      if (delay === 8000) {
+      const id = setInterval.call(window, callback, delay === 11000 ? 2147483647 : delay, ...args);
+      if (delay === 11000) {
         noticeTimers.set(id, () => callback(...args));
         window.noticeRotationId = id;
       }
@@ -276,7 +277,7 @@ try {
           return route.fulfill({ status: 503, json: { message: 'Dashboard retry check' } });
         }
         data = { plan: dashboardVersion === 0 ? null : { ...plan, name: 'Dashboard plan ' + dashboardVersion },
-          transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
+          online_count: 0, device_limit: 5, transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
           u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
       else if (endpoint === '/user/gift-card/redeem') {
@@ -286,7 +287,7 @@ try {
       }
       else if (endpoint === '/user/getActiveSession') data = [{ id: 1, ua: null, ip: null, login_at: now }];
       else if (endpoint === '/user/getStat') { await initialStats; data = [0, 0]; }
-      else if (endpoint === '/user/notice/fetch') data = [
+      else if (endpoint === '/guest/notice/fetch' || endpoint === '/user/notice/fetch') data = [
         { id: 1, title: '服务器购买建议', content: '节点页面可以前往探针查看服务器状态。', created_at: now },
         { id: 2, title: 'Next notice', content: '### Next notice body' + '\n\nAdditional notice details.'.repeat(40), created_at: now },
       ];
@@ -505,9 +506,26 @@ try {
     page.waitForRequest(request => new URL(request.url()).pathname === guestPlanPath),
     navigate('/shop')
   ]);
+  const planPlaceholder = page.locator('.plan-card.content-skeleton');
+  await planPlaceholder.first().waitFor();
   assert.equal(await page.locator('.plan-card .price-display').count(), 0);
+  const planShape = () => planPlaceholder.evaluateAll(cards => cards.map(card => [
+    card.querySelectorAll('.period-tag').length, card.querySelectorAll('.feature-item').length,
+    card.querySelectorAll('.discount-calculation').length, card.querySelectorAll('.skeleton-button').length
+  ]));
+  assert.deepEqual(await planShape(), [[2, 6, 1, 2], [2, 6, 1, 2], [2, 7, 1, 2], [2, 7, 1, 2]]);
+  await page.locator('.filter-option').last().click();
+  assert.deepEqual(await planShape(), [[1, 6, 0, 2], [1, 6, 0, 2]]);
+  await page.locator('.filter-option').first().click();
+  const planPositions = () => page.locator('.plan-card').first().evaluate(card =>
+    ['.price-row', '.period-labels', '.discount-calculation', '.plan-features'].map(selector => {
+      const box = card.querySelector(selector).getBoundingClientRect();
+      return Math.round(box.top - card.getBoundingClientRect().top);
+    }));
+  const placeholderPositions = await planPositions();
   shopCurrencyGate.release();
   await page.waitForFunction(() => document.querySelector('.plan-card .currency')?.textContent === '$');
+  assert.deepEqual(await planPositions(), placeholderPositions, 'plan skeleton and content positions must match');
   assert.equal(await page.locator('.plan-card .feature-item .feature-icon.enabled').count(), JSON.parse(plan.content).length);
   // A translated label can change width after mount, without a window resize.
   const tabsAligned = await page.locator('.slide-tabs-nav').evaluate(async nav => {
@@ -526,13 +544,57 @@ try {
   assert(tabsAligned, 'the slider must track tab size changes before the next paint');
   const toggleSidebar = page.locator('.side-toggle');
   const sidebar = page.locator('#side-navigation');
+  assert.equal(await toggleSidebar.getAttribute('aria-expanded'), 'false');
+  const checkShopHeading = async () => {
+    assert.equal(await page.locator('.content-area h1').count(), 1);
+    await page.waitForFunction(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const shop = rect('.shop-inner');
+      return ['.side-page-title', '.side-page-heading p'].every(selector => {
+        const heading = rect(selector);
+        return heading.height > 0 && heading.bottom <= shop.top && Math.abs(heading.left - shop.left) < 1;
+      });
+    });
+  };
+  await checkShopHeading();
   await toggleSidebar.click();
   await sidebar.waitFor();
   assert.deepEqual(await sidebar.locator('section:first-child a').evaluateAll(links => links.map(a => a.hash)),
-    ['#/dashboard', '#/shop']);
+    ['#/dashboard', '#/shop', '#/nodes']);
+  assert.deepEqual(await sidebar.locator('h2').allTextContents(), ['常用服务', '个人中心', '帮助支持']);
+  assert.equal(await page.locator('.side-page-title').innerText(), await sidebar.locator('a[href$="/shop"]').innerText());
+  assert.deepEqual(await toggleSidebar.evaluate(el => {
+    const toggle = el.getBoundingClientRect();
+    const logo = document.querySelector('.site-logo').getBoundingClientRect();
+    return [logo.left - toggle.right, logo.top - toggle.top, logo.bottom - toggle.bottom];
+  }), [8, 0, 0]);
+  await checkShopHeading();
   assert.equal(await sidebar.locator('a[href$="/more"]').count(), 0);
+  const guestPrompt = page.locator('.login-prompt[open]');
+  const shopTitle = await page.title();
+  const shopUrl = page.url();
+  await sidebar.locator('a[href$="/orders"]').click();
+  await guestPrompt.getByText('需要登录').waitFor();
+  assert.equal(page.url(), shopUrl);
+  assert.equal(await page.title(), shopTitle);
+  await page.keyboard.press('Escape');
+  await guestPrompt.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 390, height: 800 });
+  await checkShopHeading();
   assert(await sidebar.isHidden() && await page.locator('.nav-item[href$="/more"]').isVisible());
+  const mobileLeft = await page.locator('.shop-container').evaluate(el => el.getBoundingClientRect().left);
+  await toggleSidebar.click();
+  await sidebar.waitFor();
+  assert(await sidebar.evaluate(el => el.matches(':modal') && el.offsetWidth < innerWidth));
+  assert.equal(await page.locator('.shop-container').evaluate(el => el.getBoundingClientRect().left), mobileLeft);
+  await sidebar.locator('a[href$="/orders"]').click();
+  await guestPrompt.waitFor();
+  await sidebar.waitFor({ state: 'hidden' });
+  assert.equal(page.url(), shopUrl);
+  await page.keyboard.press('Escape');
+  await guestPrompt.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('zinc.sidebarOpen')), 'true');
+  console.log('PASS: mobile drawer overlays the page and closes before guest login');
   await page.setViewportSize({ width: 1440, height: 900 });
   await toggleSidebar.click();
   await sidebar.waitFor({ state: 'hidden' });
@@ -550,7 +612,26 @@ try {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 640 });
     assert.equal(await page.locator('.shop-container').evaluate(el => getComputedStyle(el).paddingBottom), '0px');
-    await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+    assert(await page.evaluate(() => {
+      const scroller = document.body.getBoundingClientRect();
+      const header = document.querySelector('.static-layout').getBoundingClientRect();
+      return scroller.top >= header.bottom && scroller.height < innerHeight && document.scrollingElement.scrollHeight <= innerHeight;
+    }), 'mobile scroll area must start below the header to avoid collapsing browser controls');
+    await page.locator('.period-tag').nth(1).click();
+    const purchase = page.locator('.btn-purchase').first();
+    await purchase.scrollIntoViewIfNeeded();
+    assert(await purchase.evaluate(el => {
+      const nodes = el.parentElement.querySelector('.plan-nodes-btn').getBoundingClientRect();
+      const buy = el.getBoundingClientRect();
+      return nodes.right < buy.left && Math.abs(nodes.top - buy.top) < 1;
+    }), 'view nodes belongs left of purchase');
+    const shopScroll = await page.evaluate(() => document.body.scrollTop);
+    await purchase.click();
+    await guestPrompt.getByText('取消').click();
+    assert.equal(page.url(), shopUrl);
+    assert.equal(await page.evaluate(() => document.body.scrollTop), shopScroll);
+    assert(await page.locator('.period-tag').nth(1).evaluate(el => el.classList.contains('active')));
+    await page.evaluate(() => document.body.scrollTo(0, document.body.scrollHeight));
     await page.waitForFunction(() => document.querySelector('#privacyLabel').getBoundingClientRect().bottom
       < document.querySelector('.slide-tabs-container').getBoundingClientRect().top);
     assert.equal(await page.locator('#pricingLabel').getAttribute('href'), '#/shop');
@@ -620,6 +701,7 @@ try {
   }
   releaseNodes();
   await page.locator('.node-name').first().waitFor();
+  const firstNode = await page.locator('.node-name').first().elementHandle();
   assert.equal(await page.locator('.nodes-content').evaluate(el => getComputedStyle(el).animationName), 'none');
   assert(await page.locator('.node-meta').first().evaluate(el => getComputedStyle(el).animationName.startsWith('nodes-in')));
   assert.equal(await page.locator('.nodes-container').evaluate(el => getComputedStyle(el).animationName.startsWith('view-in')), true);
@@ -643,7 +725,7 @@ try {
   }
   const machineRequests = () => requests.filter(url => url.includes('/server/machine')).length;
   await page.setViewportSize({ width: 375, height: 480 });
-  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await page.evaluate(() => document.body.scrollTo(0, document.body.scrollHeight));
   await page.waitForFunction(() => {
     const list = document.querySelector('.nodes-content').getBoundingClientRect();
     const footer = document.querySelector('#privacyLabel').getBoundingClientRect();
@@ -672,8 +754,28 @@ try {
   await page.locator('.plan-card').waitFor();
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert.equal(requests.filter(url => url.includes('/guest/plan/fetch')).length, 1);
+  const nodeFilter = page.locator('.node-filter select');
+  for (const [filter, id, labels] of [[filters.first(), '1', ['美国S12', '美国S16']], [filters.last(), '908', ['美国S16', '香港S1']]]) {
+    await filter.click();
+    await page.locator('.plan-nodes-btn').click();
+    await page.waitForURL('**/#/nodes?plan=' + id);
+    await nodeFilter.waitFor();
+    assert.equal(await nodeFilter.inputValue(), id);
+    if (id === '1') assert(await firstNode.evaluate(el => el === document.querySelector('.node-name')), 'returning to nodes must reuse the list');
+    assert.deepEqual((await page.locator('.node-name').allInnerTexts()).map(name => name.trim()), labels);
+    await nodeFilter.selectOption('');
+    await page.waitForURL('**/#/nodes');
+    await page.locator('.node-name').nth(2).waitFor();
+    assert.equal(await page.locator('.node-name').count(), 3);
+    await page.goBack();
+    await page.locator('.plan-card').waitFor();
+  }
+  await filters.first().click();
+  assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
+  console.log('PASS: plan node lists filter by membership, reuse the guest cache and preserve selection');
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
+  assert.equal(await nodeFilter.inputValue(), '');
   assert.equal(requests.filter(url => url.includes('/guest/server/fetch')).length, 1);
   planVersion = 2;
   await page.evaluate(() => { window.testNow += 31000; });
@@ -702,8 +804,56 @@ try {
   await checkSkeleton('.doc-content.content-skeleton');
   releaseDoc();
   await page.getByText('测试文档正文', { exact: true }).waitFor();
-  await navigate('/docs');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await navigate('/more');
+  const moreTab = page.locator('.nav-item[href$="/more"]');
+  const tabPosition = () => moreTab.evaluate(el => [el.offsetLeft, el.offsetWidth]);
+  await page.locator('.more-link[href$="/docs"]').waitFor();
+  assert.equal(await page.locator('.more-link[href$="/docs"] .more-copy span').textContent(), '查找使用指南与常见问题');
+  const morePosition = await tabPosition();
+  await page.locator('.more-link[href$="/docs"]').click();
+  await page.waitForURL('**/#/docs');
+  await moreTab.getByText('返回').waitFor();
+  assert.deepEqual(await tabPosition(), morePosition);
+  await moreTab.click();
+  await page.waitForURL('**/#/more');
+  await moreTab.getByText('更多').waitFor();
+  assert.deepEqual(await tabPosition(), morePosition);
+  // Test full reloads separately from the shop's in-session request count.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await toggleSidebar.click();
+  await sidebar.waitFor();
+  await page.reload();
+  await sidebar.waitFor();
+  assert.equal(await toggleSidebar.getAttribute('aria-expanded'), 'true');
+  await toggleSidebar.click();
+  await sidebar.waitFor({ state: 'hidden' });
+  await page.reload();
+  await moreTab.waitFor();
+  assert.equal(await toggleSidebar.getAttribute('aria-expanded'), 'false');
+  assert(await sidebar.isHidden());
+  console.log('PASS: manual sidebar choice survives refresh in both modes');
+  const [publicNotice] = await Promise.all([
+    page.waitForRequest(req => new URL(req.url()).pathname === '/api/v1/guest/notice/fetch'),
+    navigate('/dashboard')
+  ]);
+  assert.equal(publicNotice.headers().authorization, undefined);
+  await page.locator('.notice-preview').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
+  await page.locator('.notice-item .btn-notice').nth(1).click();
+  await page.locator('.notice-modal-overlay[open]').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
+  assert.equal(await guestPrompt.count(), 0);
+  await page.keyboard.press('Escape');
+  await page.locator('.notice-modal-overlay').waitFor({ state: 'hidden' });
+  await navigate('/more');
+  await page.locator('.more-heading').waitFor();
+  assert.equal(await page.locator('.content-area h1').count(), 1, 'More keeps a single heading in both navigation modes');
+  console.log('PASS: guests can open published notices without signing in');
+  await page.locator('.more-link[href$="/profile"]').click();
+  await guestPrompt.getByText('立即登录').waitFor();
+  assert.equal(new URL(page.url()).hash, '#/more');
+  await guestPrompt.getByText('立即登录').click();
+  await page.waitForURL('**/#/login');
+  await guestPrompt.waitFor({ state: 'hidden' });
+  console.log('PASS: guest actions prompt in place and only sign in on request');
   await page.locator('input[type=email]').fill('test@example.test');
   await page.locator('input[type=password]').fill('mock-password');
   const captcha = page.locator('.auth-form [data-test-captcha]');
@@ -718,18 +868,25 @@ try {
   await loginButton.click();
   await page.waitForURL('**/#/dashboard');
   await page.getByText('Dashboard plan 1', { exact: true }).waitFor();
-  assert.equal(await page.locator('.stats-grid .stats-card').count(), 4, 'slow pending-items API must not block account cards');
+  const overview = page.locator('.plan-overview');
+  assert.equal(await overview.locator('.online-devices strong').textContent(), '0 / 5');
+  assert(await overview.locator('.account-balance strong').isVisible(), 'slow pending-items API must not block the balance');
+  assert.equal(await overview.locator('.account-shortcuts button').count(), 2);
+  assert.equal(await overview.getByText('剩余流量', { exact: true }).count(), 1);
+  assert.equal(await overview.getByRole('meter').getAttribute('aria-valuenow'), '80');
   assert.equal(await page.locator('.dashboard-container .skeleton-card').count(), 0);
   assert(!requests.some(url => /qrcode-.*\.js/.test(url)), 'closed QR dialog must not load encoder');
   await page.evaluate(() => { window.testDashboard = document.querySelector('.dashboard-container'); });
   releaseStats();
-  for (const width of [1440, 768, 375]) {
+  for (const width of [1440, 768, 375, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    assert(await page.locator('#subscription-import .copy-action').isVisible(), 'persistent import: ' + width);
+    assert(await overview.evaluate(el => el.scrollWidth <= el.clientWidth), 'plan overview overflow: ' + width);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'dashboard overflow: ' + width);
     await page.waitForFunction(() => document.querySelector('.site-logo-img')?.naturalWidth > 0);
     const logo = page.locator('.site-logo-img');
     const { width: logoWidth, height: logoHeight } = await logo.boundingBox();
-    const expectedLogoSize = width > 768 ? 32 : 28;
+    const expectedLogoSize = width > 768 ? 28 : width <= 355 ? 19 : 24;
     assert.deepEqual([logoWidth, logoHeight], [expectedLogoSize, expectedLogoSize]);
     assert.match(await logo.getAttribute('src'), /\/images\/zinc-logo-large\.webp$/);
     assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), await logo.getAttribute('src'));
@@ -739,7 +896,13 @@ try {
   assert(await page.evaluate(() => !document.querySelector('.dashboard-container').getAnimations({ subtree: true })
     .some(animation => animation.effect.getTiming().iterations === Infinity)), 'dashboard must not run decorative loops');
   if (process.env.REGRESSION_SCREENSHOT) await page.screenshot({ path: process.env.REGRESSION_SCREENSHOT, fullPage: true });
-  await page.locator('.subscription-actions button').filter({ hasText: '导入订阅' }).click();
+  const maskedLink = page.locator('.subscription-link-value');
+  assert.match(await maskedLink.textContent(), /^•+$/);
+  await page.locator('.link-visibility').click();
+  assert.match(await maskedLink.textContent(), /^https:/);
+  await page.locator('.link-visibility').click();
+  assert.match(await maskedLink.textContent(), /^•+$/);
+  await page.locator('.link-visibility').click();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => {
       if (window.rejectCopy) throw new Error('Blocked clipboard');
@@ -753,7 +916,8 @@ try {
   const backupUrl = subscriptionUrls[3];
   assert.equal(await link.textContent(), defaultUrl);
   const currentProbe = page.locator('.subscription-link-status');
-  await currentProbe.filter({ hasText: '连接失败或超时，请更换域名' }).waitFor();
+  await currentProbe.filter({ hasText: '建议更换域名' }).waitFor();
+  assert.equal(await currentProbe.getAttribute('title'), '连接失败或超时');
   assert.deepEqual(requests.filter(url => url.endsWith('/api/v1/client/subscribe') && subscriptionHosts.includes(new URL(url).hostname)),
     ['https://net.zinc.run/api/v1/client/subscribe']);
   await page.locator('.copy-action').click();
@@ -772,14 +936,12 @@ try {
   assert.equal(await backups.getByText(/长期域名|备用域名|默认域名/).count(), 0);
   const failedProbe = backups.getByText('连接失败或超时', { exact: true });
   await failedProbe.waitFor();
-  for (const probe of [currentProbe, failedProbe]) {
-    assert.equal(await probe.evaluate(el => getComputedStyle(el).color), 'rgb(245, 63, 63)');
-  }
+  assert.equal(await failedProbe.evaluate(el => getComputedStyle(el).color), 'rgb(245, 63, 63)');
   assert.equal(await backups.locator('[aria-current="true"] strong').textContent(), 'net.zinc.run');
   await backups.locator('button.backup-subscription-row').filter({ has: page.getByText(subscriptionHosts[3], { exact: true }) }).click();
   await backups.waitFor({ state: 'hidden' });
   assert.equal(await link.textContent(), backupUrl);
-  await currentProbe.filter({ hasText: /^[1-9][0-9]* ms$/ }).waitFor();
+  await currentProbe.locator('span').filter({ hasText: /^[1-9][0-9]* ms$/ }).waitFor();
   await page.setViewportSize({ width: 375, height: 900 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'subscription status overflows mobile viewport');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -809,7 +971,7 @@ try {
   await qr.waitFor({ state: 'hidden' });
   assert(await page.locator('.qrcode-action').evaluate(button => document.activeElement === button));
   await page.setViewportSize({ width: 320, height: 740 });
-  assert(await link.evaluate(element => element.scrollWidth <= element.clientWidth));
+  assert(await link.evaluate(element => element.parentElement.scrollWidth <= element.parentElement.clientWidth));
   await page.setViewportSize({ width: 1440, height: 900 });
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
@@ -825,8 +987,14 @@ try {
   holdDashboard = false;
   releaseDashboard();
   await page.getByText('Dashboard plan 2', { exact: true }).waitFor();
+  await page.evaluate(() => { window.testNow += 16000; });
+  const releaseRefresh = holdSkeletonRequest(url => url.pathname.endsWith('/guest/server/fetch'));
+  const refreshingNodes = page.waitForRequest('**/guest/server/fetch*');
   await navigate('/nodes');
-  await page.locator('.node-item').first().waitFor();
+  await refreshingNodes;
+  assert(await page.locator('.node-name').first().isVisible(), 'keep signed-in nodes visible during refresh');
+  assert.equal(await page.locator('.nodes-content.content-skeleton').count(), 0);
+  releaseRefresh();
   failSubscribe = true;
   dashboardVersion = 3;
   await navigate('/dashboard');
@@ -846,8 +1014,8 @@ try {
   dashboardVersion = 4;
   await navigate('/dashboard');
   await page.getByText('Dashboard plan 4', { exact: true }).waitFor();
-  assert.equal(await page.locator('.stats-grid .stats-value').first().textContent(), '0 B', 'zero quota must replace cached traffic');
-  assert.equal(await page.locator('.water-progress').evaluate(el => el.style.height), '0%');
+  assert.equal(await page.locator('.traffic-amount strong').first().textContent(), '0 B', 'zero quota must replace cached traffic');
+  assert.equal(await page.locator('.traffic-track > div').evaluate(el => el.style.width), '0%');
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   for (let attempt = 0; attempt < 3 && !(await page.locator('body.dark-theme').count()); attempt++) {
     await page.locator('.theme-toggle').click();
@@ -964,11 +1132,23 @@ try {
   await page.locator('.more-btn').first().click();
   await page.locator('.probe-chart-canvas canvas').first().waitFor();
   assert.equal(chartAttempts, 2);
+  assert.equal(await page.locator('.probe-reset time').innerText(), '2028-02-29');
+  machine.machine.traffic_quota.next_reset_date = null;
+  await page.setViewportSize({ width: 375, height: 640 });
+  await page.locator('.node-detail-modal-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
+  assert(await page.locator('.modal-close-btn').evaluate(btn => {
+    const rect = btn.getBoundingClientRect();
+    const avatar = document.querySelector('.user-avatar-container').getBoundingClientRect();
+    return btn.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) &&
+      !!document.elementFromPoint(avatar.x + avatar.width / 2, avatar.y + avatar.height / 2).closest('.node-detail-modal-overlay');
+  }), 'node details must cover the avatar and keep the close button reachable');
   assert.equal(await page.locator('.node-detail-modal-overlay [role=alert]').count(), 0);
   await page.locator('.modal-close-btn').click();
   await page.locator('.more-btn').first().click();
   await page.locator('.probe-chart-canvas canvas').first().waitFor();
   assert.equal(chartAttempts, 2);
+  assert(await page.locator('.probe-traffic').isVisible());
+  assert.equal(await page.locator('.probe-reset').count(), 0);
   languageRegression = true;
   failCharts = false;
   // Reload clears the intentionally failed module URL before independent locale checks.
@@ -1013,7 +1193,7 @@ try {
   await page.getByText('服务器购买建议', { exact: true }).waitFor();
   const noticeTrigger = page.locator('.notice-item .btn-notice').nth(1);
   await noticeTrigger.click();
-  await page.getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
+  await page.locator('.notice-modal').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
   const noticeModal = page.locator('.notice-modal');
   const previousNotice = noticeModal.getByRole('button', { name: 'Previous', exact: true });
   const nextNotice = noticeModal.getByRole('button', { name: 'Next', exact: true });
@@ -1059,11 +1239,11 @@ try {
   assert.equal(await page.locator('.notice-modal .popup-title').textContent(), '服务器购买建议');
   const noticeDialog = page.getByRole('dialog', { name: '服务器购买建议' });
   const noticeHeaderClose = noticeDialog.locator('.popup-close-btn');
-  const noticeFooterClose = noticeDialog.locator('.notice-modal-footer button').last();
+  assert.equal(await noticeDialog.locator('.notice-modal-footer button').count(), 2);
   assert(await noticeDialog.evaluate(dialog => dialog.matches(':modal')));
   await noticeHeaderClose.focus();
   await page.keyboard.press('Shift+Tab');
-  assert(await noticeFooterClose.evaluate(button => document.activeElement === button));
+  assert(await nextNotice.evaluate(button => document.activeElement === button));
   await page.keyboard.press('Tab');
   assert(await noticeHeaderClose.evaluate(button => document.activeElement === button));
   await page.keyboard.press('Escape');
@@ -1081,6 +1261,11 @@ try {
     window.tickNoticeRotation();
   });
   await page.locator('.notice-item .notice-title').getByText('Next notice', { exact: true }).waitFor();
+  assert(await page.locator('.notice-preview').evaluate(el => {
+    const style = getComputedStyle(el);
+    return el.textContent.startsWith('Next notice body') && style.webkitLineClamp === '2' &&
+      style.overflow === 'hidden' && el.clientHeight === 2 * parseFloat(style.lineHeight);
+  }), 'keep the body intact when its first heading only partly matches the title, limited to two lines');
   await page.waitForFunction(() => window.noticeSlideDistances.length === 2);
   const oldRotation = await page.evaluate(() => window.noticeRotationId);
   await page.locator('.notice-item .btn-notice').first().click();
@@ -1144,7 +1329,9 @@ try {
   await page.getByText('Current exit IP check', { exact: true }).waitFor();
   await navigate('/nodes');
   await page.getByText('United States S12', { exact: true }).waitFor();
-  await page.getByText('Open server monitor', { exact: true }).waitFor();
+  const monitorLink = page.getByRole('link', { name: 'Open server monitor', exact: true });
+  await monitorLink.waitFor();
+  assert.equal(await monitorLink.innerText(), page.viewportSize().width <= 520 ? 'Monitor' : 'Open server monitor');
   await page.locator('.more-btn').first().click();
   await page.locator('.probe-chart-canvas canvas').first().waitFor();
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.node-detail-modal-container').innerText()));
@@ -1244,9 +1431,14 @@ try {
   assert(!telegramLinked);
   assert.equal(await page.locator('.top-toolbar .gift-btn').count(), 0);
   await page.locator('.avatar-wrapper').click();
-  await page.getByRole('button', { name: '礼品卡兑换', exact: true }).click();
+  const avatarMenu = page.locator('.user-avatar-container .dropdown-menu');
+  assert.deepEqual(await avatarMenu.locator('.menu-item').allInnerTexts(), ['账号', '头像', '退出']);
+  await avatarMenu.getByRole('button', { name: '头像' }).click();
+  await avatarMenu.getByRole('button', { name: '猫咪' }).click();
+  await page.locator('.identity-avatar .tabler-icon-cat, .identity-avatar .icon-tabler-cat').first().waitFor();
+  await page.locator('.avatar-wrapper').click();
+  await avatarMenu.getByRole('link', { name: '账号' }).click();
   const giftCard = page.locator('.gift-card-form');
-  await page.waitForURL('**/#/profile?redeemGiftCard=true');
   await giftCard.waitFor();
   await giftCard.locator('input').fill(' REGRESSION-TRIAL ');
   const redemption = page.waitForResponse(res => res.url().endsWith('/user/gift-card/redeem'));

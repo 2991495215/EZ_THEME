@@ -1,16 +1,31 @@
 <template>
 
-  <nav id="side-navigation" class="side-nav" :inert="!sideOpen" :aria-label="$t('menu.sidebar')">
+  <component :is="mobile ? 'dialog' : 'nav'" id="side-navigation" ref="sideNav" class="side-nav"
+    :inert="!sideOpen" :aria-label="$t('menu.sidebar')" @cancel.prevent="$emit('dismiss')"
+    @click.capture="onSideClick">
+    <router-link v-if="mobile" class="drawer-header" to="/dashboard" :aria-label="$t('menu.dashboard')">
+      <slot />
+    </router-link>
     <div class="side-links">
-      <section v-for="group in sideGroups" :key="group.title">
-        <h2 v-if="group.title">{{ $t(group.title) }}</h2>
-        <router-link v-for="item in group.items" :key="item.name" :to="item.path" class="side-link">
+      <section v-for="group in sideGroups" :key="group.key" :aria-labelledby="'side-' + group.key">
+        <h2 :id="'side-' + group.key" class="side-group-title">{{ $t('menu.groups.' + group.key) }}</h2>
+        <router-link v-for="item in group.links" :key="item.name" :to="item.path" class="side-link">
           <component :is="getIcon(item.icon)" :size="18" />
           {{ $t('menu.' + item.i18nKey) }}
         </router-link>
       </section>
     </div>
-  </nav>
+    <div class="side-account">
+      <router-link :to="items.profile.path" class="side-link">
+        <component :is="getIcon(items.profile.icon)" :size="18" />
+        {{ $t('menu.profile') }}
+      </router-link>
+      <button v-if="loggedIn" type="button" class="side-logout"
+              :aria-label="$t('common.logoutText')" :title="$t('common.logoutText')" @click="$emit('logout')">
+        <IconLogout :size="18" aria-hidden="true" />
+      </button>
+    </div>
+  </component>
   <div class="slide-tabs-container">
 
     <div class="slide-tabs-wrapper">
@@ -25,19 +40,22 @@
 
             class="nav-item"
 
-            :class="{ active: activeName === item.name }"
+            :class="{ active: activeName === item.name, 'more-tab': item.name === 'More' }"
 
-            @click="previewTab($event, item)"
+            @click.capture="previewTab($event, item)"
 
           >
 
-            <div class="nav-icon">
-
-              <component :is="getIcon(item.icon)" />
-
-            </div>
-
-            <span class="nav-text">{{ $t(`menu.${item.i18nKey}`) }}</span>
+            <template v-if="item.name === 'More'">
+              <span v-for="back in [false, true]" :key="String(back)" class="more-face" :aria-hidden="back !== item.back">
+                <span class="nav-icon"><component :is="getIcon(back ? 'IconArrowLeft' : 'IconMore')" /></span>
+                <span class="nav-text">{{ $t(back ? 'common.back' : 'menu.more') }}</span>
+              </span>
+            </template>
+            <template v-else>
+              <span class="nav-icon"><component :is="getIcon(item.icon)" /></span>
+              <span class="nav-text">{{ $t('menu.' + item.i18nKey) }}</span>
+            </template>
 
             <span v-if="item.name === 'Invite' && showInviteBadge" class="badge-dot">{{ $t('menu.commission') }}</span>
 
@@ -68,7 +86,7 @@
 import { ref, onMounted, watch, onBeforeUnmount, computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { INVITE_CONFIG, SHOP_CONFIG, NAVIGATION_CONFIG, TRAFFICLOG_CONFIG, isXiaoV2board } from '@/utils/baseConfig';
 
@@ -92,7 +110,7 @@ import {
 
   IconChartBar,
 
-  IconHeadset   
+  IconReceipt, IconHeadset, IconArrowLeft, IconLogout
 
 } from '@tabler/icons-vue';  
 
@@ -101,11 +119,30 @@ import {
 export default {
 
   name: 'SlideTabsNav',
-  props: { sideOpen: Boolean },
+  components: { IconLogout },
+  props: { mobile: Boolean, sideOpen: Boolean, loggedIn: Boolean },
+  emits: ['logout', 'dismiss'],
 
-  setup() {
+  setup(props, { emit }) {
+    const sideNav = ref(null);
+    watch(() => props.mobile && props.sideOpen, open => {
+      const panel = sideNav.value;
+      if (!(panel instanceof HTMLDialogElement)) return;
+      if (open) panel.showModal();
+      else panel.close();
+    }, { flush: 'post' });
+    function onSideClick(event) {
+      if (!props.mobile) return;
+      if (event.target.closest('a, .side-logout') || event.clientX >= sideNav.value.getBoundingClientRect().right) {
+        emit('dismiss');
+      }
+    }
+
 
     const route = useRoute();
+    const router = useRouter();
+    const canReturn = computed(() => route.path !== '/more' && route.meta.activeNav === 'More'
+      && window.history.state?.fromMore && window.history.state?.back === '/more');
 
     const tabsNav = ref(null);
     const isSmallScreen = useMediaQuery('(max-width: 904px)');
@@ -147,7 +184,7 @@ export default {
 
           nodes: { title: 'Nodes', path: '/nodes', name: 'Nodes', icon: 'IconServer', i18nKey: 'nodes' },
 
-          orders: { title: 'Orders', path: '/orders', name: 'Orders', icon: 'IconShop', i18nKey: 'orders' },
+          orders: { title: 'Orders', path: '/orders', name: 'Orders', icon: 'IconReceipt', i18nKey: 'orders' },
 
           traffic: { title: 'Traffic', path: '/trafficlog', name: 'TrafficLog', icon: 'IconChartBar', i18nKey: 'traffic' },
 
@@ -187,7 +224,7 @@ export default {
         }
 
         // 添加更多选项
-        baseNavItems.push({ title: 'More', path: '/more', name: 'More', icon: 'IconMore', i18nKey: 'more' });
+        baseNavItems.push({ path: '/more', name: 'More', back: !!canReturn.value });
 
         return baseNavItems;
     });
@@ -195,10 +232,10 @@ export default {
     const sideGroups = computed(() => {
       const nav = items.value;
       return [
-        { title: '', items: navItems.value.slice(0, 2) },
-        { title: 'more.account', items: [nav.profile, nav.invite] },
-        { title: 'more.services', items: [nav.nodes, nav.orders, TRAFFICLOG_CONFIG.enableTrafficLog && nav.traffic, isXiaoV2board() && nav.wallet].filter(Boolean) },
-        { title: 'more.support', items: [nav.tickets, nav.docs] }
+        { key: 'services', links: [...navItems.value.slice(0, 2), nav.nodes] },
+        { key: 'personal', links: [nav.orders, TRAFFICLOG_CONFIG.enableTrafficLog && nav.traffic,
+          isXiaoV2board() && nav.wallet, nav.invite].filter(Boolean) },
+        { key: 'support', links: [nav.docs, nav.tickets] }
       ];
     });
 
@@ -208,10 +245,12 @@ export default {
 
         case 'IconDashboard': return IconDashboard;
 
+        case 'IconReceipt': return IconReceipt;
         case 'IconShop': return IconShop;
 
         case 'IconInvite': return IconInvite;
 
+        case 'IconArrowLeft': return IconArrowLeft;
         case 'IconMore': return IconMore;
 
         case 'IconFileText': return IconFileText;
@@ -254,6 +293,12 @@ export default {
     // RouterLink owns navigation. Give immediate feedback while a lazy route loads.
     function previewTab(event, item) {
       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+        if (item.back) {
+          event.preventDefault();
+          router.back();
+          return;
+        }
+        if (router.resolve(item.path).meta.requiresAuth && !localStorage.getItem('token')) return;
         alignSlider(item.name, true);
       }
     }
@@ -268,7 +313,7 @@ export default {
     });
     onBeforeUnmount(() => observer?.disconnect());
 
-    return { sideGroups, navItems, tabsNav, activeName, previewTab, sliderStyle, getIcon, showInviteBadge, showShopBadge };
+    return { sideNav, onSideClick, items, sideGroups, navItems, tabsNav, activeName, previewTab, sliderStyle, getIcon, showInviteBadge, showShopBadge };
   }
 };
 </script>
@@ -278,23 +323,80 @@ export default {
 <style lang="scss" scoped>
 
 .side-nav { display: none; }
-@media (min-width: 1100px) {
+@media (min-width: 1100px), (max-width: 768px) {
   .side-nav {
     position: fixed; inset: 0 auto 0 0; width: var(--rail); box-sizing: border-box;
     display: flex; flex-direction: column; padding-top: 82px;
     background: rgba(var(--card-background-rgb), .84);
     border-right: 1px solid var(--border-color);
     transform: translateX(-100%); opacity: 0; visibility: hidden;
-    h2 { font-size: 12px; font-weight: 550; color: var(--secondary-text-color); margin: 0 12px 7px; }
-    section + section { margin-top: 22px; }
+    section + section { margin-top: clamp(12px, 2.5vh, 24px); }
   }
-  .side-links { overflow-y: auto; padding: 0 12px 24px; }
+  .side-group-title {
+    display: flex; align-items: center; gap: 12px;
+    margin: 0 12px 6px; color: var(--secondary-text-color);
+    font-size: 12px; font-weight: 600; line-height: 20px;
+    &::after { content: ''; flex: 1; height: 1px; background: var(--border-color); }
+  }
+  @media (max-height: 700px) {
+    .side-nav section + section { margin-top: 8px; }
+    .side-group-title { margin-bottom: 2px; }
+  }
+  .side-links { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
+  .side-account {
+    display: flex; align-items: center; gap: 8px;
+    flex: none;
+    margin: 0 12px;
+    padding: 12px 0 20px;
+    border-top: 1px solid var(--border-color);
+    .side-link { flex: 1; }
+  }
+  .side-logout {
+    display: grid; place-items: center; flex: none; width: 40px; height: 40px;
+    border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+    color: var(--secondary-text-color);
+    transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+    &:hover, &:focus-visible { color: var(--error-color); background: rgba(var(--error-color-rgb), .08); }
+  }
   .side-link {
     display: flex; align-items: center; gap: 12px; padding: 10px 12px;
     font-size: 14px; color: var(--text-color); text-decoration: none; border-radius: 10px;
     &:hover { background: rgba(var(--theme-color-rgb), .06); }
-    &.router-link-active { background: rgba(var(--theme-color-rgb), .12); color: var(--theme-color); font-weight: 600; }
+    &.router-link-active { background: rgba(var(--theme-color-rgb), .12); color: var(--accent-ink, var(--theme-color)); font-weight: 600; }
   }
+}
+@media (max-width: 768px) {
+  dialog.side-nav {
+    display: none; margin: 0; border: 0; padding: 0;
+    width: min(74vw, 320px); max-width: none; max-height: none; height: 100dvh;
+    background: var(--card-background); color: var(--text-color);
+    visibility: visible; opacity: 1; overscroll-behavior: contain;
+    &::backdrop { background: rgba(9, 15, 30, 0); touch-action: none; }
+    &[open] {
+      display: flex; transform: none;
+      &::backdrop { background: rgba(9, 15, 30, .42); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 210ms ease-in, display 210ms allow-discrete, overlay 210ms allow-discrete;
+      &[open] { transition: transform 280ms var(--motion-out); }
+      &::backdrop { transition: background-color 210ms ease, display 210ms allow-discrete, overlay 210ms allow-discrete; }
+      @starting-style {
+        &[open] { transform: translateX(-100%); }
+        &[open]::backdrop { background: rgba(9, 15, 30, 0); }
+      }
+    }
+  }
+  .drawer-header {
+    text-decoration: none;
+    display: flex; align-items: center; gap: 7px; flex: none;
+    padding: calc(20px + env(safe-area-inset-top)) 14px 22px 20px;
+    font-size: 17px; font-weight: 700; color: var(--accent-ink, var(--theme-color));
+  }
+  .side-links { overscroll-behavior: contain; }
+  .side-link { box-sizing: border-box; min-height: 44px; font-size: 15px; }
+  .side-account { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1100px) {
   .side-nav:not([inert]) { transform: none; opacity: 1; visibility: visible; }
   .side-nav:not([inert]) + .slide-tabs-container { opacity: 0; translate: 0 -12px; visibility: hidden; }
   @media (prefers-reduced-motion: no-preference) {
@@ -408,6 +510,22 @@ export default {
       align-items: center;
 
       gap: 5px;
+
+      // Both labels size the same grid cell so the indicator stays put in every language.
+      &.more-tab { display: grid; }
+      .more-face {
+        grid-area: 1 / 1;
+        display: flex; flex-direction: inherit; align-items: center; justify-content: center; gap: inherit;
+        &[aria-hidden="true"] { visibility: hidden; opacity: 0; pointer-events: none; }
+        @media (prefers-reduced-motion: no-preference) {
+          transition: opacity var(--motion-fast) ease-out 45ms, translate var(--motion-base) var(--motion-out);
+          &[aria-hidden="true"] {
+            translate: -5px 0;
+            transition: opacity 110ms ease-in, translate var(--motion-fast) ease-in, visibility 0s 110ms;
+            &:last-child { translate: 5px 0; }
+          }
+        }
+      }
 
       
 
@@ -688,7 +806,7 @@ export default {
 
     top: auto;
 
-    bottom: 20px;  
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 
     width: 92%;
 
@@ -738,7 +856,7 @@ export default {
 
   .slide-tabs-container {
 
-    bottom: 12px; 
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 
     width: 94%;
 
@@ -760,7 +878,11 @@ export default {
 
         font-size: 11px;
 
-        height: 58px;
+        height: 48px;
+        min-height: 48px;
+        gap: 2px;
+        .nav-icon, .nav-icon svg { height: 20px; }
+        .nav-icon svg { width: 20px; }
 
       }
 

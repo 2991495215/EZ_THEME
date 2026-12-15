@@ -37,7 +37,7 @@
           <div class="content-skeleton-block"></div>
           <div class="content-skeleton-block"></div>
         </div>
-        <div class="node-items" aria-hidden="true">
+        <div ref="skeletonGrid" class="node-items" aria-hidden="true">
           <div v-for="i in skeletonCount" :key="i" class="node-item content-skeleton-block">
             <div class="node-card-top">
               <div class="node-meta">
@@ -78,12 +78,22 @@
 
       <!-- 节点列表内容 -->
 
-      <div v-else-if="nodes.length > 0" class="nodes-content">
+      <div v-else-if="nodes.length > 0" class="nodes-content" :class="{ returning }">
 
         <div class="node-summary-bar" aria-live="polite">
-          <span v-if="hasOnlineCount" class="node-summary-tag">
+          <label class="node-filter">
+            <IconServer :size="16" aria-hidden="true" />
+            <span>{{ planId ? selectedPlan?.name || $t('nodes.planFilter') : $t('nodes.allNodes') }}</span>
+            <strong>{{ displayNodes.length }}</strong>
+            <IconChevronDown :size="15" aria-hidden="true" />
+            <select :aria-label="$t('nodes.planFilter')" v-model="planId">
+              <option value="">{{ $t('nodes.allNodes') }}</option>
+              <option v-for="plan in plans" :key="plan.id" :value="String(plan.id)" :disabled="membershipMissing">{{ plan.name }}</option>
+            </select>
+          </label>
+          <span v-if="hasOnlineCount" class="node-summary-tag" :title="$t('site.onlineAccounts')">
             <IconUsers :size="16" />
-            {{ $t('site.onlineAccounts') }}
+            <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
             <span class="node-summary-count">{{ currentOnlineCount }}</span>
           </span>
           <a
@@ -94,11 +104,20 @@
             :aria-label="$t('site.openProbe')"
           >
             <IconExternalLink :size="16" />
-            {{ $t('site.openProbe') }}
+            <span>{{ $t('site.openProbe') }}</span>
+            <span class="probe-short">{{ $t('site.probeShort') }}</span>
           </a>
         </div>
 
-        <div class="node-items">
+        <div v-if="plansFailed || membershipMissing" class="node-filter-message" role="status">
+          {{ $t('shop.nodesFailed') }}
+          <button v-if="plansFailed" type="button" @click="fetchPlanOptions">{{ $t('common.retry') }}</button>
+        </div>
+        <div v-if="planId && (membershipMissing || !displayNodes.length)" class="node-filter-message">
+          <span v-if="!membershipMissing">{{ $t('nodes.noNodes') }}</span>
+          <button type="button" @click="planId = ''">{{ $t('nodes.allNodes') }}</button>
+        </div>
+        <div v-else class="node-items">
 
           <div v-for="node in displayNodes" :key="node.id" class="node-item">
             <div class="node-card-top">
@@ -184,9 +203,11 @@
 <script setup>
 import { localizeText } from '@/utils/localizedContent';
 
-import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
+import { ref, computed, onActivated, onDeactivated, onUnmounted, inject, watch } from 'vue';
 
-import { useWindowSize } from '@vueuse/core';
+import { useResizeObserver, useWindowSize } from '@vueuse/core';
+import { useRoute, useRouter } from 'vue-router';
+import { fetchPlans } from '@/api/shop';
 import { useI18n } from 'vue-i18n';
 
 import { 
@@ -196,6 +217,7 @@ import {
   IconServer,
 
   IconUsers,
+  IconChevronDown,
 
   IconDotsVertical,
 
@@ -203,6 +225,7 @@ import {
 
 } from '@tabler/icons-vue';
 
+import { guestCacheTTL } from '@/api/client/guestCache';
 import { fetchNodeMachine, fetchServerNodes } from '@/api/servers';
 
 
@@ -224,9 +247,14 @@ const $toast = inject('$toast');
 const auth = useAuthStore();
 
 const loading = ref(true);
-const { width, height } = useWindowSize();
+const { height } = useWindowSize();
+const skeletonGrid = ref(null);
+const skeletonColumns = ref(1);
+useResizeObserver(skeletonGrid, ([{ target }]) => {
+  skeletonColumns.value = getComputedStyle(target).gridTemplateColumns.split(' ').length;
+});
 const skeletonCount = computed(() => {
-  const columns = width.value >= 1024 ? 4 : width.value >= 768 ? 2 : 1;
+  const columns = skeletonColumns.value;
   // Reserve one row for the page header and summary. Include the grid gap in each row.
   const rowHeight = columns === 1 ? 90 + 12 : 104 + 16;
   return columns * Math.max(1, Math.ceil(height.value / rowHeight) - 1);
@@ -235,7 +263,32 @@ const skeletonCount = computed(() => {
 const error = ref('');
 
 const nodes = ref([]);
-const displayNodes = computed(() => nodes.value.map(node => ({
+const route = useRoute();
+const router = useRouter();
+const plans = ref([]);
+const plansFailed = ref(false);
+const planId = computed({
+  get: () => typeof route.query.plan === 'string' ? route.query.plan : '',
+  set: id => router.replace({ path: route.path, query: { ...route.query, plan: id || undefined } })
+});
+const membershipMissing = computed(() => nodes.value.some(node => !Array.isArray(node.plan_ids)));
+const selectedPlan = computed(() => plans.value.find(plan => String(plan.id) === planId.value));
+const fetchPlanOptions = async () => {
+  plansFailed.value = false;
+  try {
+    const { data } = await fetchPlans();
+    if (!Array.isArray(data)) throw new Error();
+    plans.value = data;
+  } catch {
+    plansFailed.value = true;
+  }
+};
+const filteredNodes = computed(() => {
+  if (!planId.value) return nodes.value;
+  if (membershipMissing.value) return [];
+  return nodes.value.filter(node => node.plan_ids.some(id => String(id) === planId.value));
+});
+const displayNodes = computed(() => filteredNodes.value.map(node => ({
   ...node, displayName: formatNodeName(translateContent(node.name)), tags: formatNodeTags(node)
 })));
 
@@ -358,61 +411,44 @@ watch(() => auth.token, (_, previous) => {
   selectedMachineDetail.value = null;
 });
 
+const returning = ref(false);
+let active = false;
+let fetching = false;
+let freshUntil = 0;
+
 const fetchNodes = async () => {
-
-  loading.value = true;
-
+  if (fetching || Date.now() < freshUntil) return;
+  fetching = true;
+  loading.value = !freshUntil;
   error.value = '';
-
-
-
   try {
-
     const result = await fetchServerNodes();
-
-    
-
-    backendOnlineTotal.value = normalizeOnlineCount(result?.online_total);
-
-    if (result && result.data) {
-
-      nodes.value = result.data;
-
-    } else {
-
-      nodes.value = [];
-
-    }
-
+    if (!Array.isArray(result?.data)) throw new Error(t('common.networkError'));
+    nodes.value = result.data;
+    backendOnlineTotal.value = normalizeOnlineCount(result.online_total);
+    freshUntil = Date.now() + guestCacheTTL['/guest/server/fetch'];
   } catch (err) {
-
-    console.error('Failed to fetch nodes:', err);
-
-    error.value = err.response?.message || (err && err.message ? err.message : t('common.networkError') || '网络错误');
-
-    
-
-    if ($toast) {
-
-      $toast.error(error.value);
-
-    }
-
+    const message = err.response?.message || err.message || t('common.networkError');
+    if (!freshUntil) error.value = message;
+    if (active) $toast?.error(message);
   } finally {
-
+    fetching = false;
     loading.value = false;
-
   }
-
 };
 
-
-
-onMounted(() => {
-
+onActivated(() => {
+  active = true;
+  if (!plans.value.length || Date.now() >= freshUntil) fetchPlanOptions();
   fetchNodes();
+});
 
-
+onDeactivated(() => {
+  active = false;
+  returning.value = !!freshUntil;
+  closeNodeDetail();
+  selectedNode.value = null;
+  selectedMachineDetail.value = null;
 });
 
 </script>
@@ -468,7 +504,7 @@ onMounted(() => {
     animation: placeholder-in var(--motion-fast) ease-out 120ms backwards;
   }
 
-  .nodes-content:not(.content-skeleton) :is(.node-meta, .node-actions, .node-tags, .node-summary-bar) {
+  .nodes-content:not(.content-skeleton, .returning) :is(.node-meta, .node-actions, .node-tags, .node-summary-bar) {
     animation: nodes-in var(--motion-fast) ease-out;
   }
 }
@@ -483,18 +519,10 @@ onMounted(() => {
 
   position: relative;
   color: var(--text-color);
-  padding: 1.25rem;
+  padding: 20px;
 
-  padding-bottom: 0;
-
-  
-
-  @media (min-width: 768px) {
-
-    padding: 2rem;
-
-    padding-bottom: 3rem; 
-
+  @media (max-width: 768px) {
+    padding: 0;
   }
 
 }
@@ -503,7 +531,7 @@ onMounted(() => {
 
 .nodes-inner {
 
-  max-width: 1600px;
+  max-width: 1200px;
 
   margin: 0 auto;
 
@@ -605,8 +633,6 @@ onMounted(() => {
 
   gap: 1.5rem;
 
-  max-width: 1600px;
-
   width: 100%;
 
   margin: 0 auto;
@@ -652,6 +678,30 @@ onMounted(() => {
   margin: 0 0 2px;
 }
 
+.node-filter {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--theme-color-rgb), .2);
+  background: rgba(var(--theme-color-rgb), .065);
+  color: var(--accent-ink, var(--theme-color));
+  font-size: 13px;
+  font-weight: 600;
+  span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  svg, strong { flex: none; }
+  strong { font-variant-numeric: tabular-nums; }
+  select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  &:focus-within { outline: 2px solid var(--theme-color); outline-offset: 2px; }
+}
+.node-filter-message {
+  text-align: center; font-size: 14px; color: var(--secondary-text-color); padding: 14px;
+  button { cursor: pointer; background: transparent; border: none; color: var(--accent-ink, var(--theme-color)); }
+}
 .node-summary-tag,
 .node-probe-link {
   display: inline-flex;
@@ -1158,7 +1208,7 @@ onMounted(() => {
 
   .node-items {
 
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(260px, 25% - 12px), 1fr));
 
   }
 
@@ -1570,11 +1620,19 @@ onMounted(() => {
   text-overflow: ellipsis;
 }
 
+.probe-short { display: none; }
+@media (max-width: 520px) {
+  .node-summary-bar { gap: 6px; }
+  .node-summary-bar :is(.node-summary-tag, .node-filter, .node-probe-link) { gap: 4px; padding: 0 8px; font-size: 12px; }
+  .node-summary-tag .summary-label { display: none; }
+  .node-summary-bar .node-summary-tag svg, .node-summary-bar .node-probe-link svg { padding: 0; width: 16px; height: 16px; background: none; }
+  .node-filter { flex: 1; span { margin-right: auto; } }
+  @media (max-width: 355px) { .node-filter svg:first-child { display: none; } }
+  .node-probe-link span:not(.probe-short) { display: none; }
+  .node-probe-link .probe-short { display: inline; }
+  @media (max-width: 355px) { .node-probe-link svg { display: none; } }
+}
 @media (max-width: 767px) {
-  .nodes-container {
-    padding-inline: 12px;
-  }
-
   .nodes-container .nodes-content {
     padding-inline: 12px;
   }

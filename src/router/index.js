@@ -1,5 +1,6 @@
 ﻿
 
+import { ref } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
 
 import { SITE_CONFIG, DEFAULT_CONFIG, isBrowserRestricted, TRAFFICLOG_CONFIG, isXiaoV2board, AUTH_LAYOUT_CONFIG, NAVIGATION_CONFIG } from '@/utils/baseConfig';
@@ -462,7 +463,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'nodes.title',
+          titleKey: 'menu.nodes',
 
           requiresAuth: false,
 
@@ -481,7 +482,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'orders.title',
+          titleKey: 'menu.orders',
 
           requiresAuth: true,
 
@@ -500,7 +501,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'tickets.title',
+          titleKey: 'menu.tickets',
 
           requiresAuth: true,
 
@@ -519,7 +520,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'tickets.title',
+          titleKey: 'menu.tickets',
 
           requiresAuth: true,
 
@@ -538,7 +539,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'profile.title',
+          titleKey: 'menu.profile',
 
           requiresAuth: true,
 
@@ -557,7 +558,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'trafficLog.title',
+          titleKey: 'menu.traffic',
 
           requiresAuth: true,
 
@@ -590,7 +591,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'wallet.deposit.title',
+          titleKey: 'menu.wallet',
 
           requiresAuth: true,
 
@@ -639,6 +640,8 @@ const routes = [
 
 
 
+export const loginPromptOpen = ref(false);
+
 const router = createRouter({
 
   history: createWebHashHistory(),
@@ -646,7 +649,7 @@ const router = createRouter({
   routes,
 
   scrollBehavior() {
-
+    document.body.scrollTop = 0;
     return { top: 0 };
 
   }
@@ -697,6 +700,20 @@ router.beforeEach(async (to, from, next) => {
 
   
 
+  const token = localStorage.getItem('token');
+  if (to.meta.requiresAuth && !token) {
+    if (from.name && from.name !== 'ApiValidation') {
+      loginPromptOpen.value = true;
+      next(false);
+    } else {
+      // A direct link needs a public page behind the prompt.
+      const shopping = to.name === 'OrderConfirm' || to.name === 'Payment';
+      next({ name: shopping ? 'Shop' : 'More', replace: true });
+    }
+    return;
+  }
+  loginPromptOpen.value = !token && !!to.redirectedFrom?.meta.requiresAuth;
+
   const getTitle = () => {
 
     if (to.meta.titleKey) {
@@ -725,10 +742,6 @@ router.beforeEach(async (to, from, next) => {
 
   
 
-  const token = localStorage.getItem('token');
-
-  
-
   const loginStatusChanged = 
 
     (from.meta.requiresAuth && !to.meta.requiresAuth) || 
@@ -751,11 +764,7 @@ router.beforeEach(async (to, from, next) => {
 
   
 
-  if (to.meta.requiresAuth && !token) {
-
-    next({ name: 'Login' });
-
-  } else if (to.path === '/login' && token) {
+  if (to.path === '/login' && token) {
 
     next({ path: '/dashboard' });
 

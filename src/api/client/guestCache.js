@@ -3,6 +3,7 @@ const entries = new Map();
 export const guestCacheTTL = {
   '/guest/comm/config': 60000,
   '/guest/plan/fetch': 30000,
+  '/guest/plan/fetch?pricing_quote=1': 30000,
   '/guest/server/fetch': 15000
 };
 

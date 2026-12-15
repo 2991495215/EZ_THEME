@@ -1,4 +1,5 @@
 <template>
+  <Teleport to="body">
   <transition name="fade">
     <div v-if="show" class="node-detail-modal-overlay" @click.self="close">
       <div class="node-detail-modal-container">
@@ -136,6 +137,9 @@
                   <div v-if="!trafficQuota.limit_bytes || trafficQuota.used_bytes != null" class="probe-meter" aria-hidden="true">
                     <span v-if="trafficQuota.limit_bytes" :style="{ width: meterWidth(100 * trafficQuota.used_bytes / trafficQuota.limit_bytes), backgroundColor: '#f59e0b' }"></span>
                   </div>
+                  <small v-if="trafficQuota.next_reset_date" class="probe-reset">
+                    {{ t('site.nextReset') }} <time :datetime="trafficQuota.next_reset_date">{{ trafficQuota.next_reset_date }}</time>
+                  </small>
                   <small v-if="trafficQuota.status">{{ t('site.traffic_' + trafficQuota.status) }}</small>
                 </section>
 
@@ -187,6 +191,7 @@
       </div>
     </div>
   </transition>
+  </Teleport>
 </template>
 
 <script setup>
@@ -769,6 +774,11 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+:global(html:has(.node-detail-modal-overlay)),
+:global(body:has(.node-detail-modal-overlay)) {
+  overflow: hidden !important;
+}
+
 .node-detail-modal-overlay {
   --node-modal-surface: #ffffff;
   --node-modal-header-surface: #ffffff;
@@ -825,7 +835,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  max-height: min(88vh, 760px);
+  max-height: min(100%, 88vh, 760px);
   animation: modal-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -991,6 +1001,8 @@ onBeforeUnmount(() => {
 
 .node-detail-modal-body {
   padding: 20px;
+  min-height: 0;
+  overscroll-behavior-y: contain;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1295,6 +1307,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
 
+  .probe-reset {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    time { color: var(--text-color); font-variant-numeric: tabular-nums; }
+  }
+
   strong {
     flex-shrink: 0;
     font-size: 13px;
@@ -1442,15 +1463,26 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 540px) {
   .node-detail-modal-overlay {
     align-items: center;
-    padding: 20px;
+    height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   }
 
   .node-detail-modal-container {
     max-width: 620px;
+    max-height: min(100%, 86dvh);
   }
+
+  .modal-close-btn { width: 40px; height: 40px; background: var(--node-modal-soft-surface); }
+  .node-detail-modal-header { padding: 10px 14px; }
+  .modal-title { font-size: 16px; }
+  .node-detail-modal-body { padding: 14px; gap: 12px; }
+}
+
+@media (max-width: 820px) {
 
   .probe-dashboard-grid {
     grid-template-columns: 1fr;
@@ -1470,20 +1502,8 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 480px) {
-  .node-detail-modal-overlay {
-    padding: 10px;
-    align-items: center;
-  }
-
-  .node-detail-modal-container {
-    margin: 0;
-    max-height: calc(92vh - 40px);
-  }
-
-  .node-detail-modal-header,
-  .node-detail-modal-body {
-    padding: 16px;
-  }
+  .modal-title-icon { display: none; }
+  .modal-header-actions { margin-left: 6px; gap: 6px; }
 
   .modal-probe-link {
     width: 36px;
@@ -1503,7 +1523,7 @@ onBeforeUnmount(() => {
   }
 
   .probe-trend-panel {
-    min-height: 760px;
+    min-height: auto;
   }
 
   .probe-chart-grid {
@@ -1511,11 +1531,11 @@ onBeforeUnmount(() => {
   }
 
   .probe-chart-card {
-    min-height: 170px;
+    min-height: 154px;
   }
 
   .probe-chart-canvas {
-    min-height: 132px;
+    min-height: 116px;
   }
 
   .probe-server-head {

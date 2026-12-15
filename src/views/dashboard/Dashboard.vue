@@ -18,42 +18,6 @@
         </div>
       </AppCard>
 
-      <!-- 通知区域 -->
-      <!-- 待处理事项提示 -->
-      <AppCard v-if="hasPendingItems" class="dashboard-card pending-items-card"
-           hoverable no-padding>
-        <div class="card-header">
-          <h2 class="card-title">{{ $t('dashboard.pendingItems') }}</h2>
-        </div>
-        <div class="card-body">
-          <div class="pending-items-list">
-            <div v-if="userStats.pendingOrders > 0" class="pending-item" @click="router.push('/orders')">
-              <div class="pending-icon">
-                <IconShoppingCart :size="20"/>
-              </div>
-              <div class="pending-info">
-                <span class="">{{ $t('dashboard.pendingOrders') }} ({{ userStats.pendingOrders }})</span>
-              </div>
-              <div class="pending-action">
-                <IconChevronRight :size="16"/>
-              </div>
-            </div>
-
-            <div v-if="userStats.pendingTickets > 0" class="pending-item" @click="goToSupport">
-              <div class="pending-icon">
-                <IconMessage :size="20"/>
-              </div>
-              <div class="pending-info">
-                <span class="">{{ $t('dashboard.pendingTickets') }} ({{ userStats.pendingTickets }})</span>
-              </div>
-              <div class="pending-action">
-                <IconChevronRight :size="16"/>
-              </div>
-            </div>
-          </div>
-        </div>
-      </AppCard>
-
       <AppCard class="dashboard-card notice-card"
            v-if="loading.notices || notices?.data?.length > 0" hoverable no-padding>
         <div class="card-header">
@@ -65,6 +29,7 @@
         <div v-if="loading.notices" class="card-body skeleton-loading">
           <div class="notice-item content-skeleton" aria-hidden="true">
             <div class="notice-title content-skeleton-block" style="width: 58%; height: 1lh"></div>
+            <div class="notice-preview content-skeleton-block"></div>
             <div class="notice-footer">
               <div class="notice-date content-skeleton-block" style="width: 6rem; height: 1lh"></div>
               <div class="notice-nav">
@@ -77,6 +42,7 @@
           <transition :name="noticeSlide" mode="out-in">
             <div class="notice-item" v-if="notices.data[currentNoticeIndex]" :key="currentNoticeIndex">
               <div class="notice-title">{{ notices.data[currentNoticeIndex].title }}</div>
+              <p class="notice-preview">{{ noticePreview }}</p>
               <div class="notice-footer">
                 <div class="notice-date">{{ formatDate(notices.data[currentNoticeIndex].created_at) }}</div>
                 <div class="notice-nav">
@@ -124,7 +90,7 @@
               <div class="notice-modal-content" :key="currentNoticeIndex">
                 <div v-html="processedNoticeContent" class="notice-content"></div>
               </div>
-              <div class="notice-modal-footer">
+              <div v-if="notices.data.length > 1" class="notice-modal-footer">
                 <button class="popup-action-btn adaptive-btn" @click="prevNotice"
                         :disabled="currentNoticeIndex <= 0">
                   <IconChevronLeft :size="16"/>
@@ -135,262 +101,212 @@
                   {{ $t('common.nextNotice') }}
                   <IconChevronRight :size="16"/>
                 </button>
-                <button class="popup-action-btn adaptive-btn" @click="closeNoticeModal">
-                  {{ $t('common.close') }}
-                </button>
               </div>
             </div>
           </transition>
         </dialog>
       </transition>
 
-      <!-- 套餐信息卡片 -->
-      <AppCard v-if="hasPlan" class="dashboard-card subscription-card"
+      <!-- 待处理事项提示 -->
+      <AppCard v-if="hasPendingItems" class="dashboard-card pending-items-card"
            hoverable no-padding>
-        <div v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)" class="skeleton-card content-skeleton" aria-hidden="true">
-            <div class="card-header"><div class="content-skeleton-block" style="width: 7rem; height: 27px"></div></div>
-            <div class="card-body">
-              <div class="subscription-info">
-                <div v-for="i in 3" :key="i" class="info-item">
-                  <div class="info-label content-skeleton-block" style="width: 4rem; height: 1lh"></div>
-                  <div class="info-value content-skeleton-block" style="width: 7rem; height: 1lh"></div>
+        <div class="card-header">
+          <h2 class="card-title">{{ $t('dashboard.pendingItems') }}</h2>
+        </div>
+        <div class="card-body">
+          <div class="pending-items-list">
+            <div v-if="userStats.pendingOrders > 0" class="pending-item" @click="router.push('/orders')">
+              <div class="pending-icon">
+                <IconShoppingCart :size="20"/>
+              </div>
+              <div class="pending-info">
+                <span class="">{{ $t('dashboard.pendingOrders') }} ({{ userStats.pendingOrders }})</span>
+              </div>
+              <div class="pending-action">
+                <IconChevronRight :size="16"/>
+              </div>
+            </div>
+
+            <div v-if="userStats.pendingTickets > 0" class="pending-item" @click="goToSupport">
+              <div class="pending-icon">
+                <IconHeadset :size="20"/>
+              </div>
+              <div class="pending-info">
+                <span class="">{{ $t('dashboard.pendingTickets') }} ({{ userStats.pendingTickets }})</span>
+              </div>
+              <div class="pending-action">
+                <IconChevronRight :size="16"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </AppCard>
+
+      <div v-if="hasPlan && (overviewLoading || (loadedReads.userInfo && loadedReads.subscribe))"
+           class="plan-overview" :aria-busy="overviewLoading">
+        <AppCard class="dashboard-card subscription-card" no-padding>
+          <div v-if="overviewLoading" class="skeleton-card content-skeleton" aria-hidden="true">
+            <div class="plan-heading">
+              <div class="content-skeleton-block" style="width: 11rem; height: 50px"></div>
+              <div class="subscription-actions">
+                <div class="content-skeleton-block"></div>
+              </div>
+            </div>
+            <div class="traffic-summary content-skeleton-block"></div>
+          </div>
+          <template v-else>
+            <div class="plan-heading">
+              <div class="plan-identity">
+                <span class="plan-symbol"><IconPackage :size="25"/></span>
+                <div>
+                  <h2>{{ userPlan.name || $t('dashboard.noSubscription') }}</h2>
+                  <div class="plan-validity" :class="{ warning: isExpiringSoon, depleted: isExpired }">
+                    <template v-if="userPlan.isExpireDatePermanent">{{ $t('dashboard.permanent') }}</template>
+                    <template v-else-if="userPlan.expireDate">
+                      <span>{{ $t(isExpired ? 'dashboard.expiredOn' : 'dashboard.expiresOn', { date: userPlan.expireDate }) }}</span>
+                      <span v-if="!isExpired">{{ $t('dashboard.daysLeft', { count: Number(userStats.remainingDays) }) }}</span>
+                    </template>
+                  </div>
                 </div>
               </div>
-              <div class="subscription-actions">
-                <div v-for="i in 3" :key="i" class="content-skeleton-block"></div>
-              </div>
-            </div>
-          </div>
-        <template v-else>
-          <div class="card-header">
-            <h2 class="card-title">{{ $t('dashboard.subscriptionInfo') }}</h2>
-          </div>
-          <div class="card-body">
-            <div class="subscription-info">
-              <div class="info-item">
-                <span class="info-label">{{ $t('dashboard.planName') }}</span>
-                <span class="info-value">{{ userPlan.name || $t('dashboard.noSubscription') }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">{{ $t('dashboard.expiryDate') }}</span>
-                <span class="info-value">
-                  {{
-                    userPlan.isExpireDatePermanent ? $t('dashboard.permanent') : (userPlan.expireDate || $t('dashboard.none'))
-                  }}
-                </span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">{{ $t('dashboard.planTraffic') }}</span>
-                <span class="info-value">{{ userPlan.totalTraffic || '0 GB' }}</span>
-              </div>
-              <!-- 添加下次重置时间，只有当resetDay存在时才显示 -->
-              <div class="info-item" v-if="userPlan.resetDay">
-                <span class="info-label">{{ $t('dashboard.nextResetTime') }}</span>
-                <span class="info-value">{{ userPlan.resetDay }} {{ $t('dashboard.days') }}</span>
-              </div>
-              <!-- 添加在线设备信息，仅当面板类型为 Xiao-board 时显示 -->
-              <div class="info-item" v-if="showDeviceLimit">
-                <span class="info-label">{{ $t('dashboard.deviceLimit') }}</span>
-                <span class="info-value">
-                  {{
-                    userPlan.deviceLimit === null ? `${userPlan.aliveIp} / ${$t('dashboard.unlimited')}` : `${userPlan.aliveIp} / ${userPlan.deviceLimit}`
-                  }}
-                </span>
-              </div>
-            </div>
-            <div class="subscription-actions">
-              <button v-if="showImportSubscription" class="btn-outline" :class="{
-                'btn-active': showImportCard,
-                'btn-highlight-btnbgcolor': DASHBOARD_CONFIG.importButtonHighlightBtnbgcolor
-              }" @click="toggleImportCard">
-                <IconShare :size="16" class="btn-icon"/>
-                <span class="">{{ $t('dashboard.importSubscription') }}</span>
-              </button>
-              <button
-                  v-if="showRenewPlanButton"
-                  class="btn-outline renew-plan-btn"
-                  :class="{
-                  'renew-warning': isExpiringSoon && !isExpired,
-                  'renew-danger': isExpired
-                }"
-                  @click="renewPlan"
-              >
-                <IconShoppingCart :size="16" class="btn-icon"/>
-                <span class="">{{ $t('dashboard.renewPlan') }}</span>
-              </button>
-              <!-- 重置流量按钮 - 根据配置和流量状态显示 -->
-              <button
-                  v-if="showResetTrafficButton"
-                  class="btn-outline reset-traffic-btn"
-                  :class="{
-                  'reset-warning': isLowTraffic && !isTrafficDepleted,
-                  'reset-danger': isTrafficDepleted
-                }"
-                  @click="openResetTrafficModal"
-              >
-                <IconRefresh :size="16" class="btn-icon"/>
-                <span class="">{{ $t('dashboard.resetTraffic') }}</span>
+              <div v-if="showRenewPlanButton || showResetTrafficButton" class="subscription-actions">
+                <button
+                    v-if="showRenewPlanButton"
+                    class="btn-outline renew-plan-btn"
+                    :class="{
+                    'renew-warning': isExpiringSoon && !isExpired,
+                    'renew-danger': isExpired
+                  }"
+                    @click="renewPlan"
+                >
+                  <IconShoppingCart :size="16" class="btn-icon"/>
+                  <span class="">{{ $t('dashboard.renewPlan') }}</span>
+                </button>
+                <!-- 重置流量按钮 - 根据配置和流量状态显示 -->
+                <button
+                    v-if="showResetTrafficButton"
+                    class="btn-outline reset-traffic-btn"
+                    :class="{
+                    'reset-warning': isLowTraffic && !isTrafficDepleted,
+                    'reset-danger': isTrafficDepleted
+                  }"
+                    @click="openResetTrafficModal"
+                >
+                  <IconRefresh :size="16" class="btn-icon"/>
+                  <span class="">{{ $t('dashboard.resetTraffic') }}</span>
 
+                </button>
+                <button class="btn-outline" v-if="allowNewPeriod==='1'&&showResetTrafficButton" @click="showPopup=true">
+                  <IconCalendarPlus :size="16" class="btn-icon"/>
+                  <span>{{ $t('dashboard.activateDataCycleInAdvance') }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="traffic-summary" :class="{ warning: isLowTraffic, depleted: isTrafficDepleted }">
+              <div class="traffic-caption">
+                <span>{{ $t('dashboard.remainingTraffic') }}</span>
+                <span v-if="userPlan.resetDay" class="traffic-reset">
+                  <IconRefresh :size="14"/>{{ $t('dashboard.resetsIn', { count: Number(userPlan.resetDay) }) }}
+                </span>
+              </div>
+              <div class="traffic-amount">
+                <strong>{{ userStats.remainingTraffic || '—' }}</strong>
+                <span v-if="userPlan.totalTraffic">/ {{ userPlan.totalTraffic }}</span>
+              </div>
+              <div class="traffic-track" role="meter" :aria-label="$t('dashboard.remainingTraffic')"
+                   aria-valuemin="0" aria-valuemax="100" :aria-valuenow="trafficPercentage">
+                <div :style="{ width: trafficPercentage + '%' }"></div>
+              </div>
+            </div>
+          </template>
+        </AppCard>
+        <AppCard class="dashboard-card account-summary" no-padding>
+          <template v-if="overviewLoading">
+            <div class="content-skeleton-block" style="width: 65%; height: 34px" aria-hidden="true"></div>
+            <div class="content-skeleton-block" style="height: 56px" aria-hidden="true"></div>
+            <div class="account-shortcuts content-skeleton-block" aria-hidden="true"></div>
+          </template>
+          <template v-else>
+            <router-link class="account-identity" to="/profile">
+              <span class="account-initial" aria-hidden="true"><component v-if="avatarIcon" :is="avatarIcon" :size="20"/><template v-else>{{ accountName.charAt(0).toUpperCase() }}</template></span>
+              <strong :title="accountName">{{ accountName }}</strong>
+              <IconChevronRight :size="16"/>
+            </router-link>
+            <div class="account-metrics">
+              <component :is="isXiaoPanel ? 'button' : 'div'" class="account-balance" @click="isXiaoPanel && navigateToDeposit()">
+                <span><IconWallet :size="16"/>{{ $t('dashboard.accountBalance') }}<IconChevronRight v-if="isXiaoPanel" :size="14"/></span>
+                <strong>{{ userStats.accountBalance }}</strong>
+              </component>
+              <div v-if="DASHBOARD_CONFIG.showOnlineDevicesLimit" class="online-devices">
+                <span><IconDevices :size="16"/>{{ $t('dashboard.deviceLimit') }}</span>
+                <strong>{{ userPlan.onlineCount ?? '—' }}<small v-if="userPlan.deviceLimit !== undefined"> / {{ userPlan.deviceLimit || '∞' }}</small></strong>
+              </div>
+            </div>
+            <div class="account-shortcuts">
+              <button type="button" @click="openDocumentation"><IconFileText :size="17"/>{{ $t('menu.docs') }}</button>
+              <button type="button" @click="goToSupport"><IconHeadset :size="17"/>{{ $t('menu.tickets') }}</button>
+            </div>
+          </template>
+        </AppCard>
+      </div>
+      <AppCard v-if="hasPlan && showImportSubscription && (overviewLoading || canImport)" id="subscription-import"
+               class="dashboard-card import-card" no-padding>
+        <div v-if="overviewLoading" class="import-skeleton content-skeleton" aria-hidden="true">
+          <div class="content-skeleton-block"></div><div class="content-skeleton-block"></div>
+        </div>
+        <template v-else>
+          <div class="import-source">
+            <div class="import-heading">
+              <h2><IconShare :size="19"/>{{ $t('dashboard.importSubscription') }}</h2>
+              <small v-if="currentProbe != null" class="subscription-link-status" aria-live="polite"
+                     :class="probeClass(currentProbe)" :title="probeLabel(currentProbe)">
+                <IconAlertTriangle v-if="currentProbe === 'probeFailed'" :size="14"/>
+                <span>{{ currentProbe === 'probeFailed' && subscriptionEntries.length > 1 ? $t('dashboard.probeSwitchHint') : probeLabel(currentProbe) }}</span>
+              </small>
+            </div>
+            <div class="subscription-link-display">
+              <span class="subscription-link-value">{{ revealSubscription ? selectedSubscriptionUrl : '••••••••••••' }}</span>
+              <button type="button" class="link-visibility" :aria-label="$t(revealSubscription ? 'dashboard.hideLink' : 'dashboard.showLink')"
+                      :aria-pressed="revealSubscription" @click="revealSubscription = !revealSubscription">
+                <IconEyeOff v-if="revealSubscription" :size="17"/><IconEye v-else :size="17"/>
               </button>
-              <button class="btn-outline" v-if="allowNewPeriod==='1'&&showResetTrafficButton" @click="showPopup=true">
-                <IconCalendarPlus :size="16" class="btn-icon"/>
-                <span>{{ $t('dashboard.activateDataCycleInAdvance') }}</span>
+            </div>
+            <div class="import-actions">
+              <button type="button" class="subscription-link-button copy-action" :aria-label="$t(subscriptionCopyLabel)"
+                      @click="copySubscriptionUrl(selectedSubscriptionUrl)">
+                <IconCopy :size="16"/>{{ $t(subscriptionCopyLabel === 'dashboard.copiedSubscription' ? subscriptionCopyLabel : 'dashboard.copyLink') }}
               </button>
-              <button class="btn-outline" @click="goToSupport">
-                <IconMessage :size="16" class="btn-icon"/>
-                <span class="">{{ $t('dashboard.ticketSupport') }}</span>
+              <button ref="qrTrigger" type="button" class="subscription-link-button qrcode-action" aria-haspopup="dialog"
+                      :aria-label="$t('dashboard.scanQRCode')" @click="showQrCode = true">
+                <IconQrcode :size="17"/>{{ $t('dashboard.qrCode') }}
               </button>
+              <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
+                      aria-haspopup="dialog" @click="showBackupSubscriptions = true">
+                <IconRefresh :size="16"/>{{ $t('dashboard.changeSubscriptionDomain') }}
+              </button>
+            </div>
+          </div>
+          <div class="import-clients">
+            <div class="platform-selector" role="group" :aria-label="$t('site.selectPlatform')" :style="{ '--selected': importIndex }">
+              <button v-for="(platform, index) in clientGuidePlatforms" :key="platform.id" type="button" class="platform-button"
+                      :aria-pressed="importIndex === index" @click="selectImportPlatform(index)">
+                <component :is="platform.icon" :size="platform.iconSize"/>{{ $t(platform.label) }}
+              </button>
+            </div>
+            <div class="import-panels" :class="{ backwards: importBackwards }">
+              <Transition name="client-slide" @before-leave="el => el.inert = true">
+                <div :key="importIndex" class="platform-options">
+                  <button v-for="client in importClients" :key="client.name" type="button" class="platform-option"
+                          :aria-label="$t('dashboard.importSubscription') + ' · ' + client.name" @click="importToClient(client.importId)">
+                    <img :src="client.icon" alt=""/><span>{{ client.name }}</span>
+                  </button>
+                  <span v-if="!importClients.length" class="no-clients-message">{{ $t('dashboard.noClientsAvailable') }}</span>
+                </div>
+              </Transition>
             </div>
           </div>
         </template>
       </AppCard>
-
-      <!-- 订阅导入卡片 -->
-      <transition name="slide-fade">
-        <AppCard v-if="showImportCard && userPlan.subscribeUrl" class="dashboard-card import-card" hoverable no-padding>
-          <div class="card-header">
-            <h2 class="card-title">{{ $t('dashboard.importSubscription') }}</h2>
-            <button class="close-btn" @click="showImportCard = false">
-              <span class="close-icon"></span>
-            </button>
-          </div>
-          <div class="card-body">
-            <div class="subscription-link-row">
-              <div class="subscription-link-display">
-                <div class="subscription-link-value">{{ selectedSubscriptionUrl }}</div>
-                <small v-if="currentSubscriptionHost" class="subscription-link-status" aria-live="polite"
-                       :class="probeClass(subscriptionStatus[currentSubscriptionHost])">
-                  {{ probeLabel(subscriptionStatus[currentSubscriptionHost]) }}{{ subscriptionStatus[currentSubscriptionHost] === 'probeFailed' && subscriptionEntries.length > 1 ? $t('dashboard.probeSwitchHint') : '' }}
-                </small>
-              </div>
-              <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
-                      aria-haspopup="dialog" @click="showBackupSubscriptions = true">
-                {{ $t('dashboard.changeSubscriptionDomain') }}
-              </button>
-              <button ref="qrTrigger" type="button" class="subscription-link-button qrcode-action" aria-haspopup="dialog"
-                      :title="$t('dashboard.scanQRCode')" :aria-label="$t('dashboard.scanQRCode')" @click="showQrCode = true">
-                <IconQrcode :size="20"/>
-              </button>
-              <button type="button" class="subscription-link-button copy-action"
-                      :title="$t(subscriptionCopyLabel)" :aria-label="$t(subscriptionCopyLabel)"
-                      @click="copySubscriptionUrl(selectedSubscriptionUrl)">
-                <IconCopy :size="20"/>
-              </button>
-            </div>
-
-            <!-- 平台选择器 -->
-            <div class="platform-selector">
-              <button
-                  v-for="platform in platforms"
-                  :key="platform.id"
-                  class="platform-button"
-                  :class="{ 'active': activePlatform === platform.id }"
-                  @click="activePlatform = platform.id"
-              >
-                <component :is="platform.icon" :size="16"/>
-                <span>{{ $t(`platforms.${platform.id}`) }}</span>
-              </button>
-            </div>
-
-            <!-- iOS平台选项 -->
-            <div v-if="activePlatform === 'ios'" class="platform-section">
-              <div class="platform-title">iOS</div>
-              <div v-if="hasIOSClients" class="platform-options">
-                <div v-if="clientConfig.showShadowrocket" class="platform-option"
-                     @click="importToClient('shadowrocket')">
-                  <img :src="shadowrocketIcon" class="client-icon" alt="Shadowrocket"/>
-                  <span>Shadowrocket</span>
-                </div>
-              </div>
-              <div v-else class="no-clients-message">
-                <p>{{ $t('dashboard.noClientsAvailable') }}</p>
-              </div>
-            </div>
-
-            <!-- Android平台选项 -->
-            <div v-if="activePlatform === 'android'" class="platform-section">
-              <div class="platform-title">Android</div>
-              <div v-if="hasAndroidClients" class="platform-options">
-                <div v-if="clientConfig.showFlClashAndroid" class="platform-option" @click="importToClient('flclash')">
-                  <img :src="flclashIcon" class="client-icon" alt="FlClash"/>
-                  <span>FlClash</span>
-                </div>
-                <div v-if="clientConfig.showV2rayNG" class="platform-option" @click="importToClient('v2rayng')">
-                  <img :src="v2rayNGIcon" class="client-icon" alt="V2rayNG"/>
-                  <span>V2rayNG</span>
-                </div>
-                <div v-if="clientConfig.showClashMetaAndroid" class="platform-option"
-                     @click="importToClient('clash-meta-android')">
-                  <img :src="clashMetaAndroidIcon" class="client-icon" alt="Clash Meta"/>
-                  <span>Clash Meta</span>
-                </div>
-                <div v-if="clientConfig.showNekobox" class="platform-option" @click="importToClient('nekobox')">
-                  <img :src="nekoboxIcon" class="client-icon" alt="Nekobox"/>
-                  <span>Nekobox</span>
-                </div>
-                <div v-if="clientConfig.showSingboxAndroid" class="platform-option"
-                     @click="importToClient('singbox-android')">
-                  <img :src="singboxAndroidIcon" class="client-icon" alt="Singbox"/>
-                  <span>Singbox</span>
-                </div>
-              </div>
-              <div v-else class="no-clients-message">
-                <p>{{ $t('dashboard.noClientsAvailable') }}</p>
-              </div>
-            </div>
-
-            <!-- Windows平台选项 -->
-            <div v-if="activePlatform === 'windows'" class="platform-section">
-              <div class="platform-title">Windows</div>
-              <div v-if="hasWindowsClients" class="platform-options">
-                <div v-if="clientConfig.showFlClashWindows" class="platform-option" @click="importToClient('flclash')">
-                  <img :src="flclashIcon" class="client-icon" alt="FlClash"/>
-                  <span>FlClash</span>
-                </div>
-                <div v-if="clientConfig.showClashVergeWindows" class="platform-option" @click="importToClient('clashverge')">
-                  <img :src="clashvergeIcon" class="client-icon" alt="ClashVerge"/>
-                  <span>ClashVerge</span>
-                </div>
-                <div v-if="clientConfig.showNekoray" class="platform-option" @click="importToClient('nekoray')">
-                  <img :src="nekorayIcon" class="client-icon" alt="Nekoray"/>
-                  <span>Nekoray</span>
-                </div>
-                <div v-if="clientConfig.showSingboxWindows" class="platform-option"
-                     @click="importToClient('singbox-windows')">
-                  <img :src="singboxWindowsIcon" class="client-icon" alt="Singbox"/>
-                  <span>Singbox</span>
-                </div>
-              </div>
-              <div v-else class="no-clients-message">
-                <p>{{ $t('dashboard.noClientsAvailable') }}</p>
-              </div>
-            </div>
-
-            <!-- MacOS平台选项 -->
-            <div v-if="activePlatform === 'macos'" class="platform-section">
-              <div class="platform-title">MacOS</div>
-              <div v-if="hasMacOSClients" class="platform-options">
-                <div v-if="clientConfig.showFlClashMac" class="platform-option" @click="importToClient('flclash')">
-                  <img :src="flclashIcon" class="client-icon" alt="FlClash"/>
-                  <span>FlClash</span>
-                </div>
-                <div v-if="clientConfig.showClashVergeMac" class="platform-option" @click="importToClient('clashverge')">
-                  <img :src="clashvergeIcon" class="client-icon" alt="ClashVerge"/>
-                  <span>ClashVerge</span>
-                </div>
-                <div v-if="clientConfig.showSingboxMac" class="platform-option"
-                     @click="importToClient('singbox-macos')">
-                  <img :src="singboxMacIcon" class="client-icon" alt="Singbox"/>
-                  <span>Singbox</span>
-                </div>
-              </div>
-              <div v-else class="no-clients-message">
-                <p>{{ $t('dashboard.noClientsAvailable') }}</p>
-              </div>
-            </div>
-          </div>
-        </AppCard>
-      </transition>
 
       <transition name="fade">
         <div v-if="showBackupSubscriptions" class="qrcode-modal-overlay" @click="showBackupSubscriptions = false">
@@ -439,117 +355,27 @@
         </div>
       </transition>
 
-      <div class="stats-grid">
-        <template v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)">
-          <AppCard v-for="i in 4" :key="i" class="stats-card skeleton-card" variant="stats" no-padding>
-            <div class="skeleton-icon content-skeleton-block"></div>
-            <div class="skeleton-content">
-              <div class="skeleton-row-sm content-skeleton-block"></div>
-              <div class="skeleton-row-xs content-skeleton-block"></div>
+      <AppCard v-if="!hasPlan && loadedReads.userInfo && !errors.userInfo"
+           class="dashboard-card stats-card no-plan-card" variant="stats" hoverable no-padding>
+        <div class="no-plan-content">
+          <div class="no-plan-icon">
+            <IconShoppingCart :size="45" class="icon-cart"/>
+          </div>
+          <div class="no-plan-message">
+            <div class="no-plan-title">{{ $t('dashboard.noPlanPrompt') }}</div>
+            <div class="no-plan-actions">
+              <button class="action-button primary" @click="goToShop">
+                <IconShoppingBag :size="18" class="btn-icon"/>
+                <span>{{ $t('dashboard.purchasePlan') }}</span>
+              </button>
+              <button class="action-button secondary" @click="goToSupport">
+                <IconHeadset :size="18" class="btn-icon"/>
+                <span>{{ $t('dashboard.ticketSupport') }}</span>
+              </button>
             </div>
-          </AppCard>
-        </template>
-
-        <template v-else-if="!hasPlan && loadedReads.userInfo && !errors.userInfo">
-          <!-- 没有套餐时显示的提示卡片 -->
-          <AppCard class="dashboard-card stats-card no-plan-card"
-               style="grid-column: span 4; margin: 0 auto; max-width: 1200px; width: 100%;" variant="stats" hoverable no-padding>
-            <div class="no-plan-content">
-              <div class="no-plan-icon">
-                <IconShoppingCart :size="45" class="icon-cart"/>
-              </div>
-              <div class="no-plan-message">
-                <div class="no-plan-title">{{ $t('dashboard.noPlanPrompt') }}</div>
-                <div class="no-plan-actions">
-                  <button class="action-button primary" @click="goToShop">
-                    <IconShoppingBag :size="18" class="btn-icon"/>
-                    <span>{{ $t('dashboard.purchasePlan') }}</span>
-                  </button>
-                  <button class="action-button secondary" @click="goToSupport">
-                    <IconMessage :size="18" class="btn-icon"/>
-                    <span>{{ $t('dashboard.ticketSupport') }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </AppCard>
-        </template>
-
-        <template v-else-if="hasPlan && loadedReads.userInfo && loadedReads.subscribe">
-          <AppCard class="stats-card"
-               :class="{
-              'warning-card': isLowTraffic && !isTrafficDepleted,
-              'danger-card': isTrafficDepleted
-            }"
-               variant="stats" hoverable no-padding>
-            <div class="stats-icon">
-              <IconTransferVertical :size="32"/>
-            </div>
-            <div class="stats-info">
-              <div class="stats-value">{{ userStats.remainingTraffic }}</div>
-              <div class="stats-label">{{ $t('dashboard.remainingTraffic') }}</div>
-            </div>
-
-            <!-- 水流进度条效果 -->
-            <div class="water-container">
-              <div class="water-progress"
-                   :style="{ height: `${trafficPercentage}%` }">
-              </div>
-            </div>
-          </AppCard>
-
-          <AppCard class="stats-card"
-               :class="{
-              'warning-card': isExpiringSoon && !isExpired,
-              'danger-card': isExpired
-            }"
-               variant="stats" hoverable no-padding>
-            <div class="stats-icon">
-              <IconCalendar :size="32"/>
-            </div>
-            <div class="stats-info">
-              <div class="stats-value">
-                {{
-                  userStats.isRemainingDaysPermanent ? $t('dashboard.permanent') : userStats.remainingDays + $t('dashboard.days')
-                }}
-              </div>
-              <div class="stats-label">{{ $t('dashboard.remainingDays') }}</div>
-            </div>
-          </AppCard>
-
-          <AppCard class="stats-card"
-               :class="{'balance-card': true, 'clickable': isXiaoPanel}"
-               @click="isXiaoPanel ? navigateToDeposit() : null"
-               :style="isXiaoPanel ? { cursor: 'pointer' } : {}" variant="stats" :hoverable="isXiaoPanel" no-padding>
-            <div class="stats-icon">
-              <IconWallet :size="32"/>
-            </div>
-            <div class="stats-info">
-              <div class="stats-value">{{ userStats.accountBalance }}</div>
-              <div class="stats-label">{{ $t('dashboard.accountBalance') }}</div>
-            </div>
-            <div v-if="isXiaoPanel" class="chevron-icon">
-              <IconChevronRight :size="20"/>
-            </div>
-          </AppCard>
-
-          <AppCard class="stats-card doc-card"
-               @click="openDocumentation"
-               variant="stats" hoverable no-padding>
-            <div class="stats-icon">
-              <IconFileText :size="32"/>
-            </div>
-            <div class="stats-info">
-              <div class="stats-value">{{ $t('dashboard.viewHelp') }}</div>
-              <div class="stats-label">{{ $t('dashboard.documentation') }}</div>
-            </div>
-            <div class="chevron-icon">
-              <IconChevronRight :size="20"/>
-            </div>
-          </AppCard>
-        </template>
-      </div>
-
+          </div>
+        </div>
+      </AppCard>
       <!-- 官方客户端下载区域（已隐藏） -->
       <AppCard class="dashboard-card download-card"
            v-if="false" hoverable no-padding>
@@ -637,23 +463,27 @@
           <header class="tool-header">
             <h2><IconDeviceDesktop :size="19"/>{{ $t('site.download') }}</h2>
           </header>
-          <div class="client-guide-tabs" :aria-label="$t('site.selectPlatform')" role="group"
-               :style="{ '--selected': clientGuidePlatforms.findIndex(item => item.id === activeClientGuidePlatform) }">
-            <button v-for="platform in clientGuidePlatforms" :key="platform.id" class="client-guide-tab"
+          <div class="client-guide-tabs platform-selector" :aria-label="$t('site.selectPlatform')" role="group"
+               :style="{ '--selected': clientGuideIndex }">
+            <button v-for="(platform, index) in clientGuidePlatforms" :key="platform.id" class="client-guide-tab platform-button"
                     type="button" :aria-pressed="activeClientGuidePlatform === platform.id"
-                    @click="activeClientGuidePlatform = platform.id">
+                    @click="selectClientPlatform(index)">
               <component :is="platform.icon" :size="platform.iconSize"/>
               {{ $t(platform.label) }}
             </button>
           </div>
-          <div :key="activeClientGuidePlatform" class="client-download-list">
-            <a v-for="client in activeClientGuideClients" :key="client.name" class="client-download-item"
-               :href="getClientDownloadUrl(client) || undefined" :aria-label="$t('site.download') + ' ' + client.name"
-               target="_blank" rel="noopener noreferrer">
-              <img :src="client.icon" alt="" class="client-guide-icon"/>
-              <span>{{ client.name }}</span>
-              <IconDownload :size="18" aria-hidden="true"/>
-            </a>
+          <div class="client-panels" :class="{ backwards: clientBackwards }">
+            <Transition name="client-slide" @before-leave="el => el.inert = true">
+              <div :key="activeClientGuidePlatform" class="client-download-list">
+                <a v-for="client in activeClientGuideClients" :key="client.name" class="client-download-item"
+                   :href="getClientDownloadUrl(client) || undefined" :aria-label="$t('site.download') + ' ' + client.name"
+                   target="_blank" rel="noopener noreferrer">
+                  <img :src="client.icon" alt="" class="client-guide-icon"/>
+                  <span>{{ client.name }}</span>
+                  <IconDownload :size="18" aria-hidden="true"/>
+                </a>
+              </div>
+            </Transition>
           </div>
         </section>
       </div>
@@ -740,21 +570,20 @@ import {
   IconBrandFinder,
   IconBrandGithub,
   IconBrandWindows,
-  IconCalendar,
   IconCat,
   IconChevronLeft,
   IconChevronRight,
   IconCoins,
   IconCopy,
   IconCrosshair,
-  IconDeviceDesktop,
+  IconDevices, IconDeviceDesktop,
   IconDownload,
   IconEye,
   IconEyeOff,
   IconFileText,
   IconHelpCircle,
   IconMail,
-  IconMessage,
+  IconHeadset,
   IconMoon,
   IconPackage,
   IconQrcode,
@@ -765,7 +594,6 @@ import {
   IconShare,
   IconShoppingBag,
   IconShoppingCart,
-  IconTransferVertical,
   IconUserPlus,
   IconWallet,
   IconWaveSawTool,
@@ -856,7 +684,6 @@ export default {
   components: {
     IconBox,
     IconSend,
-    IconCalendar,
     IconUserPlus,
     IconShoppingCart,
     IconFileText,
@@ -868,16 +695,15 @@ export default {
     IconRouter,
     IconBrandFinder,
     IconChevronRight,
-    IconTransferVertical,
     IconShare,
-    IconMessage,
+    IconHeadset,
     IconMail,
     IconChevronLeft,
     IconCopy,
     IconQrcode,
     IconRocket,
     IconWaveSine,
-    IconDeviceDesktop,
+    IconDevices, IconDeviceDesktop,
     IconCrosshair,
     IconPackage,
     IconMoon,
@@ -905,8 +731,8 @@ export default {
     const autoRotateNotices = ref(true);
     const subscriptionUrls = ref([]);
     const userPlan = ref({
-      deviceLimit: null,
-      aliveIp: 0,
+      deviceLimit: undefined,
+      onlineCount: null,
       resetDay: null
     });
     const qrCodeLoading = ref(true);
@@ -959,7 +785,7 @@ export default {
     const currentNoticeIndex = ref(0);
     const noticeSlide = ref('notice-next');
     const showNoticeDetails = ref(false);
-    const showImportCard = ref(false);
+    const revealSubscription = ref(false);
     const showQrCode = ref(false);
     const showBackupSubscriptions = ref(false);
     const backupCloseButton = ref(null);
@@ -971,16 +797,7 @@ export default {
     //提前开启下月
     const allowNewPeriod = ref('')
 
-    const platforms = [
-      {id: 'ios', icon: 'IconBrandApple'},
-      {id: 'android', icon: 'IconBrandAndroid'},
-      {id: 'windows', icon: 'IconBrandWindows'},
-      {id: 'macos', icon: 'IconBrandFinder'}
-    ];
-
-    const activePlatform = ref(detectUserPlatform());
     const ipCardState = ref('loading');
-    const activeClientGuidePlatform = ref(detectUserPlatform());
 
     const clientGuidePlatforms = [
       {id: 'android', label: 'site.android', icon: 'IconBrandAndroid', iconSize: 19},
@@ -989,29 +806,48 @@ export default {
       {id: 'macos', label: 'site.macos', icon: 'IconBrandFinder', iconSize: 17}
     ];
 
+    const initialPlatform = detectUserPlatform();
+    const clientGuideIndex = ref(clientGuidePlatforms.findIndex(item => item.id === initialPlatform));
+    const activeClientGuidePlatform = computed(() => clientGuidePlatforms[clientGuideIndex.value].id);
+    const clientBackwards = ref(false);
+    function selectClientPlatform(index) {
+      if (index === clientGuideIndex.value) return;
+      clientBackwards.value = index < clientGuideIndex.value;
+      clientGuideIndex.value = index;
+    }
+
     const clientGuideGroups = computed(() => ({
       ios: [
-        {name: 'Shadowrocket', icon: shadowrocketIcon, platform: 'ios', linkKey: 'shadowrocket', visible: clientConfig.showShadowrocket}
+        {name: 'Shadowrocket', icon: shadowrocketIcon, platform: 'ios', linkKey: 'shadowrocket', importId: 'shadowrocket', visible: clientConfig.showShadowrocket}
       ],
       android: [
-        {name: 'FlClash', icon: flclashIcon, platform: 'android', linkKey: 'flclashAndroid', visible: clientConfig.showFlClashAndroid},
-        {name: 'V2rayNG', icon: v2rayNGIcon, platform: 'android', linkKey: 'v2rayNG', visible: clientConfig.showV2rayNG},
-        {name: 'Clash Meta', icon: clashMetaAndroidIcon, platform: 'android', linkKey: 'clashMetaAndroid', visible: clientConfig.showClashMetaAndroid},
-        {name: 'Nekobox', icon: nekoboxIcon, platform: 'android', linkKey: 'nekobox', visible: clientConfig.showNekobox},
-        {name: 'Singbox', icon: singboxAndroidIcon, platform: 'android', linkKey: 'singboxAndroid', visible: clientConfig.showSingboxAndroid}
+        {name: 'FlClash', icon: flclashIcon, platform: 'android', linkKey: 'flclashAndroid', importId: 'flclash', visible: clientConfig.showFlClashAndroid},
+        {name: 'V2rayNG', icon: v2rayNGIcon, platform: 'android', linkKey: 'v2rayNG', importId: 'v2rayng', visible: clientConfig.showV2rayNG},
+        {name: 'Clash Meta', icon: clashMetaAndroidIcon, platform: 'android', linkKey: 'clashMetaAndroid', importId: 'clash-meta-android', visible: clientConfig.showClashMetaAndroid},
+        {name: 'Nekobox', icon: nekoboxIcon, platform: 'android', linkKey: 'nekobox', importId: 'nekobox', visible: clientConfig.showNekobox},
+        {name: 'Singbox', icon: singboxAndroidIcon, platform: 'android', linkKey: 'singboxAndroid', importId: 'singbox-android', visible: clientConfig.showSingboxAndroid}
       ],
       windows: [
-        {name: 'FlClash', icon: flclashIcon, platform: 'windows', linkKey: 'flclashWindows', visible: clientConfig.showFlClashWindows},
-        {name: 'ClashVerge', icon: clashvergeIcon, platform: 'windows', linkKey: 'clashVergeWindows', visible: clientConfig.showClashVergeWindows},
-        {name: 'Nekoray', icon: nekorayIcon, platform: 'windows', linkKey: 'nekoray', visible: clientConfig.showNekoray},
-        {name: 'Singbox', icon: singboxWindowsIcon, platform: 'windows', linkKey: 'singboxWindows', visible: clientConfig.showSingboxWindows}
+        {name: 'FlClash', icon: flclashIcon, platform: 'windows', linkKey: 'flclashWindows', importId: 'flclash', visible: clientConfig.showFlClashWindows},
+        {name: 'ClashVerge', icon: clashvergeIcon, platform: 'windows', linkKey: 'clashVergeWindows', importId: 'clashverge', visible: clientConfig.showClashVergeWindows},
+        {name: 'Nekoray', icon: nekorayIcon, platform: 'windows', linkKey: 'nekoray', importId: 'nekoray', visible: clientConfig.showNekoray},
+        {name: 'Singbox', icon: singboxWindowsIcon, platform: 'windows', linkKey: 'singboxWindows', importId: 'singbox-windows', visible: clientConfig.showSingboxWindows}
       ],
       macos: [
-        {name: 'FlClash', icon: flclashIcon, platform: 'macos', linkKey: 'flclashMac', visible: clientConfig.showFlClashMac},
-        {name: 'ClashVerge', icon: clashvergeIcon, platform: 'macos', linkKey: 'clashVergeMac', visible: clientConfig.showClashVergeMac},
-        {name: 'Singbox', icon: singboxMacIcon, platform: 'macos', linkKey: 'singboxMac', visible: clientConfig.showSingboxMac}
+        {name: 'FlClash', icon: flclashIcon, platform: 'macos', linkKey: 'flclashMac', importId: 'flclash', visible: clientConfig.showFlClashMac},
+        {name: 'ClashVerge', icon: clashvergeIcon, platform: 'macos', linkKey: 'clashVergeMac', importId: 'clashverge', visible: clientConfig.showClashVergeMac},
+        {name: 'Singbox', icon: singboxMacIcon, platform: 'macos', linkKey: 'singboxMac', importId: 'singbox-macos', visible: clientConfig.showSingboxMac}
       ]
     }));
+
+    const importIndex = ref(clientGuideIndex.value);
+    const importBackwards = ref(false);
+    const importClients = computed(() => clientGuideGroups.value[clientGuidePlatforms[importIndex.value].id].filter(client => client.visible));
+    function selectImportPlatform(index) {
+      if (importIndex.value === index) return;
+      importBackwards.value = index < importIndex.value;
+      importIndex.value = index;
+    }
 
     const activeClientGuideClients = computed(() => (clientGuideGroups.value[activeClientGuidePlatform.value] || []).filter(client => client.visible));
 
@@ -1044,6 +880,8 @@ export default {
     const errors = reactive({ userInfo: '', subscribe: '', notices: '', userStats: '', config: '' });
     const pendingReads = new Set();
     const loadedReads = reactive({ userInfo: false, subscribe: false, notices: false, userStats: false });
+    const canImport = computed(() => !!(hasPlan.value && showImportSubscription.value && loadedReads.subscribe && loadedReads.userInfo && userPlan.value.subscribeUrl));
+    const overviewLoading = computed(() => (loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe));
     const retryFailed = () => {
       if (errors.userInfo) fetchUserInfo();
       if (errors.subscribe) fetchSubscribe();
@@ -1273,29 +1111,6 @@ export default {
       return !isNaN(days) && days > 0 && days <= DASHBOARD_CONFIG.expiringThreshold;
     });
 
-    const hasIOSClients = computed(() => clientConfig.showShadowrocket);
-
-    const hasAndroidClients = computed(() => {
-      return clientConfig.showFlClashAndroid ||
-          clientConfig.showV2rayNG ||
-          clientConfig.showClashMetaAndroid ||
-          clientConfig.showNekobox ||
-          clientConfig.showSingboxAndroid;
-    });
-
-    const hasWindowsClients = computed(() => {
-      return clientConfig.showFlClashWindows ||
-          clientConfig.showClashVergeWindows ||
-          clientConfig.showNekoray ||
-          clientConfig.showSingboxWindows;
-    });
-
-    const hasMacOSClients = computed(() => {
-      return clientConfig.showFlClashMac ||
-          clientConfig.showClashVergeMac ||
-          clientConfig.showSingboxMac;
-    });
-
     const isExpired = computed(() => {
       if (userStats.isRemainingDaysPermanent) return false;
 
@@ -1400,20 +1215,11 @@ export default {
             const remainingTraffic = Math.max(0, subscribe.transfer_enable - usedTraffic);
             userStats.remainingTraffic = formatTraffic(remainingTraffic);
           }
-          if (subscribe.reset_day) {
-            userPlan.value.resetDay = subscribe.reset_day;
-          }
+          userPlan.value.resetDay = subscribe.reset_day || null;
           subscriptionUrls.value = Array.isArray(subscribe.subscribe_urls) ? subscribe.subscribe_urls : [];
-          if (subscribe.subscribe_url) {
-            userPlan.value.subscribeUrl = subscribe.subscribe_url;
-          }
-
-          if (subscribe.device_limit !== undefined) {
-            userPlan.value.deviceLimit = subscribe.device_limit;
-          }
-          if (subscribe.alive_ip !== undefined) {
-            userPlan.value.aliveIp = subscribe.alive_ip;
-          }
+          userPlan.value.subscribeUrl = subscribe.subscribe_url || '';
+          userPlan.value.deviceLimit = subscribe.device_limit === undefined ? subscribe.plan?.device_limit : subscribe.device_limit;
+          userPlan.value.onlineCount = subscribe.online_count ?? subscribe.alive_ip ?? null;
 
           if (subscribe.expired_at) {
             const now = new Date();
@@ -1546,7 +1352,7 @@ export default {
     const keepNoticeFocus = (event) => {
       if (event.key !== 'Tab') return;
       const first = event.currentTarget.querySelector('.popup-close-btn');
-      const last = event.currentTarget.querySelector('.notice-modal-footer button:last-child');
+      const last = Array.from(event.currentTarget.querySelectorAll('button:enabled, a[href]')).at(-1);
       if (event.target === (event.shiftKey ? first : last)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
@@ -1587,6 +1393,7 @@ export default {
       entry => entry.host === selectedSubscriptionHost.value
     )?.url || userPlan.value.subscribeUrl);
     const currentSubscriptionHost = computed(() => subscriptionHost(selectedSubscriptionUrl.value));
+    const currentProbe = computed(() => subscriptionStatus.value[currentSubscriptionHost.value]);
     const probeClass = status => typeof status === 'number' ? 'probe-latency' : status === 'probeFailed' ? 'probe-failed' : '';
     const probeLabel = status => typeof status === 'number' ? status + ' ms' : t('dashboard.' + (status || 'probePending'));
     const subscriptionCopyLabel = computed(() => copiedSubscriptionUrl.value === selectedSubscriptionUrl.value
@@ -1617,6 +1424,7 @@ export default {
         showToast(t('dashboard.subscriptionCopied'), 'success', 3000);
         return true;
       } catch {
+        revealSubscription.value = true;
         showToast(t('dashboard.copyFailed'), 'error', 3000);
         return false;
       }
@@ -1656,7 +1464,7 @@ export default {
       clearTimeout(timeout);
     };
 
-    watch(() => showImportCard.value && currentSubscriptionHost.value, (host, _, onCleanup) => {
+    watch(() => canImport.value && currentSubscriptionHost.value, (host, _, onCleanup) => {
       if (host) probeSubscriptions([host], onCleanup);
     });
     watch(showBackupSubscriptions, (visible, _, onCleanup) => {
@@ -1756,23 +1564,6 @@ export default {
       }
     };
 
-    const toggleImportCard = () => {
-      showImportCard.value = !showImportCard.value;
-      if (showImportCard.value) {
-        nextTick(() => {
-          setTimeout(() => {
-            const importCard = document.querySelector('.import-card');
-            if (importCard) {
-              importCard.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center'
-              });
-            }
-          }, 100);
-        });
-      }
-    };
-
     const fetchUserConfig = async () => {
       if (pendingReads.has('config')) return;
       pendingReads.add('config');
@@ -1836,6 +1627,21 @@ export default {
       }
     });
 
+    const noticePreview = computed(() => {
+      const notice = notices.value?.data?.[currentNoticeIndex.value];
+      if (!notice?.content) return '';
+      // Keep embedded media inert and show plain text only in the carousel.
+      const template = document.createElement('template');
+      template.innerHTML = /<[a-z][\s\S]*>/i.test(notice.content) ? notice.content : md.render(notice.content);
+      const fragment = template.content;
+      fragment.querySelectorAll('script,style,iframe,svg,button,[hidden]').forEach(el => el.remove());
+      const heading = fragment.firstElementChild;
+      if (heading?.matches('h1,h2,h3,h4,h5,h6') && heading.textContent.trim() === notice.title?.trim()) heading.remove();
+      fragment.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,h6,td').forEach(el => el.after(' '));
+      const body = fragment.textContent.replace(/\s+/g, ' ').trim();
+      return body.length > 240 ? body.slice(0, 240) + '…' : body;
+    });
+
     const processedNoticeContent = computed(() => {
       if (!notices.value?.data?.[currentNoticeIndex.value]?.content) {
         return '';
@@ -1896,9 +1702,7 @@ export default {
       router.push('/wallet/deposit');
     };
 
-    const showDeviceLimit = computed(() => {
-      return isXiaoV2board() && DASHBOARD_CONFIG.showOnlineDevicesLimit;
-    });
+    const accountName = computed(() => (DASHBOARD_CONFIG.showUserEmail && userStats.userEmail) || t('menu.profile'));
 
     const timers = {};
     const listeners = {};
@@ -1911,7 +1715,7 @@ export default {
         if (notices.value && notices.value.data && notices.value.data.length > 1) {
           nextNotice();
         }
-      }, 8000, true);
+      }, 11000, true);
     };
 
     onActivated(() => {
@@ -1927,6 +1731,7 @@ export default {
     });
 
     onDeactivated(() => {
+      revealSubscription.value = false;
       showQrCode.value = false;
       showBackupSubscriptions.value = false;
       showNoticeDetails.value = false;
@@ -1959,6 +1764,7 @@ export default {
       loading,
       errors,
       loadedReads,
+      overviewLoading,
       retryFailed,
       languageChangedSignal,
       goToShop,
@@ -1971,13 +1777,12 @@ export default {
       noticeSlide,
       prevNotice,
       nextNotice,
-      showImportCard,
+      canImport, revealSubscription, accountName, avatarIcon: inject('avatarIcon'),
       showQrCode,
       importToClient,
       goToSupport,
       formatDate,
       formatTraffic,
-      toggleImportCard,
       selectedSubscriptionUrl,
       subscriptionCopyLabel,
       chooseSubscription,
@@ -1989,14 +1794,13 @@ export default {
       backupCloseButton,
       subscriptionEntries,
       subscriptionStatus,
-      currentSubscriptionHost,
+      currentProbe,
       probeClass,
       probeLabel,
       copiedSubscriptionUrl,
-      platforms,
-      activePlatform,
+      importIndex, importClients, importBackwards, selectImportPlatform,
       ipCardState,
-      clientGuidePlatforms,
+      clientGuidePlatforms, clientGuideIndex, clientBackwards, selectClientPlatform,
       activeClientGuidePlatform,
       activeClientGuideClients,
       qrCodeUrl,
@@ -2019,10 +1823,6 @@ export default {
       resetOrderError,
       showResetTrafficButton,
       isCreatingResetOrder,
-      hasIOSClients,
-      hasAndroidClients,
-      hasWindowsClients,
-      hasMacOSClients,
       shadowrocketIcon,
       surgeIcon,
       stashIcon,
@@ -2054,12 +1854,12 @@ export default {
       isLowTraffic,
       isTrafficDepleted,
       hasPlan,
+      noticePreview,
       processedNoticeContent,
       showRenewPlanButton,
       renewPlan,
       isXiaoPanel,
       navigateToDeposit,
-      showDeviceLimit,
       needRefreshData,
       trafficPercentage,
       DASHBOARD_CONFIG,
@@ -2129,221 +1929,178 @@ export default {
     }
   }
 
-  .subscription-card {
-    margin-bottom: 24px;
-
-    .subscription-info {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      margin-bottom: 15px;
-
-      .info-item {
-        display: flex;
-        flex-direction: column;
-
-        .info-label {
-          font-size: 13px;
-          color: var(--secondary-text-color);
-          margin-bottom: 5px;
-        }
-
-        .info-value {
-          font-size: 16px;
-          font-weight: 600;
-          color: var(--text-color);
-        }
-      }
-    }
-
-    .subscription-actions {
-      display: flex;
-      gap: 12px;
-      margin-top: 15px;
-
-      @media (min-width: 769px) {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-
-        button {
-          flex: 0 0 auto;
-          min-width: 120px;
-        }
-      }
-
-      @media (max-width: 768px) {
-        flex-direction: column;
-        gap: 10px;
-
-        button {
-          width: 100%;
-        }
-      }
-
-      .reset-traffic-btn {
-        position: relative;
-        overflow: hidden;
-
-        &.reset-warning {
-          color: var(--warning-color);
-          border-color: var(--warning-color);
-          background-color: rgba(var(--warning-color-rgb), 0.1);
-        }
-
-        &.reset-danger {
-          color: #f44336;
-          border-color: #f44336;
-          background-color: rgba(244, 67, 54, 0.1);
-        }
-      }
-
-      .renew-plan-btn {
-        position: relative;
-        overflow: hidden;
-
-        &.renew-warning {
-          color: var(--warning-color);
-          border-color: var(--warning-color);
-          background-color: rgba(var(--warning-color-rgb), 0.1);
-        }
-
-        &.renew-danger {
-          color: #f44336;
-          border-color: #f44336;
-          background-color: rgba(244, 67, 54, 0.1);
-        }
-      }
-    }
-  }
-
-  .stats-grid {
+  .plan-overview {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
     gap: 20px;
     margin-bottom: 24px;
-
-    @media (min-width: 768px) {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-    }
-
-    @media (min-width: 1200px) {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    .stats-card {
-      position: relative;
-      background-color: var(--card-background);
-      border-radius: 16px;
-      box-shadow: none;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 18px;
-      transition: transform 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
-      overflow: hidden;
-      border: 1px solid var(--card-border-color);
-
-      .water-container {
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        border-radius: inherit;
-        pointer-events: none;
-      }
-
-      .water-progress {
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        background-color: rgba(var(--theme-color-rgb), 0.12);
-        transition: none;
-        border-radius: 0 0 16px 16px;
-        height: 0;
-
-        &:after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-        }
-      }
-
-      .stats-icon, .stats-info {
-        position: relative;
-        z-index: 1;
-      }
-
-      &.warning-card .water-progress {
-        background-color: rgba(var(--warning-color-rgb), 0.15);
-      }
-
-      &.danger-card .water-progress {
-        background-color: rgba(244, 67, 54, 0.15);
-      }
-
-      @keyframes wave {
-        0% {
-          transform: translateX(0) translateZ(0);
-        }
-        100% {
-          transform: translateX(-50%) translateZ(0);
-        }
-      }
-
-      &:hover {
-        border-color: var(--card-hover-border-color);
-        box-shadow: none;
-      }
-
-      .stats-icon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 60px;
-        height: 60px;
-        background-color: rgba(var(--theme-color-rgb), 0.1);
-        border-radius: 12px;
-        margin-right: 15px;
-        color: var(--theme-color);
-      }
-
-      .stats-info {
-        flex: 1;
-
-        .stats-value {
-          font-size: 18px;
-          font-weight: 600;
-          color: var(--text-color);
-          margin-bottom: 5px;
-        }
-
-        .stats-label {
-          font-size: 14px;
-          color: var(--secondary-text-color);
-        }
-      }
-
-      .chevron-icon {
-        color: var(--theme-color);
-        opacity: 0.5;
-        transition: all 0.3s ease;
-      }
-
-      &:hover {
-        .chevron-icon {
-          transform: translateX(3px);
-          opacity: 1;
-        }
-      }
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    .dashboard-card { margin: 0; min-width: 0; border-radius: 16px; }
+    @media (prefers-reduced-motion: no-preference) {
+      &[aria-busy="false"] .dashboard-card > * { animation: content-in var(--motion-fast) ease-out; }
     }
   }
 
+  .subscription-card {
+    container-type: inline-size;
+    &, .skeleton-card { display: flex; flex-direction: column; }
+    .plan-heading, .plan-identity, .plan-validity, .traffic-caption, .traffic-reset, .traffic-amount {
+      display: flex;
+      align-items: center;
+    }
+    .plan-heading { justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+    .plan-identity {
+      gap: 12px;
+      min-width: 0;
+      h2 { margin: 0; font-size: 21px; line-height: 28px; font-weight: 650; }
+    }
+    .plan-symbol {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      color: white;
+      background: linear-gradient(135deg, var(--theme-color), color-mix(in srgb, var(--theme-color), #788eff 54%));
+    }
+    .plan-validity {
+      flex-wrap: wrap;
+      color: var(--status-color, var(--secondary-text-color));
+      margin-top: 3px;
+      font-size: 13px;
+      line-height: 19px;
+      span + span::before { content: '·'; margin: 0 7px; }
+    }
+    .warning { --status-color: var(--warning-color); }
+    .depleted { --status-color: var(--danger-color, #dc4343); }
+    .traffic-summary {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background-color: rgba(var(--theme-color-rgb), .06);
+      min-height: 110px;
+    }
+    .traffic-caption {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+      color: var(--secondary-text-color);
+      font-size: 13px;
+      line-height: 20px;
+    }
+    .traffic-reset { gap: 5px; }
+    .traffic-amount {
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0 8px;
+      margin: 4px 0 12px;
+      color: var(--secondary-text-color);
+      font-size: 14px;
+      strong { color: var(--status-color, var(--text-color)); font-size: 29px; line-height: 35px; letter-spacing: -.025em; }
+    }
+    .traffic-track {
+      height: 7px;
+      border-radius: 8px;
+      background: rgba(var(--theme-color-rgb), .12);
+      div {
+        height: 100%;
+        border-radius: inherit;
+        background: var(--status-color, var(--theme-color));
+        @media (prefers-reduced-motion: no-preference) { transition: width .28s ease-out; }
+      }
+    }
+    .subscription-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      button {
+        min-height: 38px;
+        padding: 8px 14px;
+        .btn-icon { flex: none; margin: 0; }
+      }
+      .btn-outline:where(:not(.renew-warning, .renew-danger, .reset-warning, .reset-danger)) {
+        color: var(--accent-ink, var(--theme-color));
+        background-color: rgba(var(--theme-color-rgb), .075);
+        border-color: transparent;
+        &:hover, &:focus-visible { background-color: rgba(var(--theme-color-rgb), .14); transform: none; }
+      }
+
+      .content-skeleton-block { width: 104px; height: 38px; border-radius: 8px; }
+      .reset-warning, .renew-warning { color: var(--warning-color); background-color: rgba(var(--warning-color-rgb), .1); border-color: currentColor; }
+      .reset-danger, .renew-danger { color: var(--danger-color, #dc4343); background-color: rgba(244, 67, 54, .1); border-color: currentColor; }
+    }
+    @container (max-width: 550px) {
+      .plan-heading { gap: 8px; flex-wrap: nowrap; }
+      .plan-heading > .content-skeleton-block { min-width: 0; }
+      .plan-identity { gap: 8px; }
+      .subscription-actions { flex: none; }
+      .plan-heading:has(.subscription-actions > :nth-child(2)) {
+        flex-wrap: wrap;
+        .subscription-actions { width: 100%; }
+        button { flex: 1 1 108px; min-width: 0; }
+      }
+      .plan-identity h2 { font-size: 19px; }
+      .plan-validity, .traffic-caption { font-size: 12px; }
+      .subscription-actions button { padding: 6px 9px; white-space: normal; }
+      .traffic-summary { margin-top: 14px; padding: 12px; min-height: 102px; }
+      .traffic-amount strong { font-size: 25px; }
+    }
+    @container (max-width: 310px) {
+      .plan-symbol { width: 38px; height: 38px; border-radius: 11px; }
+      .subscription-actions button { font-size: 12px; padding-inline: 6px; gap: 3px; }
+      .plan-validity span + span::before { display: none; }
+      .plan-validity { column-gap: 6px; }
+    }
+  }
+
+  .account-summary {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    background-image: radial-gradient(ellipse at top right, rgba(var(--theme-color-rgb), .08), transparent 60%);
+    button, .account-identity {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      transition: color .16s ease, background-color .16s ease;
+      &:hover, &:focus-visible { color: var(--accent-ink, var(--theme-color)); }
+    }
+    .account-identity {
+      gap: 10px;
+      strong { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+      svg { color: var(--secondary-text-color); }
+    }
+    .account-initial {
+      display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(var(--theme-color-rgb), .12); color: var(--accent-ink, var(--theme-color)); font-size: 16px; font-weight: 650;
+    }
+    .account-metrics {
+      display: flex;
+      > * { flex: 1; min-width: 0; display: block; text-align: left; padding: 0; }
+      .online-devices { padding-left: 14px; border-left: 1px solid var(--border-color); }
+      span { display: flex; align-items: center; gap: 5px; color: var(--secondary-text-color); font-size: 13px; line-height: 20px; }
+      strong { display: block; font-size: 25px; line-height: 30px; margin-top: 4px; letter-spacing: -.025em; }
+      small { color: var(--secondary-text-color); font-size: 15px; font-weight: 500; }
+    }
+    .account-shortcuts {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-height: 38px;
+      button { justify-content: center; border-radius: 9px; background: rgba(var(--theme-color-rgb), .07); color: var(--accent-ink, var(--theme-color)); font-size: 14px; }
+      button:hover, button:focus-visible { background-color: rgba(var(--theme-color-rgb), .14); }
+    }
+  }
+  @media (max-width: 940px) {
+    .plan-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+    .account-summary { gap: 12px; }
+    .account-summary .account-metrics strong { font-size: 22px; line-height: 26px; }
+  }
 
   .download-card {
     .download-options {
@@ -2421,6 +2178,60 @@ export default {
       }
     }
   }
+  .platform-selector {
+    container-type: inline-size;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: relative; padding: 4px; border-radius: 11px; background-color: rgba(var(--theme-color-rgb), .065);
+    &::before {
+      content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 4); border-radius: 8px;
+      background-color: var(--card-background); box-shadow: 0 1px 5px rgba(18, 38, 82, .1);
+      transform: translateX(calc(var(--selected) * 100%));
+      @media (prefers-reduced-motion: no-preference) { transition: transform 250ms var(--motion-out); }
+    }
+  }
+  .platform-button {
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+    min-height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--secondary-text-color);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color var(--motion-fast) ease;
+    &[aria-pressed="true"], &:hover, &:focus-visible { color: var(--accent-ink, var(--theme-color)); }
+    &[aria-pressed="true"] { font-weight: 600; }
+  }
+  @container (max-width: 400px) {
+    .platform-button { min-height: 40px; font-size: 12px; gap: 3px; }
+    .platform-button svg { width: 15px; height: 15px; }
+  }
+  @container (max-width: 310px) {
+    .platform-button { flex-direction: column; gap: 1px; }
+  }
+  .client-panels, .import-panels {
+    display: grid;
+    margin-top: 12px;
+    overflow: clip;
+    overflow-clip-margin: 3px;
+    --slide-offset: 18px;
+    &.backwards { --slide-offset: -18px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .client-slide-enter-active {
+        transition: transform 260ms cubic-bezier(.22,.75,.25,1), opacity 180ms ease-out 40ms;
+      }
+      .client-slide-leave-active { transition: transform 160ms ease-out, opacity 120ms ease-in; }
+      .client-slide-enter-from { opacity: 0; transform: translateX(var(--slide-offset)); }
+      .client-slide-leave-to { opacity: 0; transform: translateX(calc(-1 * var(--slide-offset))); }
+    }
+  }
+
   .dashboard-tools {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -2434,7 +2245,7 @@ export default {
       padding: 20px;
     }
 
-    .tool-header, h2, .ip-check-action, .ip-retry, .client-guide-tab, .client-download-item {
+    .tool-header, h2, .ip-check-action, .ip-retry, .client-download-item {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -2506,40 +2317,9 @@ export default {
       background: transparent;
       cursor: pointer;
     }
-    .client-guide-tabs {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 4px;
-      background: rgba(var(--theme-color-rgb), .06);
-      border-radius: 12px;
-      margin-bottom: 14px;
-      &::before {
-        content: '';
-        position: absolute;
-        inset: 4px auto 4px 4px;
-        width: calc((100% - 8px) / 4);
-        transform: translateX(calc(var(--selected) * 100%));
-        transition: transform var(--motion-glide) var(--motion-out);
-        border-radius: 9px;
-        background: var(--card-background);
-        box-shadow: 0 1px 5px rgba(20, 35, 65, .12);
-      }
-    }
-    .client-guide-tab {
-      position: relative;
-      justify-content: center;
-      padding: 0;
-      border: none;
-      background: transparent;
-      min-height: 36px;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--secondary-text-color);
-      cursor: pointer;
-      &[aria-pressed=true], &:hover { color: var(--tool-accent, var(--theme-color)); }
-    }
     .client-download-list {
+      grid-area: 1 / 1;
+      min-width: 0;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       // Reserve space for all five Android clients without stretching shorter lists.
@@ -2570,7 +2350,6 @@ export default {
     .client-guide-icon { width: 26px; height: 26px; object-fit: contain; }
     @media (prefers-reduced-motion: no-preference) {
       & { animation: tools-in var(--motion-base) var(--motion-out); }
-      .client-download-list { animation: tools-in var(--motion-base) var(--motion-out); }
     }
     @media (max-width: 940px) {
       grid-template-columns: minmax(0, 1fr);
@@ -2582,8 +2361,6 @@ export default {
       .dashboard-card { padding: 14px; }
       .tool-header { margin-bottom: 12px; }
       h2 { font-size: 15px; }
-      .client-guide-tab { font-size: 12px; min-height: 40px; }
-      .client-guide-tab svg { display: none; }
       .ip-check-action { flex-shrink: 0; }
       .exit-globe { right: 4%; }
     }
@@ -2623,8 +2400,23 @@ export default {
       border-radius: 8px;
       background-color: rgba(var(--theme-color-rgb), 0.05);
 
+      .notice-preview {
+        margin: 0 0 8px;
+        font-size: 13px;
+        line-height: 20px;
+        height: 40px;
+        color: var(--secondary-text-color);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+
       .notice-title {
-        font-size: 16px;
+        font-size: 18px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
         font-weight: 600;
         margin-bottom: 8px;
         color: var(--text-color);
@@ -2690,33 +2482,8 @@ export default {
 
         @media (max-width: 470px) {
           .notice-nav {
-            display: grid;
-            grid-template-rows: auto auto;
-            gap: 8px;
-            width: 100%;
-
-            .btn-notice:nth-child(2) {
-              grid-row: 1;
-              grid-column: 1 / span 2;
-            }
-
-            .btn-notice:nth-child(1),
-            .btn-notice:nth-child(3) {
-              grid-row: 2;
-            }
-
-            .btn-notice:nth-child(1) {
-              grid-column: 1;
-            }
-
-            .btn-notice:nth-child(3) {
-              grid-column: 2;
-            }
-
-            .btn-notice {
-              margin: 0;
-              width: 100%;
-            }
+            gap: 6px;
+            .btn-notice { padding: 6px 2px; min-height: 36px; font-size: 12px; }
           }
         }
       }
@@ -2827,20 +2594,7 @@ export default {
   }
 
 
-  &.btn-highlight-btnbgcolor {
-    position: relative;
-    overflow: hidden;
-    background-color: var(--theme-color);
-    color: white;
-    border-color: var(--theme-color);
 
-    &:hover {
-      background-color: var(--primary-color-hover, var(--theme-color));
-      color: white;
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(var(--theme-color-rgb), 0.25);
-    }
-  }
 }
 
 .btn-action {
@@ -2888,36 +2642,6 @@ export default {
   .dashboard-container {
     padding: 15px;
     padding-bottom: 80px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .subscription-card .subscription-info {
-    flex-direction: column;
-    gap: 15px;
-  }
-
-  .subscription-card .info-item {
-    width: 100%;
-    padding: 0;
-    border-right: none;
-    border-bottom: 1px solid var(--border-light-color);
-    padding-bottom: 15px;
-  }
-
-  .subscription-card .info-item:last-child {
-    border-bottom: none;
-  }
-
-  .subscription-actions {
-    flex-direction: column;
-    margin-top: 15px;
-  }
-
-  .platform-selector {
-    flex-wrap: wrap;
   }
 
   .no-plan-content {
@@ -2983,72 +2707,7 @@ export default {
   }
 }
 
-@media (min-width: 769px) {
-  .subscription-actions {
-    display: flex;
-    flex-direction: row;
-    gap: 12px;
-  }
-}
 
-@media (min-width: 769px) and (max-width: 1199px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-}
-
-
-.stats-card.doc-card {
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-card.doc-card:hover {
-  background-color: rgba(var(--theme-color-rgb), 0.08);
-  transform: translateY(-3px);
-}
-
-.stats-card.doc-card .stats-icon {
-  background-color: rgba(92, 124, 250, 0.15);
-  color: #5c7cfa;
-}
-
-.stats-card.doc-card .stats-value {
-  color: var(--theme-color);
-}
-
-
-
-
-.btn-active {
-  background-color: rgba(var(--theme-color-rgb), 0.1);
-  color: var(--theme-color);
-  border-color: var(--theme-color);
-}
-
-
-.import-card {
-  margin-bottom: 24px;
-  overflow: hidden;
-  will-change: transform, opacity;
-  transform-origin: top center;
-  contain: content;
-}
-
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  will-change: opacity, transform;
-  backface-visibility: hidden;
-}
-
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-10px);
-}
 
 .close-btn {
   width: 36px;
@@ -3107,52 +2766,6 @@ export default {
   }
 }
 
-.platform-section {
-  margin-bottom: 24px;
-
-  .platform-title {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(var(--theme-color-rgb), 0.1);
-  }
-
-  .platform-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 12px;
-
-    .platform-option {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      border-radius: 10px;
-      background-color: rgba(var(--theme-color-rgb), 0.05);
-      cursor: pointer;
-      transition: all 0.3s ease;
-
-      &:hover {
-        background-color: rgba(var(--theme-color-rgb), 0.1);
-        transform: translateY(-3px);
-        border-color: var(--theme-color);
-      }
-
-      svg {
-        margin-bottom: 8px;
-        color: var(--theme-color);
-      }
-
-      span {
-        font-size: 14px;
-      }
-    }
-  }
-}
-
-
 .qrcode-modal-overlay {
   position: fixed;
   top: 0;
@@ -3209,31 +2822,78 @@ export default {
   }
 }
 
-.subscription-link-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+.dashboard-container .import-card {
+  display: grid;
+  grid-template-columns: minmax(315px, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  border-radius: 16px;
+  container-type: inline-size;
+  .import-skeleton { display: contents; > div:first-child { min-height: 122px; } > div { min-height: 134px; border-radius: 10px; } }
+  .import-source, .import-clients { min-width: 0; }
+  .import-source { min-height: 122px; }
+  .import-clients { padding-left: 24px; border-left: 1px solid var(--border-color); }
+  h2, .import-actions, .subscription-link-display, .link-visibility, .platform-option {
+    display: flex; align-items: center; gap: 7px;
+  }
+  h2 { font-size: 17px; line-height: 26px; margin: 0; svg { color: var(--theme-color); } }
+  .subscription-link-display {
+    padding: 0 4px 0 12px;
+    margin: 10px 0;
+    border-radius: 9px;
+    background: rgba(var(--theme-color-rgb), .06);
+    color: var(--secondary-text-color);
+    font-size: 13px;
+  }
+  .subscription-link-value {
+    flex: 1; min-width: 0; user-select: all; white-space: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  .link-visibility, .platform-option {
+    cursor: pointer; font: inherit; background: transparent; border: 0; color: inherit;
+    border-radius: 8px; justify-content: center; transition: background-color .16s ease, color .16s ease;
+    &:hover, &:focus-visible { color: var(--accent-ink, var(--theme-color)); background-color: rgba(var(--theme-color-rgb), .09); }
+  }
+  .link-visibility { width: 36px; height: 38px; flex: none; }
+  .import-actions {
+    flex-wrap: wrap;
+    .subscription-link-button { justify-content: center; flex: 1 1 auto; gap: 5px; font-size: 13px; min-height: 38px; padding: 6px 8px; }
+    .copy-action { color: white; border-color: transparent; background: var(--theme-color); }
+    .copy-action:hover { opacity: .92; }
+  }
+  .import-heading, .subscription-link-status { display: flex; align-items: center; gap: 5px; }
+  .import-heading { justify-content: space-between; flex-wrap: wrap; }
+  .subscription-link-status {
+    font-size: 12px;
+    line-height: 18px;
+    &.probe-failed {
+      color: var(--secondary-text-color);
+      svg { color: var(--probe-warning, #d4a000); }
+    }
+  }
+  .platform-options { grid-area: 1 / 1; display: flex; flex-wrap: wrap; gap: 8px; align-content: center; justify-content: center; }
+  .platform-option {
+    flex: 0 0 calc((100% - 32px) / 5); min-width: 0; padding: 4px 2px; flex-direction: column; height: 78px; font-size: 13px;
+    background: rgba(var(--theme-color-rgb), .045); overflow-wrap: anywhere;
+    img { width: 26px; height: 26px; object-fit: contain; }
+  }
+  .no-clients-message { width: 100%; text-align: center; padding: 18px 0; color: var(--secondary-text-color); }
+  @container (max-width: 880px) {
+    .import-source, .import-clients, .import-skeleton > div { grid-column: 1 / -1; }
+    .import-clients { padding: 0; border: 0; }
+  }
+  @container (max-width: 500px) {
+    .platform-options { min-height: 114px; gap: 6px; }
+    .platform-option { flex-basis: calc((100% - 12px) / 3); font-size: 12px; height: 54px; padding: 3px 1px; gap: 3px; img { width: 21px; height: 21px; } }
+    .platform-options:has(> :nth-child(4):last-child) { padding-inline: calc((100% + 6px) / 6); }
+    .platform-options:has(> :nth-child(4):last-child) .platform-option { flex-basis: calc((100% - 6px) / 2); }
+    .import-skeleton > div:last-child { min-height: 174px; }
+    .import-actions .subscription-link-button { padding-inline: 6px; font-size: 12px; }
+  }
+  @container (max-width: 310px) {
+    .import-actions .subscription-link-button { padding-inline: 4px; gap: 3px; }
+  }
+  @media (max-width: 940px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
-
-.subscription-link-display {
-  flex: 1 1 16rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: rgba(var(--card-background-rgb, 255, 255, 255), 1);
-  overflow-wrap: anywhere;
-}
-
-.subscription-link-value { min-width: 0; user-select: all; }
-.subscription-link-status { flex-shrink: 0; max-width: 100%; }
+:global(body.dark-theme .subscription-link-status) { --probe-warning: #facc15; }
 .probe-latency { color: var(--success-color); }
 .probe-failed { color: var(--error-color); }
 
@@ -3332,241 +2992,12 @@ export default {
   opacity: 0;
 }
 
-@media (max-width: 768px) {
-  .platform-options {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  }
-}
-
-.platform-selector {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
-
-  .platform-button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background-color: rgba(var(--theme-color-rgb), 0.05);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    color: var(--text-color);
-
-    &:hover {
-      background-color: rgba(var(--theme-color-rgb), 0.1);
-      transform: translateY(-1px);
-      border-color: rgba(var(--theme-color-rgb), 0.2);
-    }
-
-    &.active {
-      background-color: rgba(var(--theme-color-rgb), 0.15);
-      color: var(--theme-color);
-      border-color: var(--theme-color);
-      font-weight: 600;
-      box-shadow: 0 2px 6px rgba(var(--theme-color-rgb), 0.2);
-    }
-
-    svg {
-      color: var(--theme-color);
-      opacity: 0.8;
-    }
-  }
-}
-
-
-.client-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  margin-bottom: 8px;
-  object-fit: cover;
-}
-
-.platform-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  border-radius: 10px;
-  background-color: rgba(var(--theme-color-rgb), 0.05);
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  svg {
-    margin-bottom: 8px;
-    color: var(--theme-color);
-  }
-
-  span {
-    font-size: 14px;
-  }
-}
-
-
-.stats-card.warning-card {
-  border-color: var(--warning-color);
-  box-shadow: none;
-
-  .stats-icon {
-    background-color: rgba(var(--warning-color-rgb), 0.1);
-    color: var(--warning-color);
-  }
-
-  .stats-value {
-    color: var(--warning-color);
-  }
-}
-
-.stats-card.danger-card {
-  border-color: #f44336;
-  box-shadow: none;
-
-  .stats-icon {
-    background-color: rgba(244, 67, 54, 0.1);
-    color: #f44336;
-  }
-
-  .stats-value {
-    color: #f44336;
-  }
-}
-
-
-
-
-.skeleton-card {
-  width: 100%;
-  border-radius: 16px;
-  overflow: hidden;
-  position: relative;
-
-}
-
-
-.content-skeleton .subscription-actions > div {
-  min-width: 120px;
-  height: 38px;
-  border-radius: 8px;
-}
-
 .notice-card .content-skeleton .btn-notice {
   min-width: 5rem;
   height: 32px;
   background: var(--content-skeleton-color);
   @media (max-width: 576px) { min-width: 0; height: 36px; }
 }
-
-.skeleton-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  background-color: var(--content-skeleton-color);
-  margin-right: 16px;
-  flex-shrink: 0;
-  position: relative;
-}
-
-.skeleton-content {
-  flex: 1;
-  position: relative;
-}
-
-.skeleton-row-sm {
-  height: 16px;
-  background-color: var(--content-skeleton-color);
-  border-radius: 4px;
-  width: 80%;
-  margin-bottom: 10px;
-  position: relative;
-}
-
-.skeleton-row-xs {
-  height: 12px;
-  background-color: var(--content-skeleton-color);
-  border-radius: 4px;
-  width: 50%;
-  position: relative;
-}
-
-
-.stats-card.skeleton-card {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  animation: none;
-  background-color: var(--card-background);
-  box-shadow: none;
-  border: 1px solid var(--card-border-color);
-  position: relative;
-}
-
-
-.no-clients-message {
-  padding: 20px;
-  text-align: center;
-  background-color: rgba(var(--theme-color-rgb), 0.05);
-  border-radius: 12px;
-  margin: 10px 0;
-  border: 1px dashed rgba(var(--theme-color-rgb), 0.3);
-}
-
-.no-clients-message p {
-  color: var(--text-color);
-  font-size: 14px;
-  margin: 0;
-}
-
-
-.platform-selector {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
-
-  .platform-button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background-color: rgba(var(--theme-color-rgb), 0.05);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    color: var(--text-color);
-
-    &:hover {
-      background-color: rgba(var(--theme-color-rgb), 0.1);
-      transform: translateY(-1px);
-      border-color: rgba(var(--theme-color-rgb), 0.2);
-    }
-
-    &.active {
-      background-color: rgba(var(--theme-color-rgb), 0.15);
-      color: var(--theme-color);
-      border-color: var(--theme-color);
-      font-weight: 600;
-      box-shadow: 0 2px 6px rgba(var(--theme-color-rgb), 0.2);
-    }
-
-    svg {
-      color: var(--theme-color);
-      opacity: 0.8;
-    }
-  }
-}
-
 
 @media (min-width: 1200px) {
   .stats-card.no-plan-card {
@@ -3858,7 +3289,7 @@ export default {
   padding: 15px 20px;
   border-top: 1px solid var(--border-color);
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
 
@@ -4122,40 +3553,27 @@ export default {
 }
 
 
+@media (max-width: 768px) {
+  .dashboard-container {
+    padding: 0;
+    .dashboard-card {
+      padding: 14px;
+      margin-bottom: 12px;
+      .card-header { margin-bottom: 10px; }
+      .card-header .card-title { font-size: 16px; }
+    }
+    .notice-card .notice-item {
+      padding: 10px;
+      .notice-title { font-size: 16px; margin-bottom: 6px; }
+      .notice-footer { gap: 6px; }
+    }
+  }
+}
 </style>
 
 <!-- 全局样式，不受scoped限制 -->
 <style lang="scss">
 @use '@/assets/styles/no-plan-card' as *;
-
-.stats-card.warning-card {
-  border-color: var(--warning-color) !important;
-  box-shadow: none !important;
-
-  .stats-icon {
-    background-color: rgba(var(--warning-color-rgb), 0.1) !important;
-    color: var(--warning-color) !important;
-  }
-
-  .stats-value {
-    color: var(--warning-color) !important;
-  }
-}
-
-.stats-card.danger-card {
-  border-color: #f44336 !important;
-  box-shadow: none !important;
-
-  .stats-icon {
-    background-color: rgba(244, 67, 54, 0.1) !important;
-    color: #f44336 !important;
-  }
-
-  .stats-value {
-    color: #f44336 !important;
-  }
-}
-
 
 .eztheme-btn {
   display: inline-flex !important;
@@ -4215,19 +3633,4 @@ a.eztheme-btn {
 }
 
 
-.stats-card.balance-card.clickable {
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-card.balance-card.clickable:hover {
-  background-color: rgba(var(--theme-color-rgb), 0.08);
-  transform: translateY(-3px);
-}
-
-.stats-card.balance-card .stats-value {
-  color: var(--theme-color);
-}
 </style>

@@ -1072,4 +1072,11 @@ onMounted(() => {
 
 }
 
+@media (max-width: 768px) {
+  .docs-header {
+    margin-bottom: 16px;
+    .docs-title { display: none; }
+    .search-wrapper { margin: 0; }
+  }
+}
 </style> 

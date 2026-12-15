@@ -47,6 +47,7 @@ const publicAuthPaths = [
   '/guest/comm/config',
   '/guest/plan/fetch',
   '/guest/knowledge/fetch',
+  '/guest/notice/fetch',
   '/guest/server/fetch'
 ];
 

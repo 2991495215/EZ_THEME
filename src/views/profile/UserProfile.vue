@@ -4,532 +4,230 @@
 
     <div class="profile-inner">
 
-      <!-- 欢迎卡片 -->
-
-      <div v-if="false" class="dashboard-card welcome-card">
-
-        <div class="card-header">
-
-          <h2 class="card-title">{{ $t('profile.title') }}</h2>
-
-        </div>
-
-        <div class="card-body">
-
-          <p>{{ $t('common.welcome') }}</p>
-
-        </div>
-
-      </div>
-
-
-
-      <!-- 骨架屏加载状态 -->
-
       <div v-if="loading" class="profile-content profile-skeleton content-skeleton" role="status" :aria-label="$t('common.loading')">
-        <div class="profile-card" aria-hidden="true">
-          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
-          <div class="info-content">
-            <div class="info-list">
-              <div v-for="i in 2" :key="i" class="info-item">
-                <div class="info-label content-skeleton-block"></div>
-                <div class="info-value content-skeleton-block"></div>
-              </div>
+        <div class="profile-column" aria-hidden="true">
+          <div class="profile-card identity-card">
+            <div class="identity-row">
+              <div class="identity-avatar content-skeleton-block"></div>
+              <div class="skeleton-title content-skeleton-block"></div>
             </div>
-          </div>
-        </div>
-        <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="profile-card" aria-hidden="true">
-          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
-          <div class="settings-content">
-            <div class="gift-card-form">
-              <div class="input-group">
-                <div class="content-skeleton-block"></div>
-                <div class="content-skeleton-block"></div>
-              </div>
+            <div class="account-totals">
+              <div v-for="i in 2" :key="i" class="content-skeleton-block"></div>
             </div>
+            <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="gift-card-form content-skeleton-block"></div>
           </div>
-        </div>
-        <div v-for="rows in [2, 1, 3]" :key="rows" class="profile-card" aria-hidden="true">
-          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
-          <div class="settings-content">
-            <div v-for="i in rows" :key="i" class="setting-item">
-              <div class="setting-info">
-                <div class="setting-label content-skeleton-block"></div>
-                <div class="setting-description content-skeleton-block"></div>
-              </div>
+          <div class="profile-card">
+            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+            <div v-for="i in 3" :key="i" class="setting-item">
+              <div class="setting-icon content-skeleton-block"></div>
+              <div class="setting-info content-skeleton-block"></div>
               <div class="skeleton-toggle content-skeleton-block"></div>
             </div>
+          </div>
+          <div class="profile-card"><div class="skeleton-action content-skeleton-block"></div></div>
+        </div>
+        <div class="profile-column" aria-hidden="true">
+          <div class="profile-card security-card">
+            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+            <div v-for="i in 2" :key="i" class="skeleton-binding content-skeleton-block"></div>
+          </div>
+          <div v-if="showImportSubscription" class="profile-card">
+            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+            <div class="skeleton-action content-skeleton-block"></div>
+            <div class="subscription-info content-skeleton-block"></div>
+          </div>
+          <div v-if="PROFILE_CONFIG.showRecentDevices" class="profile-card">
+            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+            <div class="skeleton-binding content-skeleton-block"></div>
           </div>
         </div>
       </div>
 
       <div v-else-if="error" class="error-state">
-
         <IconAlertTriangle :size="48" class="error-icon" />
-
         <p>{{ error }}</p>
-
         <button class="retry-button" @click="fetchUserInfo">{{ $t('common.retry') }}</button>
-
       </div>
-
-
 
       <div v-else class="profile-content">
-
-        <!-- 基本信息 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.basicInfo') }}</h3>
-
-          </div>
-
-          <div class="info-content">
-
-            <div class="info-list">
-
-              <div class="info-item">
-
-                <span class="info-label">{{ $t('profile.email') }}</span>
-
-                <span class="info-value">{{ userInfo.email }}</span>
-
+        <div class="profile-column">
+          <div class="profile-card identity-card">
+            <div class="identity-row">
+              <span class="identity-avatar" aria-hidden="true"><component v-if="avatarIcon" :is="avatarIcon" :size="27"/><template v-else>{{ userInfo.email?.charAt(0).toUpperCase() || 'Z' }}</template></span>
+              <div>
+                <h2>{{ userInfo.email }}</h2>
+                <p v-if="userInfo.created_at">{{ $t('profile.createdAt') }} · {{ formatDate(userInfo.created_at) }}</p>
               </div>
-
-              <div class="info-item">
-
-                <span class="info-label">{{ $t('profile.createdAt') }}</span>
-
-                <span class="info-value">{{ formatDate(userInfo.created_at) }}</span>
-
-              </div>
-
             </div>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- 礼品卡兑换 -->
-
-        <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.giftCard') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <div class="gift-card-form">
-
-              <div class="input-group">
-
-                <input
-
-                  type="text"
-
-                  ref="giftCardInput"
-                  v-model="giftCardCode"
-
-                  :placeholder="$t('profile.giftCardPlaceholder')"
-
-                  class="gift-card-input"
-
-                />
-
-                <button
-
-                  class="gift-card-btn"
-
-                  @click="redeemGiftCard"
-
-                  :disabled="isRedeeming || !giftCardCode"
-
-                >
-
-                  <span v-if="isRedeeming" class="loader"></span>
-
-                  <IconGift v-else :size="18" />
-
-                  {{ $t('profile.giftCardSubmit') }}
-
-                </button>
-
+            <div class="account-totals">
+              <div>
+                <span><IconWallet :size="16"/>{{ $t('dashboard.accountBalance') }}</span>
+                <strong>{{ formatBalance(userInfo.balance) }}</strong>
               </div>
-
+              <div>
+                <span><IconCoins :size="16"/>{{ $t('profile.commission') }}</span>
+                <strong>{{ formatBalance(userInfo.commission_balance) }}</strong>
+              </div>
             </div>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- 邮件提醒设置 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.notifications') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <div class="setting-item">
-
-              <div class="setting-info">
-
-                <span class="setting-label">{{ $t('profile.expireRemind') }}</span>
-
-                <span class="setting-description">{{ $t('profile.expireRemindDesc') }}</span>
-
-              </div>
-
-              <div class="setting-toggle">
-
-                <label class="switch" :class="{ 'disabled': updatingSettings }">
-
-                  <input type="checkbox" v-model="remindExpire" @change="updateRemindSettings('expire')" :disabled="updatingSettings" />
-
-                  <span class="slider round" :class="{ 'loading': updatingExpire }"></span>
-
-                </label>
-
-              </div>
-
-            </div>
-
-            <div class="setting-item">
-
-              <div class="setting-info">
-
-                <span class="setting-label">{{ $t('profile.trafficRemind') }}</span>
-
-                <span class="setting-description">{{ $t('profile.trafficRemindDesc') }}</span>
-
-              </div>
-
-              <div class="setting-toggle">
-
-                <label class="switch" :class="{ 'disabled': updatingSettings }">
-
-                  <input type="checkbox" v-model="remindTraffic" @change="updateRemindSettings('traffic')" :disabled="updatingSettings" />
-
-                  <span class="slider round" :class="{ 'loading': updatingTraffic }"></span>
-
-                </label>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- 账号设置 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.accountSettings') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <div class="setting-item">
-
-              <div class="setting-info">
-
-                <span class="setting-label">{{ $t('profile.autoRenewal') }}</span>
-
-                <span class="setting-description">{{ $t('profile.autoRenewalDesc') }}</span>
-
-              </div>
-
-              <div class="setting-toggle">
-
-                <label class="switch" :class="{ 'disabled': updatingSettings }">
-
-                  <input type="checkbox" v-model="remindAutoRenewal" @change="updateRemindSettings('auto_renewal')" :disabled="updatingSettings" />
-
-                  <span class="slider round" :class="{ 'loading': updatingAutoRenewal }"></span>
-
-                </label>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- 安全设置 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.security') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <div class="action-buttons">
-
-              <button class="action-btn" @click="showPasswordModal = true">
-
-                <IconLock :size="18" />
-
-                {{ $t('profile.changePassword') }}
-
+            <form v-if="PROFILE_CONFIG.showGiftCardRedeem" class="gift-card-form" @submit.prevent="redeemGiftCard">
+              <input type="text" ref="giftCardInput" v-model="giftCardCode" class="gift-card-input"
+                     :aria-label="$t('profile.giftCard')" :placeholder="$t('profile.giftCardPlaceholder')" />
+              <button type="submit" class="gift-card-btn" :disabled="isRedeeming || !giftCardCode">
+                <span v-if="isRedeeming" class="loader"></span>
+                <IconGift v-else :size="18" />{{ $t('profile.giftCardSubmit') }}
               </button>
-
-            </div>
-
-            <GoogleAuthorization account />
-            <div class="telegram-binding">
-              <span class="telegram-binding-icon"><IconBrandTelegram :size="20" /></span>
-              <div class="telegram-binding-info">
-                <strong>Telegram</strong>
-                <p aria-live="polite">{{ $t(telegramBinding === null ? 'profile.telegramBindingUnknown' : telegramBinding ? 'profile.telegramBound' : 'profile.telegramNotBound') }}</p>
-              </div>
-              <button v-if="telegramBinding === false" type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink">
-                {{ $t('profile.bindTelegram') }}
-              </button>
-              <button v-if="telegramBinding" type="button" class="btn btn-secondary" @click="unlinkTelegram" :disabled="loadingTelegramLink">
-                {{ $t('profile.telegramUnlink') }}
-              </button>
-            </div>
-
+            </form>
           </div>
 
-        </div>
+          <div class="profile-card preferences-card">
+            <div class="card-header"><h3>{{ $t('profile.accountSettings') }}</h3></div>
+            <div class="settings-content">
+              <div class="setting-item">
+                <span class="setting-icon"><IconBell :size="19"/></span>
+                <div class="setting-info">
+                  <span class="setting-label">{{ $t('profile.expireRemind') }}</span>
+                  <span class="setting-description">{{ $t('profile.expireRemindDesc') }}</span>
+                </div>
+                <div class="setting-toggle">
+                  <label class="switch" :class="{ 'disabled': updatingSettings }">
+                    <input type="checkbox" :aria-label="$t('profile.expireRemind')" v-model="remindExpire" @change="updateRemindSettings('expire')" :disabled="updatingSettings" />
+                    <span class="slider round" :class="{ 'loading': updatingExpire }"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-item">
+                <span class="setting-icon"><IconTransferVertical :size="19"/></span>
+                <div class="setting-info">
+                  <span class="setting-label">{{ $t('profile.trafficRemind') }}</span>
+                  <span class="setting-description">{{ $t('profile.trafficRemindDesc') }}</span>
+                </div>
+                <div class="setting-toggle">
+                  <label class="switch" :class="{ 'disabled': updatingSettings }">
+                    <input type="checkbox" :aria-label="$t('profile.trafficRemind')" v-model="remindTraffic" @change="updateRemindSettings('traffic')" :disabled="updatingSettings" />
+                    <span class="slider round" :class="{ 'loading': updatingTraffic }"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-item">
+                <span class="setting-icon"><IconRefresh :size="19"/></span>
+                <div class="setting-info">
+                  <span class="setting-label">{{ $t('profile.autoRenewal') }}</span>
+                  <span class="setting-description">{{ $t('profile.autoRenewalDesc') }}</span>
+                </div>
+                <div class="setting-toggle">
+                  <label class="switch" :class="{ 'disabled': updatingSettings }">
+                    <input type="checkbox" :aria-label="$t('profile.autoRenewal')" v-model="remindAutoRenewal" @change="updateRemindSettings('auto_renewal')" :disabled="updatingSettings" />
+                    <span class="slider round" :class="{ 'loading': updatingAutoRenewal }"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
 
-
-
-        <!-- Telegram通信 -->
-
-        <div class="profile-card" v-if="!loadingTelegram">
-
-          <div class="card-header">
-
+          <div class="profile-card telegram-links">
             <h3>{{ $t('profile.telegram') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <!-- 加载状态 -->
-
-            <div v-if="loadingTelegram" class="telegram-loading">
-
-              <div class="skeleton-wrapper">
-
-                <div class="skeleton-line content-skeleton-block" style="width: 80%; height: 40px; margin-bottom: 12px;"></div>
-
-                <div class="skeleton-line content-skeleton-block" style="width: 60%; height: 40px;"></div>
-
-              </div>
-
-            </div>
-
-
-
-            <!-- 正常状态 -->
-
             <div class="action-buttons">
-
-              <button class="action-btn" @click="openTelegramGroup" v-if="telegramConfig?.telegram_discuss_link">
-
-                <IconBrandTelegram :size="18" />
-
-                {{ $t('profile.telegramGroup') }}
-
+              <button v-if="commConfig?.telegram_discuss_link" class="action-btn" @click="openTelegramGroup">
+                <IconBrandTelegram :size="18" />{{ $t('profile.telegramGroup') }}
               </button>
-
-
-
               <a class="action-btn" href="https://t.me/ZincNetNotifyBot" target="_blank" rel="noopener noreferrer">
-
-                <IconBrandTelegram :size="18" />
-
-                {{ $t('profile.telegramBot') }}
-
+                <IconBrandTelegram :size="18" />{{ $t('profile.telegramBot') }}
               </a>
-
             </div>
-
           </div>
-
         </div>
 
-
-
-        <!-- 订阅管理 -->
-
-        <div class="profile-card" v-if="showImportSubscription">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.subscription') }}</h3>
-
+        <div class="profile-column">
+          <div class="profile-card security-card">
+            <div class="card-header">
+              <h3>{{ $t('profile.security') }}</h3>
+              <button class="action-btn" @click="showPasswordModal = true">
+                <IconLock :size="18" />{{ $t('profile.changePassword') }}
+              </button>
+            </div>
+            <div class="settings-content">
+              <GoogleAuthorization account />
+              <div class="telegram-binding">
+                <span class="telegram-binding-icon"><IconBrandTelegram :size="20" /></span>
+                <div class="telegram-binding-info">
+                  <strong>Telegram</strong>
+                  <p aria-live="polite">{{ $t(telegramBinding === null ? 'profile.telegramBindingUnknown' : telegramBinding ? 'profile.telegramBound' : 'profile.telegramNotBound') }}</p>
+                </div>
+                <button v-if="telegramBinding === false" type="button" class="btn btn-primary" @click="startTelegramBinding" :disabled="loadingTelegramLink">
+                  {{ $t('profile.bindTelegram') }}
+                </button>
+                <button v-if="telegramBinding" type="button" class="btn btn-secondary" @click="unlinkTelegram" :disabled="loadingTelegramLink">
+                  {{ $t('profile.telegramUnlink') }}
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div class="settings-content">
-
+          <div v-if="showImportSubscription" class="profile-card">
+            <div class="card-header"><h3>{{ $t('profile.subscription') }}</h3></div>
             <div class="action-buttons">
-
-              <button class="action-btn danger" @click="showResetModal = true">
-
-                <IconRefresh :size="18" />
-
-                {{ $t('profile.resetSecurity') }}
-
-              </button>
-
-
-
               <button v-if="subscriptionUrl" class="action-btn" @click="copySubscriptionUrl">
-
-                <IconCopy :size="18" />
-
-                {{ $t('profile.copySubscription') }}
-
+                <IconCopy :size="18" />{{ $t('profile.copySubscription') }}
               </button>
-
+              <button class="action-btn danger" @click="showResetModal = true">
+                <IconRefresh :size="18" />{{ $t('profile.resetSecurity') }}
+              </button>
             </div>
-
-
-
             <div v-if="subscriptionUrl" class="subscription-info">
-
               <div class="subscription-url">{{ subscriptionUrl }}</div>
-
             </div>
-
           </div>
 
-        </div>
-
-
-
-        <!-- 近期登录设备 -->
-
-        <div v-if="PROFILE_CONFIG.showRecentDevices" class="profile-card">
-
-          <div class="card-header">
-
-            <h3>{{ $t('profile.recentDevices') }}</h3>
-
-          </div>
-
-          <div class="settings-content">
-
-            <!-- 加载状态 -->
-
-            <div v-if="loadingSessions" class="device-loading">
-
-              <div class="session-skeleton" v-for="i in 3" :key="i">
-
-                <div class="session-skeleton-icon content-skeleton-block"></div>
-
-                <div class="session-skeleton-content">
-
-                  <div class="session-skeleton-title content-skeleton-block"></div>
-
-                  <div class="session-skeleton-info content-skeleton-block"></div>
-
-                </div>
-
-              </div>
-
+          <div v-if="PROFILE_CONFIG.showRecentDevices" class="profile-card">
+            <div class="card-header">
+              <h3>{{ $t('profile.recentDevices') }}</h3>
             </div>
-
-
-
-            <!-- 错误状态 -->
-
-            <div v-else-if="sessionError" class="device-error">
-
-              <p>{{ sessionError }}</p>
-
-              <button class="refresh-btn" @click="fetchActiveSessions">
-
-                {{ $t('common.retry') }}
-
-              </button>
-
-            </div>
-
-
-
-            <!-- 无数据状态 -->
-
-            <div v-else-if="activeSessions.length === 0" class="device-empty">
-
-              <IconDevices :size="48" class="empty-icon" />
-
-              <p>{{ $t('profile.noDevices') }}</p>
-
-            </div>
-
-
-
-            <!-- 数据列表 -->
-
-            <div v-else class="device-list">
-
-              <div v-for="(session, index) in activeSessions" :key="index" class="device-item">
-
-                <div class="device-icon">
-
-                  <component :is="getDeviceIcon(session.ua)" :size="24" />
-
-                </div>
-
-                <div class="device-info">
-
-                  <div class="device-name">{{ formatDeviceInfo(session.ua) }}</div>
-
-                  <div class="device-meta">
-
-                    <span class="device-ip">{{ session.ip || $t('profile.unknownIP') }}</span>
-
-                    <span class="device-time">{{ formatTimestamp(session.login_at) }}</span>
-
+            <div class="settings-content">
+              <!-- 加载状态 -->
+              <div v-if="loadingSessions" class="device-loading">
+                <div class="session-skeleton" v-for="i in 3" :key="i">
+                  <div class="session-skeleton-icon content-skeleton-block"></div>
+                  <div class="session-skeleton-content">
+                    <div class="session-skeleton-title content-skeleton-block"></div>
+                    <div class="session-skeleton-info content-skeleton-block"></div>
                   </div>
-
                 </div>
-
               </div>
 
-            </div>
+              <!-- 错误状态 -->
+              <div v-else-if="sessionError" class="device-error">
+                <p>{{ sessionError }}</p>
+                <button class="refresh-btn" @click="fetchActiveSessions">
+                  {{ $t('common.retry') }}
+                </button>
+              </div>
 
+              <!-- 无数据状态 -->
+              <div v-else-if="activeSessions.length === 0" class="device-empty">
+                <IconDevices :size="48" class="empty-icon" />
+                <p>{{ $t('profile.noDevices') }}</p>
+              </div>
+
+              <!-- 数据列表 -->
+              <div v-else class="device-list">
+                <div v-for="(session, index) in activeSessions" :key="index" class="device-item">
+                  <div class="device-icon">
+                    <component :is="getDeviceIcon(session.ua)" :size="24" />
+                  </div>
+                  <div class="device-info">
+                    <div class="device-name">{{ formatDeviceInfo(session.ua) }}</div>
+                    <div class="device-meta">
+                      <span class="device-ip">{{ session.ip || $t('profile.unknownIP') }}</span>
+                      <span class="device-time">{{ formatTimestamp(session.login_at) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
-
       </div>
-
-
 
       <!-- 修改密码弹窗 -->
 
@@ -717,7 +415,7 @@
 import { readAuthData, getAuthSession } from '@/api/client/authToken';
 import GoogleAuthorization from '@/components/auth/GoogleAuthorization.vue';
 
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, inject, onMounted, onUnmounted, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -749,6 +447,7 @@ import { formatDate } from '@/utils/formatters';
 
 import {
 
+  IconBell, IconCoins, IconTransferVertical, IconWallet,
   IconAlertTriangle,
 
   IconLock,
@@ -804,6 +503,7 @@ const loading = ref(true);
 
 const error = ref('');
 
+const avatarIcon = inject('avatarIcon');
 const userInfo = ref({});
 
 const showPasswordModal = ref(false);
@@ -824,7 +524,7 @@ const subscriptionUrl = ref('');
 
 
 
-const telegramConfig = ref({
+const commConfig = ref({
 
   is_telegram: 0,
 
@@ -835,11 +535,10 @@ const telegramConfig = ref({
 const telegramBinding = ref(null);
 const loadingTelegramLink = ref(false);
 
-const loadingTelegram = ref(false);
-
-
-
-
+const formatBalance = amount => {
+  if (amount == null || !Number.isFinite(Number(amount))) return '—';
+  return (commConfig.value?.currency_symbol || '$') + (Number(amount) / 100).toFixed(2);
+};
 
 const activeSessions = ref([]);
 
@@ -1057,15 +756,12 @@ const fetchSubscribeInfo = async () => {
 
 
 
-const fetchTelegramInfo = async () => {
-  loadingTelegram.value = true;
+const fetchCommConfig = async () => {
   try {
     const response = await getCommConfig();
-    telegramConfig.value = response?.data ?? null;
+    commConfig.value = response?.data ?? null;
   } catch {
-    telegramConfig.value = null;
-  } finally {
-    loadingTelegram.value = false;
+    commConfig.value = null;
   }
 };
 
@@ -1073,9 +769,9 @@ const fetchTelegramInfo = async () => {
 
 const openTelegramGroup = () => {
 
-  if (telegramConfig.value && telegramConfig.value.telegram_discuss_link) {
+  if (commConfig.value && commConfig.value.telegram_discuss_link) {
 
-    window.open(telegramConfig.value.telegram_discuss_link, '_blank');
+    window.open(commConfig.value.telegram_discuss_link, '_blank');
 
   }
 
@@ -1510,7 +1206,7 @@ onMounted(() => {
 
     PROFILE_CONFIG.showRecentDevices ? fetchActiveSessions() : Promise.resolve(),
 
-    fetchTelegramInfo()
+    fetchCommConfig()
 
   ]).finally(() => {
 
@@ -1530,141 +1226,156 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 <style lang="scss" scoped>
 
-.telegram-binding { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .75rem; padding: .85rem; border: 1px solid var(--border-color); border-radius: .75rem; }
-.telegram-binding-icon { display: grid; place-items: center; flex: 0 0 2.5rem; height: 2.5rem; color: #229ed9; border: 1px solid var(--border-color); border-radius: .65rem; }
-.telegram-binding-info { flex: 1 0 5rem; min-width: 0; font-size: .95rem; }
-.telegram-binding-info p { margin: 0; color: var(--secondary-text-color); font-size: .8rem; }
-.telegram-binding .btn { padding: .45rem .75rem; min-height: 36px; font-size: .875rem; }
-
-.profile-container {
-
-  padding: 1.25rem;
-
-  padding-bottom: calc(1.25rem + 70px);
-
-
-
-  @media (min-width: 768px) {
-
-    padding: 2rem;
-
-    padding-bottom: 3rem;
-
-  }
-
-}
-
-
-
-.profile-inner {
-
-  max-width: 1200px;
-
-  margin: 0 auto;
-
-}
-
-
-
-
-
-
-
-
-
-.dashboard-card {
-
-  background-color: var(--card-bg);
-
-  border-radius: 12px;
-
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-
+.profile-container { padding: 20px 20px 48px; }
+.profile-inner { max-width: 1200px; margin: 0 auto; container-type: inline-size; }
+.profile-content, .profile-column { display: grid; gap: 18px; align-items: start; }
+.profile-content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.profile-column { grid-template-columns: minmax(0, 1fr); }
+.profile-card {
+  min-width: 0;
   padding: 20px;
-
-  margin-bottom: 24px;
-
-  border: 1px solid var(--border-color);
-
-  transition: all 0.3s ease;
-
-
-
-  &:hover {
-
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-
-    border-color: rgba(var(--theme-color-rgb), 0.3);
-
-  }
-
-
-
-  .card-header {
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: center;
-
-    margin-bottom: 15px;
-
-
-
-    .card-title {
-
-      font-size: 18px;
-
-      font-weight: 600;
-
-      margin: 0;
-
-    }
-
-  }
-
-
-
-  .card-body {
-
-    p {
-
-      color: var(--text-muted);
-
-      margin: 0;
-
-      line-height: 1.5;
-
-    }
-
-  }
-
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  transition: border-color var(--motion-fast) ease;
+  h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 }
-
-
-
-.welcome-card {
-
-  margin-bottom: 24px;
-
+.card-header, .identity-row, .setting-item, .telegram-links, .telegram-binding {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-
-
-
-
-
+.card-header, .telegram-links { justify-content: space-between; flex-wrap: wrap; }
+.card-header { margin-bottom: 14px; }
+.identity-row {
+  h2 { font-size: 18px; line-height: 25px; margin: 0; }
+  p { font-size: 13px; color: var(--secondary-text-color); margin: 3px 0 0; line-height: 20px; }
+}
+.identity-avatar, .setting-icon, .telegram-binding-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--accent-ink, var(--theme-color));
+  background-color: rgba(var(--theme-color-rgb), .08);
+}
+.identity-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 21px;
+  font-weight: 600;
+  background-color: var(--theme-color);
+  color: white;
+}
+.account-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  > div {
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-height: 78px;
+    background: rgba(var(--theme-color-rgb), .065);
+  }
+  span { display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 20px; color: var(--secondary-text-color); }
+  strong { display: block; margin-top: 4px; font-size: 23px; line-height: 30px; font-variant-numeric: tabular-nums; }
+}
+.gift-card-form {
+  display: flex;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 16px;
+  .gift-card-input {
+    min-width: 0;
+    flex: 1;
+    padding: 8px 12px;
+    background-color: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-color);
+    font-size: 14px;
+    &:focus { outline: none; border-color: var(--theme-color); box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), .1); }
+  }
+}
+.action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.action-btn, .gift-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  background-color: rgba(var(--theme-color-rgb), .085);
+  color: var(--accent-ink, var(--theme-color));
+  transition: background-color var(--motion-fast) ease;
+  &:hover { background-color: rgba(var(--theme-color-rgb), .15); }
+  &.danger {
+    color: var(--danger-color, #dc4343);
+    background-color: rgba(244, 67, 54, .08);
+    &:hover { background-color: rgba(244, 67, 54, .16); }
+  }
+}
+.gift-card-btn {
+  background-color: var(--theme-color);
+  color: #fff;
+  &:hover { background-color: rgba(var(--theme-color-rgb), .9); }
+  &:disabled { opacity: .65; cursor: not-allowed; }
+  .loader { width: 16px; height: 16px; border: 2px solid #ffffff4d; border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+}
+.setting-item {
+  padding-block: 12px;
+  & + & { border-top: 1px solid var(--border-color); }
+  &:last-child { padding-bottom: 0; }
+}
+.setting-info { min-width: 0; flex: 1; }
+.setting-label { display: block; font-size: 14px; font-weight: 600; line-height: 21px; }
+.setting-description, .telegram-binding-info p { display: block; margin: 2px 0 0; color: var(--secondary-text-color); font-size: 13px; line-height: 19px; }
+.setting-toggle { display: flex; }
+.security-card {
+  .card-header { min-height: 36px; }
+  :deep(.google-account) { padding: 12px 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--border-color); }
+  :deep(.google-account-info p) { margin: 2px 0 0; font-size: 13px; line-height: 19px; }
+  :deep(.google-account-info h4) { font-size: 14px; line-height: 21px; }
+  :deep(.google-account-row), .telegram-binding { flex-wrap: wrap; gap: 10px; }
+  :deep(.google-account .btn), .telegram-binding .btn { min-height: 36px; padding: 7px 12px; font-size: 13px; }
+}
+.telegram-binding { padding-top: 12px; }
+.telegram-binding-icon { color: #229ed9; background-color: rgba(34, 158, 217, .09); width: 40px; height: 40px; }
+.telegram-binding-info { flex: 1 0 5rem; min-width: 0; font-size: 14px; line-height: 21px; }
+.subscription-info { margin-top: 12px; padding: 12px; background-color: rgba(var(--theme-color-rgb), .055); border-radius: 9px; min-height: 62px; }
+.subscription-url { font-size: 13px; line-height: 19px; word-break: break-all; user-select: all; }
 .profile-skeleton {
-  .skeleton-title { width: 7rem; height: 24px; }
-  .info-label, .setting-label { width: 5rem; height: 1lh; }
-  .info-value, .setting-description { width: min(100%, 13rem); height: 1lh; }
-  .skeleton-toggle { width: 44px; height: 24px; border-radius: 12px; }
-  .input-group > div { height: 45px; border-radius: 8px; }
-  .input-group > div:first-child { flex: 1 0 auto; }
-  .input-group > div:last-child { width: 6rem; }
-  @media (max-width: 576px) {
-    .input-group > div:last-child { width: 100%; }
-  }
+  .content-skeleton-block { background-color: var(--content-skeleton-color); }
+  .skeleton-title { width: 8rem; height: 24px; }
+  .setting-info { max-width: 12rem; margin-right: auto; height: 42px; }
+  .skeleton-toggle { width: 46px; height: 24px; border-radius: 12px; }
+  .skeleton-action { height: 36px; width: 80%; }
+  .skeleton-binding { height: 66px; }
+  .skeleton-binding + .skeleton-binding { height: 54px; }
+}
+@container (max-width: 820px) {
+  .profile-content { grid-template-columns: minmax(0, 1fr); }
+  .profile-content, .profile-column { gap: 12px; }
+}
+@container (max-width: 500px) {
+  .profile-card { padding: 14px; border-radius: 13px; }
+  .card-header { margin-bottom: 10px; }
+  .identity-row h2 { font-size: 16px; }
+  .identity-row p, .setting-description { font-size: 12px; }
+  .account-totals > div { padding-inline: 10px; }
+  .account-totals strong { font-size: 21px; }
+  .action-btn, .gift-card-btn { padding-inline: 9px; }
+  .security-card :deep(.google-account .btn), .telegram-binding .btn { padding-inline: 8px; }
+  .setting-item { gap: 9px; }
 }
 
 .error-state {
@@ -1761,448 +1472,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 
-.profile-card {
-
-  background-color: var(--card-bg);
-
-  border-radius: 12px;
-
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-
-  border: 1px solid var(--border-color);
-
-  transition: all 0.3s ease;
-
-  overflow: hidden;
-
-  margin-bottom: 24px;
-
-
-
-  &:hover {
-
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-
-    border-color: rgba(var(--theme-color-rgb), 0.3);
-
-  }
-
-
-
-  .card-header {
-
-    padding: 16px 20px;
-
-    border-bottom: 1px solid var(--border-color);
-
-    background-color: rgba(var(--theme-color-rgb), 0.03);
-
-
-
-    h3 {
-
-      font-size: 16px;
-
-      font-weight: 600;
-
-      margin: 0;
-
-      color: var(--text-color);
-
-    }
-
-  }
-
-
-
-  .info-content {
-
-    padding: 20px;
-
-
-
-    .info-list {
-
-      display: grid;
-
-      grid-template-columns: 1fr;
-
-      grid-gap: 16px;
-
-
-
-      @media (min-width: 768px) {
-
-        grid-template-columns: repeat(2, 1fr);
-
-      }
-
-
-
-      .info-item {
-
-        display: flex;
-
-        flex-direction: column;
-
-
-
-        .info-label {
-
-          font-size: 14px;
-
-          color: var(--text-muted);
-
-          margin-bottom: 6px;
-
-        }
-
-
-
-        .info-value {
-
-          font-size: 16px;
-
-          font-weight: 500;
-
-          color: var(--text-color);
-
-
-
-          &.highlight {
-
-            color: #f44336;
-
-          }
-
-        }
-
-      }
-
-    }
-
-  }
-
-
-
-  .settings-content {
-
-    padding: 16px 20px;
-
-
-
-    .setting-item {
-
-      display: flex;
-
-      justify-content: space-between;
-
-      align-items: center;
-
-      padding: 12px 0;
-
-      border-bottom: 1px solid rgba(var(--border-color-rgb), 0.5);
-
-
-
-      &:last-child {
-
-        border-bottom: none;
-
-      }
-
-
-
-      .setting-info {
-
-        flex: 1;
-
-        margin-right: 16px;
-
-
-
-        .setting-label {
-
-          display: block;
-
-          font-size: 15px;
-
-          font-weight: 500;
-
-          color: var(--text-color);
-
-          margin-bottom: 4px;
-
-        }
-
-
-
-        .setting-description {
-
-          font-size: 13px;
-
-          color: var(--text-muted);
-
-        }
-
-      }
-
-    }
-
-
-
-    .action-buttons {
-
-      display: flex;
-
-      flex-wrap: wrap;
-
-      gap: 12px;
-
-      margin-bottom: 16px;
-
-
-
-      .action-btn {
-
-        display: flex;
-
-        align-items: center;
-
-        gap: 8px;
-
-        padding: 8px 16px;
-
-        border-radius: 8px;
-
-        background-color: rgba(var(--theme-color-rgb), 0.1);
-
-        color: var(--theme-color);
-
-        border: 1px solid rgba(var(--theme-color-rgb), 0.2);
-
-        font-size: 14px;
-
-        font-weight: 500;
-
-        cursor: pointer;
-
-        transition: all 0.3s ease;
-
-
-
-        &:hover {
-
-          background-color: rgba(var(--theme-color-rgb), 0.2);
-
-          transform: translateY(-2px);
-
-        }
-
-
-
-        &.danger {
-
-          background-color: rgba(244, 67, 54, 0.1);
-
-          color: #f44336;
-
-          border-color: rgba(244, 67, 54, 0.2);
-
-
-
-          &:hover {
-
-            background-color: rgba(244, 67, 54, 0.2);
-
-          }
-
-        }
-
-      }
-
-    }
-
-
-
-    .subscription-info {
-
-      margin-top: 16px;
-
-      padding: 12px;
-
-      background-color: rgba(var(--theme-color-rgb), 0.05);
-
-      border-radius: 8px;
-
-      border: 1px dashed rgba(var(--theme-color-rgb), 0.3);
-
-
-
-      .subscription-url {
-
-        font-size: 14px;
-
-        color: var(--text-color);
-
-        word-break: break-all;
-
-        line-height: 1.5;
-
-      }
-
-    }
-
-
-
-    .gift-card-form {
-
-      margin-top: 8px;
-
-
-
-      .input-group {
-
-        display: flex;
-
-        gap: 10px;
-
-
-
-        @media (max-width: 576px) {
-
-          flex-direction: column;
-
-          gap: 12px;
-
-        }
-
-
-
-        .gift-card-input {
-
-          flex: 1;
-
-          padding: 10px 12px;
-
-          border: 1px solid var(--border-color);
-
-          border-radius: 8px;
-
-          background-color: var(--bg-secondary);
-
-          color: var(--text-color);
-
-          font-size: 15px;
-
-          transition: all 0.3s ease;
-
-
-
-          &:focus {
-
-            outline: none;
-
-            border-color: var(--theme-color);
-
-            box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), 0.1);
-
-          }
-
-        }
-
-
-
-        .gift-card-btn {
-
-          display: flex;
-
-          align-items: center;
-
-          justify-content: center;
-
-          gap: 8px;
-
-          padding: 10px 16px;
-
-          border-radius: 8px;
-
-          background-color: var(--theme-color);
-
-          color: white;
-
-          border: none;
-
-          font-size: 14px;
-
-          font-weight: 500;
-
-          cursor: pointer;
-
-          transition: all 0.3s ease;
-
-
-
-          @media (max-width: 576px) {
-
-            width: 100%;
-
-            padding: 12px 16px;
-
-          }
-
-
-
-          &:hover:not(:disabled) {
-
-            background-color: rgba(var(--theme-color-rgb), 0.9);
-
-            transform: translateY(-2px);
-
-          }
-
-
-
-          &:disabled {
-
-            opacity: 0.7;
-
-            cursor: not-allowed;
-
-          }
-
-
-
-          .loader {
-
-            width: 16px;
-
-            height: 16px;
-
-            border: 2px solid rgba(255, 255, 255, 0.3);
-
-            border-radius: 50%;
-
-            border-top-color: white;
-
-            animation: spin 1s linear infinite;
-
-          }
-
-        }
-
-      }
-
-    }
-
-  }
-
-}
-
-
-
-
-
 .switch {
 
   position: relative;
@@ -2235,6 +1504,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 
+    &:focus-visible + .slider { outline: 2px solid var(--theme-color); outline-offset: 3px; }
     &:checked + .slider {
 
       background-color: var(--theme-color);
@@ -2775,28 +2045,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 
-@media (max-width: 576px) {
-
-  .profile-container {
-
-    padding: 1rem;
-
-  }
-
-
-
-  .info-content {
-
-    padding: 16px !important;
-
-  }
-
-}
-
-
-
-
-
 .device-list {
 
   display: flex;
@@ -2827,11 +2075,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
       background-color: rgba(var(--theme-color-rgb), 0.1);
 
-      transform: translateY(-2px);
-
     }
-
-
 
     .device-icon {
 
@@ -3072,28 +2316,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 }
 
 
-
-
-
-.telegram-loading {
-
-  .skeleton-wrapper {
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 12px;
-
-    padding: 12px;
-
-    background-color: rgba(var(--border-color-rgb), 0.1);
-
-    border-radius: 8px;
-
-  }
-
-}
 
 
 

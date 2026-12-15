@@ -30,14 +30,9 @@ export function getSubscribe() {
 
 
 export function getNotices() {
-    if (!localStorage.getItem('token')) return Promise.resolve({ data: null });
-
     return request({
-
-        url: '/user/notice/fetch',
-
+        url: localStorage.getItem('token') ? '/user/notice/fetch' : '/guest/notice/fetch',
         method: 'get'
-
     });
 
 }
