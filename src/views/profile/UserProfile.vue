@@ -26,111 +26,42 @@
 
       <!-- 骨架屏加载状态 -->
 
-      <div v-if="loading" class="profile-skeleton content-skeleton" role="status" :aria-label="$t('common.loading')">
-
-        <!-- 基本信息骨架屏 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
-
-          </div>
-
-          <div class="skeleton-content">
-
-            <div class="skeleton-item">
-
-              <div class="skeleton-label content-skeleton-block"></div>
-
-              <div class="skeleton-value content-skeleton-block"></div>
-
-            </div>
-
-            <div class="skeleton-item">
-
-              <div class="skeleton-label content-skeleton-block"></div>
-
-              <div class="skeleton-value content-skeleton-block"></div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- 设置骨架屏 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
-
-          </div>
-
-          <div class="skeleton-content">
-
-            <div class="skeleton-item skeleton-setting">
-
-              <div class="skeleton-text">
-
-                <div class="skeleton-label content-skeleton-block"></div>
-
-                <div class="skeleton-description content-skeleton-block"></div>
-
+      <div v-if="loading" class="profile-content profile-skeleton content-skeleton" role="status" :aria-label="$t('common.loading')">
+        <div class="profile-card" aria-hidden="true">
+          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+          <div class="info-content">
+            <div class="info-list">
+              <div v-for="i in 2" :key="i" class="info-item">
+                <div class="info-label content-skeleton-block"></div>
+                <div class="info-value content-skeleton-block"></div>
               </div>
-
-              <div class="skeleton-toggle content-skeleton-block"></div>
-
             </div>
-
-            <div class="skeleton-item skeleton-setting">
-
-              <div class="skeleton-text">
-
-                <div class="skeleton-label content-skeleton-block"></div>
-
-                <div class="skeleton-description content-skeleton-block"></div>
-
+          </div>
+        </div>
+        <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="profile-card" aria-hidden="true">
+          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+          <div class="settings-content">
+            <div class="gift-card-form">
+              <div class="input-group">
+                <div class="content-skeleton-block"></div>
+                <div class="content-skeleton-block"></div>
               </div>
-
-              <div class="skeleton-toggle content-skeleton-block"></div>
-
             </div>
-
           </div>
-
         </div>
-
-
-
-        <!-- 按钮骨架屏 -->
-
-        <div class="profile-card">
-
-          <div class="card-header">
-
-            <div class="skeleton-line skeleton-title content-skeleton-block"></div>
-
+        <div v-for="rows in [2, 1, 3]" :key="rows" class="profile-card" aria-hidden="true">
+          <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+          <div class="settings-content">
+            <div v-for="i in rows" :key="i" class="setting-item">
+              <div class="setting-info">
+                <div class="setting-label content-skeleton-block"></div>
+                <div class="setting-description content-skeleton-block"></div>
+              </div>
+              <div class="skeleton-toggle content-skeleton-block"></div>
+            </div>
           </div>
-
-          <div class="skeleton-content">
-
-            <div class="skeleton-button content-skeleton-block"></div>
-
-          </div>
-
         </div>
-
       </div>
-
-
-
-      <!-- 错误提示 -->
 
       <div v-else-if="error" class="error-state">
 
@@ -1724,176 +1655,17 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 .profile-skeleton {
-
-  .profile-card {
-
-    background-color: var(--card-bg);
-
-    border-radius: 12px;
-
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-
-    border: 1px solid var(--border-color);
-
-    margin-bottom: 24px;
-
-    overflow: hidden;
-
-    position: relative;
-
-
-
+  .skeleton-title { width: 7rem; height: 24px; }
+  .info-label, .setting-label { width: 5rem; height: 1lh; }
+  .info-value, .setting-description { width: min(100%, 13rem); height: 1lh; }
+  .skeleton-toggle { width: 44px; height: 24px; border-radius: 12px; }
+  .input-group > div { height: 45px; border-radius: 8px; }
+  .input-group > div:first-child { flex: 1 0 auto; }
+  .input-group > div:last-child { width: 6rem; }
+  @media (max-width: 576px) {
+    .input-group > div:last-child { width: 100%; }
   }
-
-
-
-  .card-header {
-
-    padding: 15px 20px;
-
-    border-bottom: 1px solid var(--border-color);
-
-    background-color: rgba(var(--theme-color-rgb), 0.03);
-
-
-
-    .skeleton-title {
-
-      height: 20px;
-
-      width: 120px;
-
-      border-radius: 4px;
-
-    }
-
-  }
-
-
-
-  .skeleton-content {
-
-    padding: 20px;
-
-
-
-    .skeleton-item {
-
-      margin-bottom: 16px;
-
-
-
-      &:last-child {
-
-        margin-bottom: 0;
-
-      }
-
-
-
-      .skeleton-label {
-
-        height: 14px;
-
-        width: 80px;
-
-        border-radius: 4px;
-
-        margin-bottom: 8px;
-
-      }
-
-
-
-      .skeleton-value {
-
-        height: 16px;
-
-        width: 150px;
-
-        border-radius: 4px;
-
-      }
-
-
-
-      .skeleton-description {
-
-        height: 12px;
-
-        width: 200px;
-
-        border-radius: 4px;
-
-        margin-top: 6px;
-
-      }
-
-    }
-
-
-
-    .skeleton-setting {
-
-      display: flex;
-
-      justify-content: space-between;
-
-      padding: 12px 0;
-
-      border-bottom: 1px solid rgba(var(--border-color-rgb), 0.5);
-
-
-
-      &:last-child {
-
-        border-bottom: none;
-
-      }
-
-
-
-      .skeleton-text {
-
-        flex: 1;
-
-        margin-right: 16px;
-
-      }
-
-
-
-      .skeleton-toggle {
-
-        width: 46px;
-
-        height: 24px;
-
-        border-radius: 12px;
-
-      }
-
-    }
-
-
-
-    .skeleton-button {
-
-      height: 36px;
-
-      width: 120px;
-
-      border-radius: 8px;
-
-    }
-
-  }
-
 }
-
-
-
-
 
 .error-state {
 

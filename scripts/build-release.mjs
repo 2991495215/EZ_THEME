@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const run = (command, args) => {
+  // Windows npm is a command shim. Run its JS entry directly without a shell.
+  if (command === 'npm' && process.platform === 'win32' && process.env.npm_execpath) {
+    return run(process.execPath, [process.env.npm_execpath, ...args]);
+  }
   const runner = '/usr/local/bin/s3-build-run';
   const isolated = process.platform === 'linux' && existsSync(runner)
     && !readFileSync('/proc/self/cgroup', 'utf8').includes('/s3build.slice/');
@@ -57,7 +61,7 @@ const visit = directory => {
     const file = path.join(directory, entry.name);
     if (entry.isSymbolicLink()) throw new Error('Release symlinks are not supported: ' + file);
     if (entry.isDirectory()) visit(file);
-    else files[path.relative(output, file)] = sha256(file);
+    else files[path.relative(output, file).split(path.sep).join('/')] = sha256(file);
   }
 };
 visit(output);

@@ -147,7 +147,7 @@
         <div class="card-header">
           <h2 class="card-title">{{ $t('invite.balance.title') }}</h2>
         </div>
-        <div v-if="loading.inviteData" class="card-body skeleton-loading">
+        <div v-if="loading.inviteData" class="card-body skeleton-loading balance-placeholder">
           <div class="skeleton-row content-skeleton-block"></div>
           <div class="skeleton-row content-skeleton-block"></div>
         </div>
@@ -339,7 +339,7 @@
             </button>
           </div>
         </div>
-        <div v-if="loading.inviteData" class="card-body skeleton-loading">
+        <div v-if="loading.inviteData" class="card-body skeleton-loading invite-placeholder">
           <div class="skeleton-row content-skeleton-block"></div>
           <div class="skeleton-row content-skeleton-block"></div>
         </div>
@@ -2121,6 +2121,13 @@ export default {
 }
 
 
+.balance-placeholder {
+  min-height: 105px;
+  @media (max-width: 768px) { min-height: 179px; }
+}
+
+.invite-placeholder { min-height: 140px; }
+
 .skeleton-loading {
   overflow: hidden;
   position: relative;
@@ -2141,10 +2148,10 @@ export default {
 }
 
 .skeleton-icon {
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
   border-radius: 8px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   margin-right: 16px;
   flex-shrink: 0;
   position: relative;
@@ -2153,7 +2160,7 @@ export default {
 .skeleton-row {
   height: 16px;
   margin-bottom: 16px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 4px;
   width: 100%;
   position: relative;
@@ -2162,7 +2169,7 @@ export default {
 
 .skeleton-row-sm {
   height: 16px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 4px;
   width: 80%;
   margin-bottom: 10px;
@@ -2172,7 +2179,7 @@ export default {
 
 .skeleton-row-xs {
   height: 12px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 4px;
   width: 50%;
   position: relative;
@@ -2182,7 +2189,7 @@ export default {
 .skeleton-header-cell {
   height: 16px;
   flex: 1;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -2190,7 +2197,7 @@ export default {
 .skeleton-cell {
   height: 16px;
   flex: 1;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 6px;
   overflow: hidden;
 }

@@ -1,804 +1,150 @@
 <template>
-
   <div class="more-container">
-
-    <!-- 域名授权验证提示 - 如果不需要域名授权功能，移除此组件即可 -->
-
-
-
-    
-
     <div class="more-inner">
-
-      <!-- 欢迎卡片 -->
-
-      <div v-if="false" class="dashboard-card welcome-card">
-
-        <div class="card-header">
-
-          <h2 class="card-title">{{ $t('more.title') }}</h2>
-
+      <header class="more-heading">
+        <span>{{ t('more.center') }}</span>
+        <h1>{{ t('more.title') }}</h1>
+        <p>{{ t('more.description') }}</p>
+      </header>
+      <section v-for="group in groups" :key="group.key" class="more-section">
+        <h2>{{ t('more.' + group.key) }}</h2>
+        <div class="more-grid">
+          <component v-for="item in group.items" :key="item.id"
+            :is="item.path ? 'router-link' : 'a'" class="more-link" :style="{ '--accent': item.color }"
+            v-bind="item.path ? { to: item.path } : { href: item.url }" :target="item.openInNewTab ? '_blank' : undefined"
+            :rel="item.openInNewTab ? 'noopener noreferrer' : undefined">
+            <span class="more-icon" aria-hidden="true">
+              <span v-if="item.svgIcon" class="custom-icon" v-html="item.svgIcon"></span>
+              <component v-else :is="item.icon" :size="22" :stroke-width="1.8" />
+            </span>
+            <span class="more-copy">
+              <strong>{{ item.title }}</strong>
+              <span v-if="item.description">{{ item.description }}</span>
+            </span>
+            <span class="more-arrow" aria-hidden="true">
+              <component :is="item.path ? IconChevronRight : IconArrowUpRight" :size="16" />
+            </span>
+          </component>
         </div>
-
-        <div class="card-body">
-
-          <p>{{ $t('more.description') }}</p>
-
-        </div>
-
-      </div>
-
-      
-
-      <!-- 功能导航卡片组 -->
-
-      <div class="stats-grid">
-        
-        <div v-if="shouldShowDocsCard" class="stats-card" @click="$router.push('/docs')">
-
-          <div class="stats-icon">
-
-            <IconFileText :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('docs.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.viewHelp') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <div v-if="shouldShowNodesCard" class="stats-card" @click="$router.push('/nodes')">
-
-          <div class="stats-icon">
-
-            <IconServer :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('nodes.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.viewNodes') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <div v-if="shouldShowOrdersCard" class="stats-card" @click="$router.push('/orders')">
-
-          <div class="stats-icon">
-
-            <IconShoppingCart :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('orders.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.manageOrders') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <div v-if="shouldShowTicketsCard" class="stats-card" @click="navigateToTickets">
-
-          <div class="stats-icon">
-
-            <IconMessages :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('tickets.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.getTechnicalSupport') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <div class="stats-card" v-if="shouldShowTrafficCard && showTrafficLog" @click="$router.push('/trafficlog')">
-
-          <div class="stats-icon">
-
-            <IconChartBar :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('trafficLog.title') }}</div>
-
-            <div class="stats-label">{{ $t('trafficLog.trafficLogDesc') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        <div v-if="shouldShowInviteCard" class="stats-card" @click="$router.push('/invite')">
-
-          <div class="stats-icon">
-
-            <IconUserPlus :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('invite.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.inviteDescription') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <!-- 充值选项，仅Xiao-V2board面板显示 -->
-
-        <div v-if="shouldShowWalletCard && isXiaoPanel" class="stats-card" @click="$router.push('/wallet/deposit')">
-
-          <div class="stats-icon">
-
-            <IconWallet :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('wallet.deposit.title') }}</div>
-
-            <div class="stats-label">{{ $t('wallet.balance.description') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <div v-if="shouldShowProfileCard" class="stats-card" @click="$router.push('/profile')">
-
-          <div class="stats-icon">
-
-            <IconUser :size="32" />
-
-          </div>
-
-          <div class="stats-info">
-
-            <div class="stats-value">{{ $t('profile.title') }}</div>
-
-            <div class="stats-label">{{ $t('more.manageProfile') }}</div>
-
-          </div>
-
-          <div class="chevron-icon">
-
-            <IconChevronRight :size="20" />
-
-          </div>
-
-        </div>
-
-        
-
-        <!-- 自定义卡片 -->
-
-        <template v-if="morePageConfig.enableCustomCards">
-
-          <div 
-
-            v-for="card in morePageConfig.customCards" 
-
-            :key="card.id" 
-
-            class="stats-card"
-
-            @click="handleCustomCardClick(card)"
-
-          >
-
-            <div class="stats-icon">
-
-              <!-- 使用v-html渲染自定义SVG图标 -->
-
-              <div v-if="card.svgIcon" class="custom-svg-icon" v-html="card.svgIcon"></div>
-
-              <!-- 保留对旧版配置的兼容，如果有icon属性就使用动态组件 -->
-
-              <component v-else-if="card.icon" :is="getIconComponent(card.icon)" :size="32" />
-
-              <!-- 默认图标 -->
-
-              <IconChevronRight v-else :size="32" />
-
-            </div>
-
-            <div class="stats-info">
-
-              <div class="stats-value">{{ card.title }}</div>
-
-              <div class="stats-label">{{ card.description }}</div>
-
-            </div>
-
-            <div class="chevron-icon">
-
-              <IconChevronRight :size="20" />
-
-            </div>
-
-          </div>
-
-        </template>
-
-      </div>
-
+      </section>
     </div>
-
   </div>
-
 </template>
 
-
-
 <script setup name="MoreOptions">
-
-import {
-
-  IconFileText,
-
-  IconShoppingCart,
-
-  IconUser,
-
-  IconDevices,
-
-  IconSettings,
-
-  IconTicket,
-
-  IconLogout,
-
-  IconBrandTelegram,
-
-  IconBrandGithub,
-
-  IconBrandDiscord,
-
-  IconBrandTwitter,
-
-  IconMailForward,
-
-  IconChevronRight,
-
-  IconServer,
-
-  IconMessages,
-
-  IconChartBar,
-
-  IconWallet,
-
-  IconUserPlus
-
-} from '@tabler/icons-vue';
-
+import { computed } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
-
-import { useRouter } from 'vue-router';
-
-import { ref, onMounted, onUnmounted, computed } from 'vue';
-
-import DomainAuthAlert from '@/components/common/DomainAuthAlert.vue';
-
-
-
+import {
+  IconFileText, IconShoppingCart, IconUser, IconDevices, IconSettings, IconTicket,
+  IconLogout, IconBrandTelegram, IconBrandGithub, IconBrandDiscord, IconBrandTwitter,
+  IconMailForward, IconChevronRight, IconServer, IconMessages, IconChartBar, IconWallet,
+  IconUserPlus, IconArrowUpRight, IconUserCircle, IconReceipt
+} from '@tabler/icons-vue';
 import { TRAFFICLOG_CONFIG, isXiaoV2board, MORE_PAGE_CONFIG, NAVIGATION_CONFIG } from '@/utils/baseConfig';
 
-
-
 const { t } = useI18n();
-
-const router = useRouter();
-
-
-
-const isSmallScreen = ref(false);
-
-
-
-
-
-
-
-const showTrafficLog = ref(false);
-
-const isXiaoPanel = isXiaoV2board();
-
-
-
-const morePageConfig = MORE_PAGE_CONFIG;
-
-const thirdNavItem = NAVIGATION_CONFIG?.thirdNavItem || 'invite';
-
-const fourthNavItem = NAVIGATION_CONFIG?.fourthNavItem || '';
-
-const isHiddenByTopNav = (key) => key === thirdNavItem || key === fourthNavItem;
-
-
-
-const shouldShowInviteCard = computed(() => !isHiddenByTopNav('invite'));
-
-const shouldShowDocsCard = computed(() => !isHiddenByTopNav('docs'));
-
-const shouldShowNodesCard = computed(() => !isHiddenByTopNav('nodes'));
-
-const shouldShowOrdersCard = computed(() => !isHiddenByTopNav('orders'));
-
-const shouldShowTicketsCard = computed(() => !isHiddenByTopNav('tickets'));
-
-const shouldShowTrafficCard = computed(() => !isHiddenByTopNav('traffic'));
-
-const shouldShowWalletCard = computed(() => !isHiddenByTopNav('wallet'));
-
-const shouldShowProfileCard = computed(() => !isHiddenByTopNav('profile'));
-
-
-const checkScreenSize = () => {
-
-  isSmallScreen.value = window.innerWidth < 905;
-
+const mobileTickets = useMediaQuery('(max-width: 904px)');
+const topNav = [NAVIGATION_CONFIG?.thirdNavItem || 'invite', NAVIGATION_CONFIG?.fourthNavItem];
+const customIcons = {
+  IconFileText, IconShoppingCart, IconUser, IconDevices, IconSettings, IconTicket,
+  IconLogout, IconBrandTelegram, IconBrandGithub, IconBrandDiscord, IconBrandTwitter,
+  IconMailForward, IconChevronRight, IconServer, IconMessages, IconChartBar, IconWallet, IconUserPlus
 };
 
-
-
-const navigateToTickets = () => {
-
-  if (isSmallScreen.value) {
-
-    router.push('/mobile/tickets');
-
-  } else {
-
-    router.push('/tickets');
-
-  }
-
-};
-
-
-
-const handleCustomCardClick = (card) => {
-
-  if (card.url) {
-
-    const cardTitle = card.title || getLocaleTitle(card.id);
-
-    console.log(`Clicked on card: ${cardTitle}`);
-
-    
-
-    if (card.openInNewTab) {
-
-      window.open(card.url, '_blank');
-
-    } else {
-
-      window.location.href = card.url;
-
-    }
-
-  }
-
-};
-
-
-
-const getIconComponent = (iconName) => {
-
-  const iconMap = {
-
-    IconFileText, IconShoppingCart, IconUser, IconDevices, 
-
-    IconSettings, IconTicket, IconLogout, IconBrandTelegram, 
-
-    IconBrandGithub, IconBrandDiscord, IconBrandTwitter, 
-
-    IconMailForward, IconChevronRight, IconServer, 
-
-    IconMessages, IconChartBar, IconWallet
-
-  };
-
-  
-
-  return iconMap[iconName] || IconChevronRight; 
-};
-
-
-
-const getLocaleTitle = (key) => {
-
-  return t(`more.${key}`, key);
-
-};
-
-
-
-onMounted(async () => {
-
-
-  
-
-  showTrafficLog.value = TRAFFICLOG_CONFIG.enableTrafficLog;
-
-  
-
-  checkScreenSize();
-
-  window.addEventListener('resize', checkScreenSize);
-
+const groups = computed(() => {
+  const link = (id, icon, color, title, description, path = '/' + id) => ({
+    id, path, icon, color, title: t(title), description: t(description)
+  });
+  const custom = MORE_PAGE_CONFIG.enableCustomCards ? MORE_PAGE_CONFIG.customCards.map(card => ({
+    ...card, icon: customIcons[card.icon] || IconArrowUpRight, color: '#7755ed'
+  })) : [];
+  return [
+    { key: 'account', items: [
+      link('profile', IconUserCircle, '#3665de', 'profile.title', 'more.manageProfile'),
+      link('invite', IconUserPlus, '#7654ef', 'invite.title', 'more.inviteDescription')
+    ] },
+    { key: 'services', items: [
+      link('nodes', IconServer, '#1477ee', 'nodes.title', 'more.viewNodes'),
+      link('orders', IconReceipt, '#db650c', 'orders.title', 'more.manageOrders'),
+      TRAFFICLOG_CONFIG.enableTrafficLog && link('traffic', IconChartBar, '#009764', 'trafficLog.title', 'trafficLog.trafficLogDesc', '/trafficlog'),
+      isXiaoV2board() && link('wallet', IconWallet, '#7654ef', 'wallet.deposit.title', 'wallet.balance.description', '/wallet/deposit')
+    ] },
+    { key: 'support', items: [
+      link('tickets', IconMessages, '#3665de', 'tickets.title', 'more.getTechnicalSupport', mobileTickets.value ? '/mobile/tickets' : '/tickets'),
+      link('docs', IconFileText, '#087f96', 'docs.title', 'more.viewHelp'),
+      ...custom
+    ] }
+  ].map(group => ({ ...group, items: group.items.filter(item => item && (!item.path || !topNav.includes(item.id))) }))
+    .filter(group => group.items.length);
 });
-
-
-
-onUnmounted(() => {
-
-  window.removeEventListener('resize', checkScreenSize);
-
-});
-
 </script>
 
-
-
-<style lang="scss" scoped>
-
-.more-container {
-
-  padding: 20px;
-
-  display: flex;
-
-  justify-content: center;
-
-  
-
-  .more-inner {
-
-    width: 100%;
-
-    max-width: 1200px;
-
-  }
-
-  
-
-  .welcome-card {
-
-    margin-bottom: 24px;
-
-  }
-
-  
-
-  .dashboard-card {
-
-    background-color: var(--card-bg-color);
-
-    border-radius: 12px;
-
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-
-    padding: 20px;
-
-    margin-bottom: 24px;
-
-    border: 1px solid var(--border-color);
-
-    transition: all 0.3s ease;
-
-    
-
-    &:hover {
-
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-
-      border-color: rgba(var(--theme-color-rgb), 0.3);
-
-    }
-
-    
-
-    .card-header {
-
-      display: flex;
-
-      justify-content: space-between;
-
-      align-items: center;
-
-      margin-bottom: 15px;
-
-      
-
-      .card-title {
-
-        font-size: 18px;
-
-        font-weight: 600;
-
-        margin: 0;
-
-      }
-
-    }
-
-  }
-
-  
-
-  .stats-grid {
-
-    display: grid;
-
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-
-    gap: 20px;
-
-    margin-bottom: 24px;
-
-    
-
-    @media (min-width: 768px) {
-
-      grid-template-columns: repeat(2, 1fr);
-
-    }
-
-    
-
-    @media (min-width: 992px) {
-
-      grid-template-columns: repeat(3, 1fr);
-
-    }
-
-    
-
-    .stats-card {
-
-      background-color: var(--card-bg-color);
-
-      border-radius: 12px;
-
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-
-      padding: 20px;
-
-      display: flex;
-
-      align-items: center;
-
-      border: 1px solid var(--border-color);
-
-      transition: all 0.3s ease;
-
-      cursor: pointer;
-
-      
-
-      &:hover {
-
-        border-color: rgba(var(--theme-color-rgb), 0.3);
-
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-
-        transform: translateY(-2px);
-
-      }
-
-      
-
-      .stats-icon {
-
-        display: flex;
-
-        align-items: center;
-
-        justify-content: center;
-
-        width: 60px;
-
-        height: 60px;
-
-        background-color: rgba(var(--theme-color-rgb), 0.1);
-
-        border-radius: 12px;
-
-        margin-right: 15px;
-
-        color: var(--theme-color);
-
-      }
-
-      
-
-      .stats-info {
-
-        flex: 1;
-
-        
-
-        .stats-value {
-
-          font-size: 18px;
-
-          font-weight: 600;
-
-          color: var(--text-color);
-
-          margin-bottom: 5px;
-
-        }
-
-        
-
-        .stats-label {
-
-          font-size: 14px;
-
-          color: var(--secondary-text-color);
-
-        }
-
-      }
-
-      
-
-      .chevron-icon {
-
-        color: var(--theme-color);
-
-        opacity: 0.5;
-
-        transition: all 0.3s ease;
-
-      }
-
-      
-
-      &:hover {
-
-        .chevron-icon {
-
-          transform: translateX(3px);
-
-          opacity: 1;
-
-        }
-
-      }
-
-    }
-
-  }
-
+<style scoped lang="scss">
+.more-container { padding: 16px 20px 40px; }
+.more-inner { max-width: 1200px; margin-inline: auto; }
+.more-heading {
+  span { color: var(--theme-color); font-size: 13px; font-weight: 650; }
+  h1 { margin: 6px 0 8px; font-size: 28px; line-height: 1.3; font-weight: 750; }
+  p { margin: 0; color: var(--secondary-text-color); font-size: 14px; }
 }
-
-
-
-
-
-@media (max-width: 768px) {
-
-  .more-container {
-
-    padding: 15px;
-
-    padding-bottom: 80px; 
-
-    
-
-    .stats-grid {
-
-      grid-template-columns: 1fr;
-
-    }
-
-  }
-
+.more-section {
+  margin-top: 32px;
+  h2 { margin: 0 0 12px 2px; color: var(--secondary-text-color); font-size: 13px; font-weight: 650; }
 }
-
-
-
-
-
-.custom-svg-icon {
-
-  width: 32px;
-
-  height: 32px;
-
+.more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.more-link {
+  --ink: var(--accent);
   display: flex;
-
   align-items: center;
-
-  justify-content: center;
-
-  
-
-  :deep(svg) {
-
-    width: 32px;
-
-    height: 32px;
-
-    color: currentColor; 
-
+  gap: 16px;
+  min-height: 96px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(var(--text-color-rgb), .075);
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 47%), var(--card-background);
+  box-shadow: 0 2px 5px rgba(20, 35, 65, .07);
+  text-decoration: none;
+  color: var(--text-color);
+  &:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--ink) 36%, transparent);
+      box-shadow: 0 8px 20px rgba(20, 35, 65, .09);
+      .more-arrow { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+    }
   }
-
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 240ms var(--motion-out), box-shadow 240ms ease, border-color 240ms ease;
+    @media (hover: hover) { &:hover { transform: translateY(-2px); } }
+    &:active { transform: scale(.985); }
+  }
 }
-
+:global(body.dark-theme .more-link) { --ink: color-mix(in srgb, var(--accent) 65%, white); }
+.more-icon, .more-arrow { display: grid; place-items: center; flex-shrink: 0; }
+.more-icon {
+  width: 46px; height: 46px; border-radius: 14px;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.custom-icon :deep(svg) { display: block; width: 22px; height: 22px; }
+.more-copy {
+  flex: 1; min-width: 0; overflow-wrap: anywhere;
+  strong { display: block; font-size: 16px; font-weight: 650; }
+  span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--secondary-text-color); }
+}
+.more-arrow {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(var(--text-color-rgb), .04); color: var(--secondary-text-color);
+}
+@media (max-width: 1100px) { .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 740px) {
+  .more-container { padding: 8px 12px 72px; }
+  .more-heading h1 { font-size: 24px; }
+  .more-section { margin-top: 22px; }
+  .more-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .more-link { min-height: 82px; padding: 14px; gap: 12px; border-radius: 16px; }
+  .more-icon { width: 40px; height: 40px; border-radius: 12px; }
+}
 </style>

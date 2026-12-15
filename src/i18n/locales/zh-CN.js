@@ -319,6 +319,7 @@ export default {
         macos: 'MacOS'
     },
     menu: {
+        sidebar: '切换侧边栏',
         dashboard: '首页',
         shop: '商店',
         invite: '邀请',
@@ -334,6 +335,10 @@ export default {
         hotSale: '热销'
     },
     more: {
+        center: '功能中心',
+        account: '账户与安全',
+        services: '服务与资源',
+        support: '支持与社区',
         title: '更多功能',
         description: '探索更多功能和服务',
         inviteDescription: '邀请好友获得返佣奖励',

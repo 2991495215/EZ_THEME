@@ -58,29 +58,17 @@
 
           <div class="plan-card glassmorphism" v-if="loading.plan">
 
-            <div class="skeleton-card">
-
-              <div class="skeleton-header content-skeleton-block"></div>
-
-              <div class="skeleton-body">
-
-                <div class="skeleton-title content-skeleton-block"></div>
-
-                <div class="skeleton-features">
-
-                  <div class="skeleton-feature content-skeleton-block" v-for="j in 4" :key="'feature-'+j"></div>
-
-                </div>
-
-              </div>
-
+            <div class="card-header" aria-hidden="true">
+              <div class="content-skeleton-block" style="width: 45%; height: 30px"></div>
+              <div class="content-skeleton-block" style="width: 5rem; height: 26px"></div>
             </div>
-
+            <div class="card-body" aria-hidden="true">
+              <div class="plan-features">
+                <div v-for="width in ['75%', '55%', '90%']" :key="width"
+                  class="feature-item content-skeleton-block" :style="{ width, height: '21px' }"></div>
+              </div>
+            </div>
           </div>
-
-          
-
-          <!-- 套餐信息卡片 - 实际内容 -->
 
           <div class="plan-card glassmorphism" v-else-if="plan">
 
@@ -1856,47 +1844,21 @@ export default {
     
 
     .skeleton-period-cards {
-
-      display: flex;
-
-      gap: 16px;
-
-      overflow-x: hidden; 
-
-      padding-bottom: 8px;
-
-      width: 100%;
-
-      
-
-      .skeleton-period-card {
-
-        flex: 1;
-
-        min-width: 0; 
-
-        height: 100px;
-
-        background-color: rgba(0, 0, 0, 0.05);
-
-        border-radius: 12px;
-
-        position: relative;
-
-        overflow: hidden;
-
-        
-
-        
-
-
-      }
-
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    @media (max-width: 768px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
+    .skeleton-period-card {
+      height: 107px;
+      border-radius: 12px;
+      @media (max-width: 768px) { height: 90px; }
+    }
+  }
 
-    
-
-    .period-cards {
+  .period-cards {
 
       display: grid;
 
@@ -2584,114 +2546,11 @@ export default {
 
 
 
-.skeleton-card {
-
-  width: 100%;
-
-  height: 100%;
-
-  position: relative;
-
-  overflow: hidden; 
-
-  border-radius: 10px;
-
-  
-
-  .skeleton-header {
-
-    height: 24px;
-
-    width: 60%;
-
-    background-color: rgba(0, 0, 0, 0.05);
-
-    border-radius: 6px;
-
-    margin-bottom: 20px;
-
-    position: relative;
-
-    overflow: hidden;
-
-  }
-
-  
-
-  .skeleton-body {
-
-    .skeleton-title {
-
-      height: 40px;
-
-      width: 100%;
-
-      background-color: rgba(0, 0, 0, 0.05);
-
-      border-radius: 8px;
-
-      margin-bottom: 24px;
-
-      position: relative;
-
-      overflow: hidden;
-
-    }
-
-    
-
-    .skeleton-features {
-
-      margin-bottom: 24px;
-
-      
-
-      .skeleton-feature {
-
-        height: 16px;
-
-        background-color: rgba(0, 0, 0, 0.05);
-
-        border-radius: 6px;
-
-        margin-bottom: 12px;
-
-        position: relative;
-
-        overflow: hidden;
-
-        
-
-        &:nth-child(1) { width: 92%; }
-
-        &:nth-child(2) { width: 85%; }
-
-        &:nth-child(3) { width: 88%; }
-
-        &:nth-child(4) { width: 80%; }
-
-      }
-
-    }
-
-  }
-
-  
-
-  
-
-
-}
-
-
-
-
-
 .skeleton-text {
 
-  height: 16px;
+  height: 1lh;
 
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: var(--content-skeleton-color);
 
   border-radius: 6px;
 

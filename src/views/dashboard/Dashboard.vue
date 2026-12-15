@@ -63,9 +63,15 @@
           </div>
         </div>
         <div v-if="loading.notices" class="card-body skeleton-loading">
-          <div class="skeleton-row content-skeleton-block"></div>
-          <div class="skeleton-row content-skeleton-block"></div>
-          <div class="skeleton-row content-skeleton-block"></div>
+          <div class="notice-item content-skeleton" aria-hidden="true">
+            <div class="notice-title content-skeleton-block" style="width: 58%; height: 1lh"></div>
+            <div class="notice-footer">
+              <div class="notice-date content-skeleton-block" style="width: 6rem; height: 1lh"></div>
+              <div class="notice-nav">
+                <div v-for="i in 3" :key="i" class="btn-notice content-skeleton-block"></div>
+              </div>
+            </div>
+          </div>
         </div>
         <div v-else-if="notices?.data?.length" class="card-body">
           <transition :name="noticeSlide" mode="out-in">
@@ -141,14 +147,20 @@
       <!-- 套餐信息卡片 -->
       <AppCard v-if="hasPlan" class="dashboard-card subscription-card"
            hoverable no-padding>
-        <div v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)" class="skeleton-card">
-          <div class="skeleton-header content-skeleton-block"></div>
-          <div class="skeleton-body">
-            <div class="skeleton-row content-skeleton-block"></div>
-            <div class="skeleton-row content-skeleton-block"></div>
-            <div class="skeleton-row content-skeleton-block"></div>
+        <div v-if="(loading.userInfo && !loadedReads.userInfo) || (loading.subscribe && !loadedReads.subscribe)" class="skeleton-card content-skeleton" aria-hidden="true">
+            <div class="card-header"><div class="content-skeleton-block" style="width: 7rem; height: 27px"></div></div>
+            <div class="card-body">
+              <div class="subscription-info">
+                <div v-for="i in 3" :key="i" class="info-item">
+                  <div class="info-label content-skeleton-block" style="width: 4rem; height: 1lh"></div>
+                  <div class="info-value content-skeleton-block" style="width: 7rem; height: 1lh"></div>
+                </div>
+              </div>
+              <div class="subscription-actions">
+                <div v-for="i in 3" :key="i" class="content-skeleton-block"></div>
+              </div>
+            </div>
           </div>
-        </div>
         <template v-else>
           <div class="card-header">
             <h2 class="card-title">{{ $t('dashboard.subscriptionInfo') }}</h2>
@@ -3439,49 +3451,24 @@ export default {
 }
 
 
-.skeleton-header {
-  height: 24px;
-  margin-bottom: 20px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
-  border-radius: 6px;
-  width: 30%;
-  margin: 16px 20px;
-  position: relative;
+.content-skeleton .subscription-actions > div {
+  min-width: 120px;
+  height: 38px;
+  border-radius: 8px;
 }
 
-.skeleton-body {
-  padding: 0 20px 20px;
+.notice-card .content-skeleton .btn-notice {
+  min-width: 5rem;
+  height: 32px;
+  background: var(--content-skeleton-color);
+  @media (max-width: 576px) { min-width: 0; height: 36px; }
 }
-
-.skeleton-row {
-  height: 16px;
-  margin-bottom: 16px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
-  border-radius: 4px;
-  width: 100%;
-  position: relative;
-}
-
-.skeleton-row:last-child {
-  width: 75%;
-  margin-bottom: 0;
-}
-
-
-.dark-theme .skeleton-header,
-.dark-theme .skeleton-row,
-.dark-theme .skeleton-circle,
-.dark-theme .skeleton-row-sm,
-.dark-theme .skeleton-row-xs {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
 
 .skeleton-icon {
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
   border-radius: 12px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   margin-right: 16px;
   flex-shrink: 0;
   position: relative;
@@ -3494,7 +3481,7 @@ export default {
 
 .skeleton-row-sm {
   height: 16px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 4px;
   width: 80%;
   margin-bottom: 10px;
@@ -3503,7 +3490,7 @@ export default {
 
 .skeleton-row-xs {
   height: 12px;
-  background-color: var(--skeleton-bg, rgba(0, 0, 0, 0.05));
+  background-color: var(--content-skeleton-color);
   border-radius: 4px;
   width: 50%;
   position: relative;

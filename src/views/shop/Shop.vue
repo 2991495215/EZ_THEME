@@ -179,33 +179,26 @@
 
         <!-- 骨架屏加载动画 -->
 
-        <div class="dashboard-card" v-else-if="loading.plans" v-for="i in 3" :key="'skeleton-'+i">
-
-          <div class="skeleton-card">
-
-            <div class="skeleton-header content-skeleton-block"></div>
-
-            <div class="skeleton-body">
-
-              <div class="skeleton-price content-skeleton-block"></div>
-
-              <div class="skeleton-features">
-
-                <div class="skeleton-feature content-skeleton-block" v-for="j in 5" :key="'feature-'+j"></div>
-
-              </div>
-
-              <div class="skeleton-button content-skeleton-block"></div>
-
-            </div>
-
+        <div v-else-if="loading.plans" v-for="i in 3" :key="'skeleton-'+i" class="plan-card content-skeleton" aria-hidden="true">
+          <div class="card-header">
+            <div class="content-skeleton-block" style="width: 42%; height: 28px"></div>
+            <div class="content-skeleton-block" style="width: 24%; height: 26px"></div>
           </div>
-
+          <div class="card-body">
+            <div class="plan-price">
+              <div class="content-skeleton-block" style="width: 55%; height: 72px; margin-bottom: 12px"></div>
+              <div v-if="!SHOP_CONFIG.hidePeriodTabs" class="period-labels">
+                <div v-for="j in 3" :key="j" class="content-skeleton-block" style="width: 4rem; height: 30px"></div>
+              </div>
+            </div>
+            <div v-if="SHOP_CONFIG.enableDiscountCalculation" class="discount-calculation content-skeleton-block"></div>
+            <div class="plan-features">
+              <div v-for="width in ['70%', '88%', '62%', '78%']" :key="width"
+                class="feature-item content-skeleton-block" :style="{ width, height: '21px' }"></div>
+            </div>
+            <div class="skeleton-button content-skeleton-block"></div>
+          </div>
         </div>
-
-        
-
-        <!-- 套餐卡片 修改内容 -->
 
         <div class="plan-card" v-else v-for="plan in filteredPlans" :key="plan.id">
 
@@ -1361,87 +1354,11 @@ export default {
 
   
 
-  .skeleton-card {
-
-    width: 100%;
-
-    height: 100%;
-
-    
-
-    .skeleton-header {
-
-      height: 24px;
-
-      border-radius: 4px;
-
-      margin-bottom: 20px;
-
-      width: 60%;
-
-    }
-
-    
-
-    .skeleton-body {
-
-      .skeleton-price {
-
-        height: 60px;
-
-        border-radius: 8px;
-
-        margin-bottom: 24px;
-
-      }
-
-      
-
-      .skeleton-features {
-
-        margin-bottom: 24px;
-
-        
-
-        .skeleton-feature {
-
-          height: 16px;
-
-          border-radius: 4px;
-
-          margin-bottom: 12px;
-
-          
-
-          &:nth-child(1) { width: 90%; }
-
-          &:nth-child(2) { width: 80%; }
-
-          &:nth-child(3) { width: 85%; }
-
-          &:nth-child(4) { width: 75%; }
-
-          &:nth-child(5) { width: 70%; }
-
-        }
-
-      }
-
-      
-
-      .skeleton-button {
-
-        height: 48px;
-
-        border-radius: 8px;
-
-      }
-
-    }
-
+  .content-skeleton {
+    .period-labels { display: flex; gap: 6px; }
+    .discount-calculation { height: 39px; background: var(--content-skeleton-color); border: 0; }
+    .skeleton-button { height: 40px; border-radius: 8px; margin-top: auto; }
   }
-
-  
 
   @keyframes pulse {
 

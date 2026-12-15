@@ -1,18 +1,21 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'side-open': sideOpen }">
     <Transition name="route-progress">
       <div v-if="showProgress" class="route-progress" aria-hidden="true"></div>
     </Transition>
     <!-- 静态布局容器，包含不需要过渡效果的菜单和按钮 -->
     <div class="static-layout" v-if="$route.matched.some(record => record.path === '/')">
-      <!-- 网站名称 -->
+      <button type="button" class="side-toggle" :aria-label="$t('menu.sidebar')" :title="$t('menu.sidebar')"
+        :aria-expanded="sideOpen" aria-controls="side-navigation" @click="sideOpen = !sideOpen">
+        <IconLayoutSidebar :size="19" :stroke-width="1.8" />
+      </button>
       <div class="site-logo">
         <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="Logo" class="site-logo-img" />
         <span class="site-logo-name">{{ siteConfig.siteName }}</span>
       </div>
       
       <!-- 顶部导航栏 - 保持不变 -->
-      <SlideTabsNav />
+      <SlideTabsNav :side-open="sideOpen" />
       
       <!-- 顶部工具栏：语言选择器、主题切换和用户头像 -->
       <div class="top-toolbar">
@@ -73,7 +76,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue';
 import BackToTop from '@/components/common/BackToTop.vue';
 import CustomerServiceIcon from '@/components/common/CustomerServiceIcon.vue';
 import CrispEmbed from '@/components/common/CrispEmbed.vue';
-import { IconLogin } from '@tabler/icons-vue';
+import { IconLogin, IconLayoutSidebar } from '@tabler/icons-vue';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 import pageCache from '@/utils/pageCache';
@@ -98,7 +101,7 @@ export default {
     BackToTop,
     CustomerServiceIcon,
     CrispEmbed,
-    IconLogin
+    IconLogin, IconLayoutSidebar
   },
   setup() {
     const router = useRouter();
@@ -111,6 +114,7 @@ export default {
     
     const customerServiceConfig = computed(() => CUSTOMER_SERVICE_CONFIG);
     
+    const sideOpen = ref(false);
     const showProgress = ref(false);
     let pendingRoute;
     let progressTimer;
@@ -238,7 +242,7 @@ export default {
     });
     
     return {
-      showProgress,
+      sideOpen, showProgress,
       isGuest,
       username,
       avatarUrl,
@@ -281,6 +285,40 @@ body.dark-theme .app-shell {
 }
 
 
+.side-toggle { display: none; }
+@media (min-width: 1100px) {
+  .app-shell { --rail: 224px; }
+  .static-layout .site-logo {
+    left: 59px;
+    max-width: calc(var(--rail) - 59px);
+    box-sizing: border-box;
+    .site-logo-img { flex: none; }
+  }
+  .side-open .static-layout .site-logo {
+    background-color: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .side-toggle {
+    position: fixed; z-index: 111; top: 25px; left: 16px;
+    display: grid; place-items: center; width: 34px; height: 34px;
+    border: 0; border-radius: 10px; background: transparent;
+    cursor: pointer; color: var(--secondary-text-color);
+    &:hover, &:focus-visible {
+      color: var(--theme-color); background: rgba(var(--theme-color-rgb), .09);
+    }
+  }
+  .side-open .main-board > .content-area { margin-left: var(--rail); }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-logo, .side-toggle {
+      transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+    }
+    .main-board > .content-area { transition: margin-left 300ms cubic-bezier(.2,.8,.2,1); }
+  }
+}
+
 .site-logo {
   position: fixed;
   top: 20px;  
@@ -297,7 +335,6 @@ body.dark-theme .app-shell {
   padding: 6px 14px;
   border-radius: 10px;  
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -310,6 +347,12 @@ body.dark-theme .app-shell {
   }
 }
 
+
+.site-logo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .dark-theme .site-logo {
   background-color: rgba(30, 30, 30, 0.7);
@@ -361,12 +404,6 @@ body.dark-theme .app-shell {
     height: 28px;
     width: 28px;
     flex: none;
-  }
-
-  .site-logo-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .static-layout > .top-toolbar {

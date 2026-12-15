@@ -524,6 +524,18 @@ try {
     return aligned;
   });
   assert(tabsAligned, 'the slider must track tab size changes before the next paint');
+  const toggleSidebar = page.locator('.side-toggle');
+  const sidebar = page.locator('#side-navigation');
+  await toggleSidebar.click();
+  await sidebar.waitFor();
+  assert.deepEqual(await sidebar.locator('section:first-child a').evaluateAll(links => links.map(a => a.hash)),
+    ['#/dashboard', '#/shop']);
+  assert.equal(await sidebar.locator('a[href$="/more"]').count(), 0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert(await sidebar.isHidden() && await page.locator('.nav-item[href$="/more"]').isVisible());
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await toggleSidebar.click();
+  await sidebar.waitFor({ state: 'hidden' });
   const filters = page.locator('.shop-container .filter-option');
   assert.equal(await filters.count(), 2);
   assert.equal(await filters.first().evaluate(el => el.classList.contains('active')), true);
@@ -608,7 +620,9 @@ try {
   }
   releaseNodes();
   await page.locator('.node-name').first().waitFor();
-  assert(await page.locator('.nodes-content').evaluate(el => getComputedStyle(el).animationName.startsWith('nodes-in')));
+  assert.equal(await page.locator('.nodes-content').evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert(await page.locator('.node-meta').first().evaluate(el => getComputedStyle(el).animationName.startsWith('nodes-in')));
+  assert.equal(await page.locator('.nodes-container').evaluate(el => getComputedStyle(el).animationName.startsWith('view-in')), true);
   assert(await page.locator('.node-item').evaluateAll(items => items.every(el => getComputedStyle(el).animationName === 'none')),
     'individual rows must not fade in separately');
   for (const width of [1440, 768, 320, 375]) {
@@ -1186,7 +1200,10 @@ try {
   const telegramConnect = telegramRow.getByRole('button', { name: '绑定 Telegram', exact: true });
   await googleRow.getByText('正在查询…', { exact: true }).waitFor();
   await telegramConnect.waitFor();
-  const telegramTop = () => telegramRow.evaluate(row => row.offsetTop);
+  // The route's entrance transform temporarily changes offsetParent.
+  const telegramTop = () => telegramRow.evaluate(row => Math.round(
+    row.getBoundingClientRect().top - row.closest('.profile-container').getBoundingClientRect().top
+  ));
   const initialTelegramTop = await telegramTop();
   releaseGoogleStatus();
   await googleConnect.waitFor();

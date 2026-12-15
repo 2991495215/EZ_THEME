@@ -319,6 +319,7 @@ export default {
         macos: 'MacOS'
     },
     menu: {
+        sidebar: 'Toggle sidebar',
         dashboard: 'Dashboard',
         shop: 'Shop',
         invite: 'Invite',
@@ -334,6 +335,10 @@ export default {
         hotSale: 'Hot'
     },
     more: {
+        center: 'Feature center',
+        account: 'Account and security',
+        services: 'Services and resources',
+        support: 'Support and community',
         title: 'More Features',
         description: 'Explore more features and services',
         inviteDescription: 'Invite friends to earn commission rewards',

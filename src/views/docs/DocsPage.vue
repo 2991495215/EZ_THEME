@@ -77,11 +77,15 @@
 
       <div v-if="loading && !hasDocuments" class="doc-category content-skeleton" role="status" :aria-label="$t('docs.loading')">
         <div class="category-title" aria-hidden="true">
-          <div class="content-skeleton-block" style="width: 7rem; height: 1.25rem"></div>
+          <div class="content-skeleton-block" style="width: 7rem; height: 1lh"></div>
         </div>
         <div class="doc-items" aria-hidden="true">
           <div v-for="i in 3" :key="i" class="doc-item">
-            <div class="content-skeleton-block" style="width: 65%; height: 1rem"></div>
+            <div class="doc-info">
+              <div class="doc-title content-skeleton-block" style="width: 65%; height: 1lh"></div>
+              <div class="doc-date content-skeleton-block" style="width: 42%; height: 1lh"></div>
+            </div>
+            <div class="doc-action content-skeleton-block" style="width: 1rem; height: 1rem"></div>
           </div>
         </div>
       </div>

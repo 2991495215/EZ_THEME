@@ -46,8 +46,11 @@
             </div>
             
             <!-- 产品信息骨架屏 -->
-            <div class="skeleton-card" v-else>
-              <div class="skeleton-text content-skeleton-block" v-for="i in 3" :key="'product-'+i"></div>
+            <div class="product-info content-skeleton" v-else aria-hidden="true">
+              <div v-for="i in 3" :key="i" class="info-row">
+                <div class="info-label"><div class="content-skeleton-block" style="height: 1lh; width: 5rem"></div></div>
+                <div class="info-value"><div class="content-skeleton-block" style="height: 1lh; width: 8rem"></div></div>
+              </div>
             </div>
           </div>
           
@@ -105,8 +108,11 @@
             </div>
             
             <!-- 订单信息骨架屏 -->
-            <div class="skeleton-card" v-else>
-              <div class="skeleton-text content-skeleton-block" v-for="i in 5" :key="'order-'+i"></div>
+            <div class="order-info content-skeleton" v-else aria-hidden="true">
+              <div v-for="i in 5" :key="i" class="info-row" :class="{ 'final-row': i === 5 }">
+                <div class="info-label"><div class="content-skeleton-block" style="height: 1lh; width: 5rem"></div></div>
+                <div class="info-value"><div class="content-skeleton-block" style="height: 1lh; width: 8rem"></div></div>
+              </div>
             </div>
           </div>
         </div>
@@ -144,7 +150,7 @@
             </div>
             
             <div class="skeleton-card" v-else>
-              <div class="skeleton-text content-skeleton-block"></div>
+              <div class="skeleton-text content-skeleton-block" style="height: 124px"></div>
             </div>
           </div>
           

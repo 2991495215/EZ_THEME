@@ -462,20 +462,19 @@ onMounted(() => {
   .node-tag:last-child { width: 3.25rem; }
 }
 
-// Reveal the whole grid together, including rows below the fold.
+// The route owns movement. When data arrives only the placeholders change.
 @media (prefers-reduced-motion: no-preference) {
-  .nodes-content:not(.content-skeleton), .nodes-empty, .nodes-error {
-    animation: nodes-in var(--motion-glide) var(--motion-out);
-  }
-
   .nodes-content.content-skeleton {
-    animation: nodes-in var(--motion-fast) var(--motion-out) 120ms backwards;
+    animation: placeholder-in var(--motion-fast) ease-out 120ms backwards;
+  }
+
+  .nodes-content:not(.content-skeleton) :is(.node-meta, .node-actions, .node-tags, .node-summary-bar) {
+    animation: nodes-in var(--motion-fast) ease-out;
   }
 }
 
-@keyframes nodes-in {
-  from { opacity: 0; translate: 0 7px; }
-}
+@keyframes placeholder-in { from { opacity: 0; } }
+@keyframes nodes-in { from { opacity: .35; } }
 
 .nodes-container {
 

@@ -77,13 +77,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .plans-wrapper > .plan-card,
-  .stats-grid > .stats-card:not(.skeleton-card) {
-    animation: card-in var(--motion-glide) var(--motion-out) backwards;
-    animation-delay: 144ms;
-    @for $i from 1 through 4 {
-      &:nth-child(#{$i}) { animation-delay: ($i - 1) * 36ms; }
-    }
+  // Keep surfaces stationary while placeholder text resolves.
+  .plans-wrapper > .plan-card:not(.content-skeleton) > *,
+  .stats-grid > .stats-card:not(.skeleton-card) > *,
+  .profile-content:not(.profile-skeleton) .profile-card > *,
+  .docs-content .doc-info, .doc-content:not(.content-skeleton) > * {
+    animation: content-in var(--motion-fast) ease-out;
   }
 
   .main-board .view-wrapper :is(.plan-card, .stats-card, .doc-item, .node-item, .download-card) {
@@ -112,8 +111,8 @@
   }
 }
 
-@keyframes card-in {
-  from { opacity: 0; translate: 0 9px; }
+@keyframes content-in {
+  from { opacity: .4; }
 }
 
 :where(.glassmorphism) {
