@@ -74,7 +74,7 @@
       </AppCard>
 
       <!-- 公告弹窗 -->
-      <transition name="fade" @after-leave="restoreNoticeFocus">
+      <transition name="overlay-fade" @after-leave="restoreNoticeFocus">
         <dialog v-if="showNoticeDetails" class="notice-modal-overlay" aria-labelledby="dashboard-notice-title"
                 style="overflow: hidden; overscroll-behavior: contain; margin: 0; border: 0; max-width: none; max-height: none"
                 @vue:mounted="({ el }) => el.showModal()"
@@ -240,9 +240,9 @@
                 <span><IconWallet :size="16"/>{{ $t('dashboard.accountBalance') }}<IconChevronRight v-if="isXiaoPanel" :size="14"/></span>
                 <strong>{{ userStats.accountBalance }}</strong>
               </component>
-              <div v-if="DASHBOARD_CONFIG.showOnlineDevicesLimit" class="online-devices">
+              <div v-if="DASHBOARD_CONFIG.showOnlineDevicesLimit" class="online-devices" :title="$t('dashboard.onlineDevicesHint')">
                 <span><IconDevices :size="16"/>{{ $t('dashboard.deviceLimit') }}</span>
-                <strong>{{ userPlan.onlineCount ?? '—' }}<small v-if="userPlan.deviceLimit !== undefined"> / {{ userPlan.deviceLimit || '∞' }}</small></strong>
+                <strong>{{ onlineDevices ?? '—' }}<small v-if="userPlan.deviceLimit !== undefined"> / {{ userPlan.deviceLimit || '∞' }}</small></strong>
               </div>
             </div>
             <div class="account-shortcuts">
@@ -321,7 +321,8 @@
         </template>
       </AppCard>
 
-      <transition name="fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
         <div v-if="showBackupSubscriptions" class="qrcode-modal-overlay" @click="showBackupSubscriptions = false">
           <section class="qrcode-modal" role="dialog" aria-modal="true" aria-labelledby="backup-subscriptions-title"
                    @click.stop @keydown.esc.stop="showBackupSubscriptions = false">
@@ -345,9 +346,11 @@
           </section>
         </div>
       </transition>
+      </Teleport>
 
       <!-- QR码模态窗口 -->
-      <transition name="fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
         <div v-if="showQrCode" class="qrcode-modal-overlay" @click="showQrCode = false">
           <div class="qrcode-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-qr-title"
                @click.stop @keydown.esc.stop="showQrCode = false">
@@ -367,6 +370,7 @@
           </div>
         </div>
       </transition>
+      </Teleport>
 
       <AppCard v-if="!hasPlan && loadedReads.userInfo && !errors.userInfo"
            class="dashboard-card stats-card no-plan-card" variant="stats" hoverable no-padding>
@@ -515,7 +519,8 @@
   </div>
 
   <!-- 重置流量确认弹窗 -->
-  <transition name="modal-fade">
+  <Teleport to="body">
+  <transition name="overlay-fade">
     <div class="modal-overlay" v-if="showResetTrafficModal">
       <div class="modal-container">
         <div class="modal-card reset-traffic-modal">
@@ -555,6 +560,7 @@
 
     </div>
   </transition>
+  </Teleport>
 
 </template>
 
@@ -649,6 +655,7 @@ import singboxMacIconImg from '@/assets/images/client-img-macos/singbox.png';
 import hiddifyMacIconImg from '@/assets/images/client-img-macos/hiddify.png';
 
 import { useDocumentVisibility } from '@vueuse/core';
+import { useOnlineDevices } from '@/composables/useOnlineDevices';
 import {
   calculateTrafficPercentage,
   formatTrafficSize,
@@ -744,9 +751,9 @@ export default {
     const dashboardActive = ref(false);
     const visibility = useDocumentVisibility();
     const subscriptionUrls = ref([]);
+    const { count: onlineDevices, update: updateDevices } = useOnlineDevices('account');
     const userPlan = ref({
       deviceLimit: undefined,
-      onlineCount: null,
       resetDay: null
     });
     const qrCodeLoading = ref(true);
@@ -1172,8 +1179,8 @@ export default {
           subscriptionUrls.value = Array.isArray(subscribe.subscribe_urls) ? subscribe.subscribe_urls : [];
           userPlan.value.subscribeUrl = subscribe.subscribe_url || '';
           userPlan.value.deviceLimit = subscribe.device_limit === undefined ? subscribe.plan?.device_limit : subscribe.device_limit;
-          userPlan.value.onlineCount = subscribe.online_count ?? subscribe.alive_ip ?? null;
         }
+        updateDevices(DASHBOARD_CONFIG.showOnlineDevicesLimit && response.data?.plan ? response.data : {});
         loadedReads.subscribe = true;
       } catch (error) {
         if (error.code !== 'ERR_CANCELED') errors.subscribe = error.response?.message || error.message || t('common.networkError');
@@ -1685,6 +1692,7 @@ export default {
       userBalance,
       currencySymbol,
       userPlan,
+      onlineDevices,
       clientConfig,
       notices,
       loading,
@@ -1799,13 +1807,13 @@ export default {
 
 <style lang="scss" scoped>
 .dashboard-container {
-  padding: 20px;
+  padding: clamp(0px, 15vw - 115.2px, 20px);
   display: flex;
   justify-content: center;
 
   .dashboard-inner {
+    container: dashboard / inline-size;
     width: 100%;
-    max-width: 1200px;
   }
 
   .welcome-card {
@@ -1823,12 +1831,14 @@ export default {
     }
   }
 
+  --card-inset: clamp(14px, 2.5vw, 20px);
+  --section-gap: clamp(12px, 4vw - 8px, 24px);
   .dashboard-card {
     background-color: var(--card-background);
     border-radius: 12px;
     box-shadow: none;
-    padding: 20px;
-    margin-bottom: 24px;
+    padding: var(--card-inset);
+    margin-bottom: var(--section-gap);
     border: 1px solid var(--card-border-color);
     transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
 
@@ -1841,10 +1851,10 @@ export default {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 15px;
+      margin-bottom: clamp(10px, 2vw, 15px);
 
       .card-title {
-        font-size: 18px;
+        font-size: clamp(16px, 2.5vw, 18px);
         font-weight: 600;
         margin: 0;
       }
@@ -1865,7 +1875,7 @@ export default {
     overflow-wrap: anywhere;
     .dashboard-card { margin: 0; min-width: 0; border-radius: 16px; }
     @media (prefers-reduced-motion: no-preference) {
-      &[aria-busy="false"] .dashboard-card > * { animation: content-in var(--motion-fast) ease-out; }
+      &[aria-busy="false"] .dashboard-card > * { animation: content-in var(--motion-content) ease-out; }
     }
   }
 
@@ -2023,7 +2033,7 @@ export default {
       button:hover, button:focus-visible { background-color: rgba(var(--theme-color-rgb), .14); }
     }
   }
-  @media (max-width: 940px) {
+  @container dashboard (width < 810px) {
     .plan-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
     .account-summary { gap: 12px; }
     .account-summary .account-metrics strong { font-size: 22px; line-height: 26px; }
@@ -2168,14 +2178,14 @@ export default {
   .dashboard-tools {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 20px;
-    margin-bottom: 24px;
+    gap: var(--card-inset);
+    margin-bottom: var(--section-gap);
 
     .dashboard-card {
       min-width: 0;
       margin: 0;
       border-radius: 16px;
-      padding: 20px;
+      padding: var(--card-inset);
     }
 
     .tool-header, h2, .ip-check-action, .ip-retry, .client-download-item {
@@ -2186,7 +2196,7 @@ export default {
     .tool-header {
       justify-content: space-between;
       min-height: 26px;
-      margin-bottom: 16px;
+      margin-bottom: clamp(12px, 2vw, 16px);
     }
     h2 {
       margin: 0;
@@ -2283,20 +2293,17 @@ export default {
     @media (prefers-reduced-motion: no-preference) {
       & { animation: tools-in var(--motion-base) var(--motion-out); }
     }
-    @media (max-width: 940px) {
+    @container dashboard (width < 810px) {
       grid-template-columns: minmax(0, 1fr);
       .ip-card-image { justify-self: start; }
       .exit-globe { width: min(31%, 148px); right: 6%; }
     }
     @media (max-width: 680px) {
-      gap: 14px;
-      .dashboard-card { padding: 14px; }
-      .tool-header { margin-bottom: 12px; }
       h2 { font-size: 15px; }
       .ip-check-action { flex-shrink: 0; }
       .exit-globe { right: 4%; }
     }
-    @media (max-width: 520px) {
+    @container dashboard (width < 490px) {
       .client-download-list {
         grid-template-columns: 1fr;
         grid-template-rows: repeat(5, 48px);
@@ -2313,7 +2320,7 @@ export default {
   }
 
   .notice-card {
-    margin-bottom: 24px;
+    margin-bottom: var(--section-gap);
 
     .card-header {
       display: flex;
@@ -2328,7 +2335,7 @@ export default {
 
     .notice-item {
       position: relative;
-      padding: 16px;
+      padding: clamp(10px, 2vw, 16px);
       border-radius: 8px;
       background-color: rgba(var(--theme-color-rgb), 0.05);
 
@@ -2346,20 +2353,21 @@ export default {
       }
 
       .notice-title {
-        font-size: 18px;
+        font-size: clamp(16px, 2.5vw, 18px);
         line-height: 1.4;
         overflow-wrap: anywhere;
         font-weight: 600;
-        margin-bottom: 8px;
+        margin-bottom: clamp(6px, 1vw, 8px);
         color: var(--text-color);
       }
 
       .notice-footer {
+        min-height: clamp(32px, 191px - 30vw, 66px);
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: clamp(6px, 1.25vw, 10px);
 
         .notice-date {
           font-size: 12px;
@@ -2377,7 +2385,8 @@ export default {
             align-items: center;
             justify-content: center;
             gap: 4px;
-            padding: 6px 10px;
+            min-height: clamp(32px, 96px - 10vw, 40px);
+            padding: 6px clamp(4px, 5vw - 20px, 10px);
             border-radius: 6px;
             font-size: 13px;
             background-color: rgba(var(--text-color-rgb), .045);
@@ -2401,7 +2410,7 @@ export default {
           }
         }
 
-        @media (max-width: 576px) {
+        @media (max-width: 434px) {
           flex-direction: column;
           align-items: flex-start;
 
@@ -2645,7 +2654,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2767,7 +2776,7 @@ export default {
   @container (max-width: 310px) {
     .import-actions .subscription-link-button { padding-inline: 4px; gap: 3px; }
   }
-  @media (max-width: 940px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @container dashboard (width < 810px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 :global(body.dark-theme .subscription-link-status) { --probe-warning: #facc15; }
 .probe-latency { color: var(--success-color); }
@@ -2858,21 +2867,12 @@ export default {
   }
 }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
 
 .notice-card .content-skeleton .btn-notice {
   min-width: 5rem;
   height: 32px;
   background: var(--content-skeleton-color);
-  @media (max-width: 576px) { min-width: 0; height: 40px; }
+  @media (max-width: 434px) { min-width: 0; height: 40px; }
 }
 
 .notice-modal-overlay {
@@ -2881,7 +2881,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: var(--overlay-color);
   &::backdrop { background: transparent; }
   z-index: 1000;
   display: flex;
@@ -3100,15 +3100,17 @@ export default {
     justify-content: center;
     gap: 4px;
     padding: 9px 16px;
-    background: var(--card-background);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
+    background-color: rgba(var(--theme-color-rgb), .10);
+    color: var(--accent-ink, var(--theme-color));
+    border: 1px solid transparent;
     border-radius: 9px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: border-color 160ms ease, color 160ms ease;
-    &:hover, &:focus-visible { border-color: currentColor; color: var(--theme-color); }
+    transition: background-color var(--motion-fast) ease;
+    &:hover, &:focus-visible { background-color: rgba(var(--theme-color-rgb), .16); }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    &:active { background-color: rgba(var(--theme-color-rgb), .22); }
   }
 }
 
@@ -3170,7 +3172,7 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--overlay-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3300,15 +3302,6 @@ export default {
 }
 
 
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
 
 
 .loader-small {
@@ -3342,17 +3335,6 @@ export default {
 @media (max-width: 768px) {
   .dashboard-container {
     padding: 0;
-    .dashboard-card {
-      padding: 14px;
-      margin-bottom: 12px;
-      .card-header { margin-bottom: 10px; }
-      .card-header .card-title { font-size: 16px; }
-    }
-    .notice-card .notice-item {
-      padding: 10px;
-      .notice-title { font-size: 16px; margin-bottom: 6px; }
-      .notice-footer { gap: 6px; }
-    }
   }
 }
 </style>

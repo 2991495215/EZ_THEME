@@ -15,7 +15,7 @@ export default {
         "windows": "Windows",
         "macos": "macOS",
         "download": "客户端下载",
-        "onlineAccounts": "当前在线账号",
+        "onlineDevicesHint": "近 5 分钟全站上报，同一账号下相同 IP 只计一次。≥ 表示部分账号缺少设备上报。",
         "probeShort": "探针",
         "openProbe": "前往探针",
         "viewStatus": "查看服务器状态",
@@ -290,6 +290,7 @@ export default {
         pendingInvites: '待管理员处理佣金',
         officialClients: '官方客户端',
         deviceLimit: '在线设备',
+        onlineDevicesHint: '按本账号近 5 分钟上报的 IP 去重估算，共用同一 IP 的设备计为一台。',
         unlimited: '不限制',
         nextResetTime: '下次重置时间',
 

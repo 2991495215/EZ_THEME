@@ -1,7 +1,8 @@
 <template>
   <div class="account-container">
     <!-- 自定义确认弹窗 -->
-    <transition name="modal">
+    <Teleport to="body">
+    <transition name="overlay-fade">
       <div class="custom-modal" v-if="showConfirmModal">
         <div class="modal-overlay" @click="cancelConfirmation"></div>
         <div class="modal-container">
@@ -25,6 +26,7 @@
         </div>
       </div>
     </transition>
+    </Teleport>
     
     <div class="account-inner">
       <!-- 欢迎卡片 -->
@@ -87,12 +89,17 @@
         </div>
       </div>
 
-      <dialog ref="inviteDialog" class="invite-dialog" :aria-label="$t('invite.share.inviteQRCode')" @click.self="inviteDialog.close()">
-        <div><strong>{{ $t('invite.share.inviteQRCode') }}</strong>
-          <button :aria-label="$t('common.close')" @click="inviteDialog.close()"><IconX :size="20" /></button>
-        </div>
-        <img v-if="qrImage" :src="qrImage" :alt="$t('invite.share.inviteQRCode')" />
-      </dialog>
+      <Transition name="overlay-fade" @after-leave="el => el.close()">
+        <dialog v-if="qrImage" class="invite-dialog" :aria-label="$t('invite.share.inviteQRCode')"
+                @vue:mounted="({ el }) => el.showModal()" @cancel.prevent="qrImage = ''" @click.self="qrImage = ''">
+          <div class="invite-qr-card">
+            <div><strong>{{ $t('invite.share.inviteQRCode') }}</strong>
+              <button :aria-label="$t('common.close')" @click="qrImage = ''"><IconX :size="20" /></button>
+            </div>
+            <img :src="qrImage" :alt="$t('invite.share.inviteQRCode')" />
+          </div>
+        </dialog>
+      </Transition>
       <div class="invite-overview">
       <!-- 邀请链接卡片 -->
       <div class="dashboard-card invite-share">
@@ -307,7 +314,8 @@
       </div>
 
       <!-- 划转到余额弹窗 -->
-      <transition name="modal-fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
         <div v-if="showTransferCardState" class="modal-overlay" @click="showTransferCardState = false">
           <div class="modal-content" @click.stop>
             <div class="modal-header">
@@ -363,9 +371,11 @@
           </div>
         </div>
       </transition>
+      </Teleport>
       
       <!-- 提现弹窗 -->
-      <transition name="modal-fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
         <div v-if="showWithdrawCard" class="modal-overlay" @click="closeWithdrawCard()">
           <div class="modal-content" @click.stop>
             <div class="modal-header">
@@ -460,6 +470,7 @@
           </div>
         </div>
       </transition>
+      </Teleport>
       
       <!-- 邀请记录卡片 -->
       <div class="dashboard-card">
@@ -828,7 +839,6 @@ export default {
       pendingAction.value = null;
     };
     
-    const inviteDialog = ref(null);
     const qrImage = ref('');
     const showInviteQr = async () => {
       const link = inviteLink.value;
@@ -836,9 +846,8 @@ export default {
       try {
         const qr = await import('qrcode');
         const data = await qr.default.toDataURL(link, { width: 280, margin: 2 });
-        if (inviteDialog.value && inviteLink.value === link) {
+        if (inviteLink.value === link) {
           qrImage.value = data;
-          inviteDialog.value.showModal();
         }
       } catch {
         showToast(t('dashboard.qrCodeGenerationFailed'), 'error');
@@ -1271,7 +1280,7 @@ export default {
       currencySymbol,
       copyInviteLink,
       createInviteCode,
-      showInviteQr, inviteDialog, qrImage,
+      showInviteQr, qrImage,
       shareToTwitter,
       shareToTelegram,
       shareToQQ,
@@ -1338,8 +1347,8 @@ export default {
   justify-content: center;
   
   .account-inner {
+    container: invite / inline-size;
     width: 100%;
-    max-width: 1200px;
   }
   
   .welcome-card {
@@ -1387,8 +1396,8 @@ export default {
     gap: 20px;
     margin-bottom: 24px;
     
-    @media (max-width: 1200px) {
-      grid-template-columns: repeat(2, 1fr);
+    @container invite (width < 1000px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     
     .stats-card {
@@ -1811,17 +1820,12 @@ export default {
   
   .rules-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    
-    @media (min-width: 768px) {
-      grid-template-columns: repeat(2, 1fr);
+    @container invite (width >= 1000px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    
-    @media (min-width: 992px) {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    
+
     .rule-item {
       display: flex;
       align-items: flex-start;
@@ -2521,7 +2525,7 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--overlay-color);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -2833,15 +2837,6 @@ export default {
   }
 }
 
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
 
 
 .withdraw-methods {
@@ -3143,48 +3138,6 @@ export default {
   to { 
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-
-.modal-enter-active,
-.modal-leave-active {
-  transition: all 0.3s ease;
-  
-  .modal-container {
-    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-  }
-  
-  .modal-overlay {
-    transition: opacity 0.3s ease;
-  }
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-  
-  .modal-container {
-    opacity: 0;
-    transform: scale(0.95) translateY(20px);
-  }
-  
-  .modal-overlay {
-    opacity: 0;
-  }
-}
-
-.modal-enter-to,
-.modal-leave-from {
-  opacity: 1;
-  
-  .modal-container {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  
-  .modal-overlay {
-    opacity: 1;
   }
 }
 
@@ -4015,9 +3968,15 @@ export default {
 }
 /* Keep sharing above the statistics, directly after the referral rules. */
 .invite-dialog {
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  background: var(--overlay-color); overscroll-behavior: contain;
+  &[open] { display: grid; place-items: center; }
+  &::backdrop { background: transparent; }
+}
+.invite-qr-card {
   margin: auto; border: 0; border-radius: 18px; padding: 18px;
   color: var(--text-color); background: var(--card-background); max-width: 90vw;
-  &::backdrop { background: rgba(15, 23, 42, .45); }
   div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   button { display: grid; place-items: center; width: 36px; height: 36px; color: inherit; cursor: pointer; border: 0; background: transparent; }
   img { display: block; width: min(260px, 76vw); border-radius: 10px; }
@@ -4055,10 +4014,12 @@ export default {
   .balance-container { flex-direction: column; align-items: stretch; gap: 18px; }
   .balance-actions { justify-content: flex-end; }
   .zero-balance .balance-actions .btn-primary { color: var(--accent-ink, var(--theme-color)); background: rgba(var(--theme-color-rgb), .085); box-shadow: none; }
-  @media (max-width: 1000px) { grid-template-columns: 1fr; gap: 0; }
-  @media (max-width: 600px) {
+  @container invite (width < 880px) { grid-template-columns: 1fr; gap: 0; }
+  @container invite (width < 460px) {
     .invite-link-wrapper { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .input-with-icon { grid-column: 1 / -1; }
+  }
+  @container invite (width < 520px) {
     .share-buttons { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .balance-container { gap: 10px; }
   }

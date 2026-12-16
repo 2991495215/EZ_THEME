@@ -82,10 +82,10 @@
       <div v-else-if="nodes.length > 0" class="nodes-content" :class="{ returning }">
 
         <div class="node-summary-bar" aria-live="polite">
-          <span v-if="hasOnlineCount" class="node-summary-tag" :title="$t('site.onlineAccounts')">
-            <IconUsers :size="16" />
-            <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
-            <span class="node-summary-count">{{ currentOnlineCount }}</span>
+          <span class="node-summary-tag" :title="$t('site.onlineDevicesHint')">
+            <IconDevices :size="16" />
+            <span class="summary-label">{{ $t('dashboard.deviceLimit') }}</span>
+            <span class="node-summary-count">{{ onlineDevices ?? '—' }}</span>
           </span>
           <a
             class="node-probe-link"
@@ -109,7 +109,7 @@
               <strong>{{ displayNodes.length }}</strong>
               <IconChevronDown class="filter-chevron" :size="15" aria-hidden="true" />
             </button>
-            <Transition name="plan-menu">
+            <Transition name="dropdown-fade">
               <div v-if="filterOpen" id="node-plan-options" role="menu" class="node-plan-menu"
                 :aria-label="$t('nodes.planFilter')" @keydown="moveFilterFocus">
                 <button v-for="option in filterOptions" :key="option.id" type="button" role="menuitemradio"
@@ -132,7 +132,7 @@
           <span v-if="!membershipMissing">{{ $t('nodes.noNodes') }}</span>
           <button type="button" @click="planId = ''">{{ $t('nodes.allNodes') }}</button>
         </div>
-        <div v-else class="node-items">
+        <div v-else ref="nodeGrid" class="node-items" :style="{ '--node-content-width': requiredWidth + 'px' }">
 
           <div v-for="node in displayNodes" :key="node.id" class="node-item">
             <div class="node-card-top">
@@ -220,7 +220,7 @@ import { localizeText } from '@/utils/localizedContent';
 
 import { ref, computed, nextTick, onActivated, onDeactivated, onUnmounted, inject, watch } from 'vue';
 
-import { onClickOutside, useResizeObserver, useWindowSize } from '@vueuse/core';
+import { onClickOutside, useMediaQuery, useResizeObserver, useWindowSize } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchPlans } from '@/api/shop';
 import { useI18n } from 'vue-i18n';
@@ -231,7 +231,7 @@ import {
 
   IconServer,
 
-  IconUsers,
+  IconDevices,
   IconChevronDown,
   IconCheck,
 
@@ -242,6 +242,7 @@ import {
 } from '@tabler/icons-vue';
 
 import { guestCacheTTL } from '@/api/client/guestCache';
+import { useOnlineDevices } from '@/composables/useOnlineDevices';
 import { fetchNodeMachine, fetchServerNodes } from '@/api/servers';
 
 
@@ -264,15 +265,19 @@ const auth = useAuthStore();
 
 const loading = ref(true);
 const { height } = useWindowSize();
+const compactCards = useMediaQuery('(width < 768px)');
 const skeletonGrid = ref(null);
 const skeletonColumns = ref(1);
+const skeletonRowHeight = ref(120);
 useResizeObserver(skeletonGrid, ([{ target }]) => {
-  skeletonColumns.value = getComputedStyle(target).gridTemplateColumns.split(' ').length;
+  const style = getComputedStyle(target);
+  skeletonRowHeight.value = target.firstElementChild.offsetHeight + parseFloat(style.rowGap);
+  skeletonColumns.value = style.gridTemplateColumns.split(' ').length;
 });
 const skeletonCount = computed(() => {
   const columns = skeletonColumns.value;
   // Reserve one row for the page header and summary. Include the grid gap in each row.
-  const rowHeight = columns === 1 ? 90 + 12 : 104 + 16;
+  const rowHeight = skeletonRowHeight.value;
   return columns * Math.max(1, Math.ceil(height.value / rowHeight) - 1);
 });
 
@@ -373,39 +378,28 @@ const showNodeRate = ref(NODES_CONFIG.showNodeRate);
 const canOpenNodeDetail = NODES_CONFIG.allowViewNodeInfo;
 
 
-const backendOnlineTotal = ref(null);
-
-const normalizeOnlineCount = (value) => {
-  if (value === undefined || value === null || value === '') {
-    return null;
+// Measure intrinsic line widths only when the content or typography changes.
+// CSS handles each resize, including the sidebar transition, without a JS loop.
+const nodeGrid = ref(null);
+const requiredWidth = ref(0);
+function measureNodeLines() {
+  const grid = nodeGrid.value;
+  if (!grid?.isConnected || !grid.clientWidth) return;
+  const range = document.createRange();
+  let widest = 0;
+  for (const line of grid.querySelectorAll('.node-name, .node-tags')) {
+    range.selectNodeContents(line);
+    const chrome = line.closest('.node-item').offsetWidth - line.clientWidth;
+    widest = Math.max(widest, chrome + range.getBoundingClientRect().width);
   }
+  // Keep fluid card padding in CSS so resizing within a breakpoint needs no remeasure.
+  const padding = parseFloat(getComputedStyle(grid.firstElementChild).paddingInlineStart);
+  requiredWidth.value = Math.ceil(widest - 2 * padding) + 2;
+}
+watch([nodeGrid, displayNodes, compactCards], measureNodeLines, { flush: 'post' });
+onActivated(() => document.fonts.ready.then(measureNodeLines));
 
-  const count = Number(value);
-  return Number.isFinite(count) && count >= 0 ? Math.floor(count) : null;
-};
-
-const getNodeOnlineCount = (node) => normalizeOnlineCount(node?.online);
-
-const hasOnlineCount = computed(() => backendOnlineTotal.value !== null || nodes.value.some(node => getNodeOnlineCount(node) !== null));
-
-const currentOnlineCount = computed(() => {
-  if (backendOnlineTotal.value !== null) {
-    return backendOnlineTotal.value;
-  }
-
-  return Math.max(
-    ...nodes.value
-      .map(node => getNodeOnlineCount(node))
-      .filter(count => count !== null),
-    0
-  );
-});
-
-
-
-
-
-
+const { count: onlineDevices, update: updateDevices } = useOnlineDevices('site');
 
 const showDetailModal = ref(false);
 
@@ -500,7 +494,7 @@ const fetchNodes = async () => {
     const result = await fetchServerNodes();
     if (!Array.isArray(result?.data)) throw new Error(t('common.networkError'));
     nodes.value = result.data;
-    backendOnlineTotal.value = normalizeOnlineCount(result.online_total);
+    updateDevices(result);
     freshUntil = Date.now() + guestCacheTTL['/guest/server/fetch'];
   } catch (err) {
     const message = err.response?.message || err.message || t('common.networkError');
@@ -537,10 +531,10 @@ onDeactivated(() => {
   .node-summary-bar > div {
     height: 40px;
     border-radius: 10px;
-    &:first-child { width: min(100%, 10rem); }
+    &:first-child { width: 136px; }
     &:nth-child(2) { width: 7rem; }
     @media (max-width: 700px) {
-      &:first-child { width: min(100%, 3.5rem); }
+      &:first-child { width: 98px; }
       &:nth-child(2) { width: 3.5rem; }
     }
   }
@@ -584,7 +578,7 @@ onDeactivated(() => {
   }
 
   .nodes-content:not(.content-skeleton, .returning) :is(.node-meta, .node-actions, .node-tags, .node-summary-bar) {
-    animation: nodes-in var(--motion-fast) ease-out;
+    animation: nodes-in var(--motion-content) ease-out;
   }
 }
 
@@ -610,7 +604,6 @@ onDeactivated(() => {
 
 .nodes-inner {
 
-  max-width: 1200px;
 
   margin: 0 auto;
 
@@ -786,7 +779,7 @@ onDeactivated(() => {
   border: 1px solid var(--border-color);
   background: var(--card-background);
   color: var(--text-color);
-  transition: border-color 150ms ease;
+  transition: none;
   span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
   svg, strong { flex: none; color: var(--secondary-text-color); }
   &:hover, &[aria-expanded="true"] { border-color: rgba(var(--theme-color-rgb), .35); }
@@ -831,14 +824,6 @@ onDeactivated(() => {
     content: ''; position: absolute; inset: auto 10px -4px; height: 1px;
     background: var(--border-color);
   }
-  &.plan-menu-leave-active { pointer-events: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .node-filter-trigger .filter-chevron { transition: rotate 160ms ease; }
-  .plan-menu-enter-active { transition: opacity 130ms ease, clip-path 190ms cubic-bezier(.2, .6, .35, 1); }
-  .plan-menu-leave-active { transition: opacity 110ms ease, clip-path 130ms ease; }
-  .plan-menu-enter-from, .plan-menu-leave-to { opacity: 0; clip-path: inset(0 0 100% round 16px); }
-  .plan-menu-enter-to, .plan-menu-leave-from { clip-path: inset(-36px -44px -56px round 16px); }
 }
 .node-filter-message {
   text-align: center; font-size: 14px; color: var(--secondary-text-color); padding: 14px;
@@ -914,13 +899,14 @@ onDeactivated(() => {
 }
 
 .node-items {
-
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 1rem;
-
+  --node-gap: clamp(12px, 2vw + 1px, 16px);
+  --node-inset: 12px;
+  // Only placeholders use the estimate. Loaded cards use the widest name or tag row.
+  --node-required: calc(var(--node-content-width, 252px) + 2 * var(--node-inset));
+  --node-min: max(var(--node-required), (100% - 3 * var(--node-gap)) / 4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--node-min)), 1fr));
+  gap: var(--node-gap);
 }
 
 
@@ -1292,32 +1278,6 @@ onDeactivated(() => {
 
 
 
-@media (min-width: 768px) {
-
-  .node-items {
-
-    display: grid;
-
-    grid-template-columns: repeat(2, 1fr);
-
-    gap: 1rem;
-
-  }
-
-}
-
-
-
-@media (min-width: 1024px) {
-
-  .node-items {
-
-    grid-template-columns: repeat(auto-fill, minmax(max(260px, 25% - 12px), 1fr));
-
-  }
-
-}
-
 .dashboard-card,
 .node-item,
 .nodes-error,
@@ -1437,7 +1397,7 @@ onDeactivated(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -1525,7 +1485,6 @@ onDeactivated(() => {
 
 /* Final node card composition. Keep this block last to neutralize older layout rules above. */
 .nodes-container .node-items {
-  gap: 16px;
   position: relative;
   z-index: 1;
 }
@@ -1534,11 +1493,11 @@ onDeactivated(() => {
   position: relative !important;
   display: flex !important;
   min-height: 0;
-  padding: 16px;
+  padding: var(--node-gap) var(--node-inset);
   flex-direction: column !important;
   justify-content: flex-start;
   align-items: stretch !important;
-  gap: 14px;
+  gap: clamp(8px, 3vw - 8px, 14px);
   border-radius: 14px;
   background-color: var(--card-background);
 }
@@ -1556,7 +1515,7 @@ onDeactivated(() => {
   flex: 1;
   align-items: flex-start;
   min-width: 0;
-  gap: 10px;
+  gap: 8px;
 }
 
 .nodes-container .node-status {
@@ -1619,16 +1578,19 @@ onDeactivated(() => {
   min-width: 0;
   min-height: 24px;
   margin: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .nodes-container .node-tag {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 24px;
   min-height: 24px;
-  padding: 0 8px;
+  padding: 0 7px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
@@ -1699,8 +1661,9 @@ onDeactivated(() => {
   font-size: 16px;
   font-weight: 650;
   line-height: 1.45;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nodes-container .node-flag {
@@ -1728,35 +1691,32 @@ onDeactivated(() => {
 @media (max-width: 700px) {
   .node-summary-bar {
     gap: 6px;
-    grid-template-columns: minmax(0, 1fr) auto min(180px, 100% - 150px);
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 180px);
   }
   .node-summary-bar :is(.node-summary-tag, .node-filter-trigger, .node-probe-link) { gap: 4px; padding: 0 8px; font-size: 12px; }
-  .node-summary-tag .summary-label { display: none; }
   .node-summary-bar .node-summary-tag svg, .node-summary-bar .node-probe-link svg { padding: 0; background: none; }
   .node-probe-link span:not(.probe-short) { display: none; }
   .node-probe-link .probe-short { display: inline; }
 }
 @media (max-width: 410px) {
-  .node-summary-bar { grid-template-columns: minmax(0, 1fr) auto min(170px, 100% - 124px); }
   .node-probe-link svg { display: none; }
 }
 @media (max-width: 375px) {
   .node-filter-trigger svg:first-child { display: none; }
+  .node-summary-bar .node-filter-trigger { padding-inline: 5px; }
   .node-summary-bar .node-summary-tag { padding: 0 5px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 350px) {
+  .node-summary-tag svg { display: none; }
+  .content-skeleton .node-summary-bar > div:first-child { width: 76px; }
+}
+@media (width < 768px) {
   .nodes-container .nodes-content {
     padding-inline: 12px;
   }
 
-  .nodes-container .node-items {
-    gap: 12px;
-  }
-
-  .nodes-container .node-item {
-    gap: 8px;
-    padding: 12px;
-  }
+  .node-items { --node-inset: var(--node-gap); }
+  .content-skeleton .node-items { --node-content-width: 223px; }
 
   .nodes-container .node-card-top {
     align-items: center;
@@ -1777,6 +1737,9 @@ onDeactivated(() => {
   .nodes-container .node-item .node-name {
     font-size: 14px;
   }
+
+  .nodes-container .node-tags { gap: 4px; }
+  .nodes-container .node-tag { padding-inline: 5px; }
 
   .nodes-container .node-flag {
     width: 20px;

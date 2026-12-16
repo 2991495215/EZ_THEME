@@ -2563,18 +2563,6 @@ export default {
 
   justify-content: center;
 
-  animation: modalFadeIn 0.3s ease;
-
-
-
-  &.closing {
-
-    animation: modalFadeOut 0.3s ease forwards;
-
-  }
-
-
-
   .captcha-modal-overlay {
 
     position: absolute;
@@ -2587,7 +2575,7 @@ export default {
 
     height: 100%;
 
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay-color);
 
     z-index: 1;
 
@@ -2722,26 +2710,6 @@ export default {
     }
 
   }
-
-}
-
-
-
-@keyframes modalFadeIn {
-
-  from { opacity: 0; }
-
-  to { opacity: 1; }
-
-}
-
-
-
-@keyframes modalFadeOut {
-
-  from { opacity: 1; }
-
-  to { opacity: 0; }
 
 }
 

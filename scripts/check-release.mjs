@@ -45,7 +45,7 @@ const plan = { id: 1, name: 'Test plan', transfer_enable: 100, capacity_limit: n
   month_price: 1000, quarter_price: 2500, half_year_price: null, year_price: null,
   two_year_price: null, three_year_price: null, onetime_price: null };
 const nodes = ['US 美国S12', 'US 美国S16', 'HK 香港S1'].map((name, index) => ({
-  id: index + 1, name, plan_ids: [[1], [1, 908], [908]][index], type: 'vless', rate: 1, is_online: index === 0 ? 1 : 0, ...(index === 2 ? { traffic_status: 'exhausted' } : {}), tags: [], machine_id: index + 1
+  id: index + 1, name, plan_ids: [[1], [1, 908], [908]][index], type: 'hysteria', rate: 10, online: index, is_online: index === 0 ? 1 : 0, ...(index === 2 ? { traffic_status: 'exhausted' } : {}), tags: [], machine_id: index + 1
 }));
 const machine = { machine: { id: 1, name: 'Test server', is_active: true, last_seen_at: now,
   traffic_quota: { used_bytes: 1024, limit_bytes: 4096, next_reset_date: '2028-02-29' },
@@ -243,7 +243,7 @@ try {
         orderCurrency = 'USD';
         return route.fulfill({ status: 409, json: { message: 'Price changed' } });
       }
-      else if (endpoint.endsWith('/server/fetch')) data = nodes;
+      else if (endpoint.endsWith('/server/fetch')) return route.fulfill({ json: { data: nodes, online_total: 3, online_devices: 7 } });
       else if (endpoint.endsWith('/server/machine')) data = machineAccess ? machine : null;
       else if (endpoint.endsWith('/knowledge/fetch')) {
         if (url.searchParams.get('language') === 'en-US') {
@@ -279,7 +279,7 @@ try {
         }
         data = { plan: dashboardVersion === 0 ? null : { ...plan, name: 'Dashboard plan ' + dashboardVersion },
           expired_at: dashboardVersion === 2 ? Math.floor(Date.now() / 1000) + 864000 : null,
-          online_count: 0, device_limit: 5, transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
+          online_count: 4, online_devices: dashboardVersion === 2 ? null : 0, device_limit: 5, transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
           u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
       else if (endpoint === '/user/gift-card/redeem') {
@@ -604,6 +604,15 @@ try {
   await checkShopSelection();
   await page.keyboard.press('Escape');
   await guestPrompt.waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await sidebar.waitFor({ state: 'hidden' });
+  const tabletWidth = await page.locator('.shop-container').evaluate(el => el.offsetWidth);
+  await toggleSidebar.click();
+  await sidebar.waitFor();
+  assert(await sidebar.evaluate(el => el.matches(':modal')));
+  assert.equal(await page.locator('.shop-container').evaluate(el => el.offsetWidth), tabletWidth);
+  await page.keyboard.press('Escape');
+  await sidebar.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 390, height: 800 });
   assert(await page.locator('.side-page-title').isHidden());
   assert(await sidebar.isHidden() && await page.locator('.nav-item[href$="/more"]').isVisible());
@@ -730,7 +739,7 @@ try {
     card.offsetWidth, card.offsetHeight, card.querySelector('.node-tags').offsetTop
   ]);
   const skeletonLayouts = new Map();
-  for (const width of [375, 320, 768, 1440]) {
+  for (const width of [375, 320, 768, 769, 1024, 1920, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => {
       const bottom = document.querySelector('.node-items .node-item:last-child').getBoundingClientRect().bottom;
@@ -747,20 +756,30 @@ try {
   assert.equal(await page.locator('.nodes-container').evaluate(el => getComputedStyle(el).animationName.startsWith('view-in')), true);
   assert(await page.locator('.node-item').evaluateAll(items => items.every(el => getComputedStyle(el).animationName === 'none')),
     'individual rows must not fade in separately');
-  for (const width of [1440, 768, 320, 375]) {
+  for (const width of [1440, 1920, 1024, 769, 768, 320, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => [...document.querySelectorAll('.node-flag')].every(img => img.complete && img.naturalWidth > 0));
     assert.deepEqual(await firstCardLayout(), skeletonLayouts.get(width), 'node placeholder mismatch: ' + width);
+    const columns = await page.locator('.node-items').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(columns, width >= 1440 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : 1, 'node columns: ' + width);
+    if (width >= 1440) assert.equal(await page.locator('.nodes-inner').evaluate(el => el.offsetWidth), 1200);
+    assert(await page.locator('.node-tags').evaluateAll(rows => rows.every(el => el.scrollWidth <= el.clientWidth + 1)),
+      'node tags should fit: ' + width);
+    assert(await page.locator('.node-name').evaluateAll(names => names.every(el =>
+      el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))), 'node names stay on one line: ' + width);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow: ' + width);
+    assert(await page.locator('.node-summary-tag').evaluate(tag => {
+      const label = tag.querySelector('.summary-label');
+      const probe = document.querySelector('.node-probe-link');
+      return label.innerText === '在线设备' && tag.querySelector('.node-summary-count').innerText === '7' && label.offsetWidth > 0 &&
+        tag.getBoundingClientRect().right <= probe.getBoundingClientRect().left;
+    }), 'online device total should match the device field and fit: ' + width);
     const guestLogin = page.getByRole('button', { name: '登录', exact: true });
     assert.equal(await guestLogin.innerText(), '');
     assert(await guestLogin.locator('svg').isVisible());
     if (width <= 768) {
       assert(await page.evaluate(() => document.querySelector('.site-logo').getBoundingClientRect().right
         <= document.querySelector('.static-layout .top-toolbar').getBoundingClientRect().left), 'mobile header overlap: ' + width);
-    }
-    if (width <= 375) {
-      assert(await page.locator('.node-name').first().evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))), 'node name wrapped: ' + width);
     }
   }
   const machineRequests = () => requests.filter(url => url.includes('/server/machine')).length;
@@ -805,6 +824,10 @@ try {
     assert.deepEqual((await page.locator('.node-name').allInnerTexts()).map(name => name.trim()), labels);
     await nodeFilter.click();
     const menu = page.locator('.node-plan-menu');
+    await page.waitForFunction(() => document.querySelector('.node-plan-menu')?.getAnimations()
+      .some(animation => animation.transitionProperty === 'opacity'));
+    assert(await nodeFilter.evaluate(el => el.getAnimations({ subtree: true }).length === 0),
+      'only the dropdown should move, not the node filter button');
     assert(await menu.evaluate(el => {
       const rect = el.getBoundingClientRect();
       const trigger = document.querySelector('.node-filter-trigger').getBoundingClientRect();
@@ -861,6 +884,7 @@ try {
   await page.getByText('测试文档正文', { exact: true }).waitFor();
   await navigate('/more');
   const moreTab = page.locator('.nav-item[href$="/more"]');
+  const visibleFace = moreTab.locator('.more-face[aria-hidden="false"] .nav-text');
   const tabPosition = () => moreTab.evaluate(el => [el.offsetLeft, el.offsetWidth]);
   await page.locator('.more-link[href$="/docs"]').waitFor();
   assert.equal(await page.locator('.more-link[href$="/docs"] .more-copy span').textContent(), '查找使用指南与常见问题');
@@ -870,11 +894,11 @@ try {
   const morePosition = await tabPosition();
   await page.locator('.more-link[href$="/docs"]').click();
   await page.waitForURL('**/#/docs');
-  await moreTab.getByText('返回').waitFor();
+  assert.equal(await visibleFace.textContent(), '返回');
   assert.deepEqual(await tabPosition(), morePosition);
   await moreTab.click();
   await page.waitForURL('**/#/more');
-  await moreTab.getByText('更多').waitFor();
+  assert.equal(await visibleFace.textContent(), '更多');
   assert.deepEqual(await tabPosition(), morePosition);
   // Test full reloads separately from the shop's in-session request count.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1063,6 +1087,7 @@ try {
   holdDashboard = false;
   releaseDashboard();
   await page.getByText('Dashboard plan 2', { exact: true }).waitFor();
+  assert.equal(await overview.locator('.online-devices strong').textContent(), '— / 5');
   const validity = page.locator('.plan-validity');
   const datedPlan = await validity.innerText();
   assert.match(datedPlan, /到期/);
@@ -1092,6 +1117,19 @@ try {
   await navigate('/dashboard');
   await page.locator('.no-plan-card').waitFor();
   assert.equal(await page.locator('.no-plan-actions .secondary + .primary:last-child').count(), 1);
+  const beforeResize = page.viewportSize();
+  let previousPrompt;
+  for (const width of [1024, 978, 977, 960, 977, 978]) {
+    await page.setViewportSize({ ...beforeResize, width });
+    const prompt = await page.locator('.no-plan-card').evaluate(card => {
+      const icon = card.querySelector('.no-plan-icon');
+      const actions = card.querySelector('.no-plan-actions');
+      return [card.offsetHeight, icon.offsetWidth, Math.round(actions.getBoundingClientRect().top - card.getBoundingClientRect().top)];
+    });
+    if (previousPrompt) assert(prompt.every((value, i) => Math.abs(value - previousPrompt[i]) <= 2), 'plan prompt jumped at ' + width);
+    previousPrompt = prompt;
+  }
+  await page.setViewportSize(beforeResize);
   assert.equal(await page.locator('.subscription-card').count(), 0);
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
@@ -1141,6 +1179,13 @@ try {
   await navigate('/mobile/tickets');
   await page.getByText(ticket.subject, { exact: true }).click();
   const replyBox = page.locator('.reply-box');
+  const checkScrollBoundary = async selector => {
+    const region = page.locator(selector);
+    await region.waitFor();
+    assert.equal(await region.evaluate(el => getComputedStyle(el).overscrollBehaviorY), 'contain', selector);
+  };
+  await checkScrollBoundary('.messages-container');
+  await checkScrollBoundary('.reply-box textarea');
   for (const width of [360, 768]) {
     await page.setViewportSize({ width, height: 662 });
     await page.waitForFunction(() => {
@@ -1154,6 +1199,22 @@ try {
   await replyBox.locator('.send-btn').last().click();
   await page.locator('.message-text').getByText('Mobile reply submitted', { exact: true }).waitFor();
   console.log('PASS: mobile order empty card and ticket reply above bottom navigation');
+  await page.setViewportSize({ width: 1280, height: 660 });
+  await toggleSidebar.click();
+  await sidebar.locator('a[href$="/tickets"]').click();
+  await page.waitForURL('**/#/tickets');
+  await toggleSidebar.click();
+  await moreTab.waitFor();
+  assert.equal(await visibleFace.textContent(), '返回');
+  await page.locator('.ticket-list .ticket-item').filter({ hasText: ticket.subject }).click();
+  await checkScrollBoundary('.ticket-list');
+  await checkScrollBoundary('.ticket-detail-content');
+  await checkScrollBoundary('.reply-container textarea');
+  console.log('PASS: ticket panes and reply fields contain vertical scrolling');
+  await moreTab.click();
+  await page.waitForURL('**/#/more');
+  assert.equal(await visibleFace.textContent(), '更多');
+  console.log('PASS: closing the sidebar on tickets shows Back and opens More');
   emptyOrders = false;
   await page.setViewportSize({ width: 1440, height: 900 });
   await navigate('/orders');

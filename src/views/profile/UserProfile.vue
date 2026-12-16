@@ -253,7 +253,8 @@
 
       <!-- 修改密码弹窗 -->
 
-      <transition name="modal-fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
 
         <div v-if="showPasswordModal" class="modal-overlay" @click="showPasswordModal = false">
 
@@ -360,12 +361,14 @@
         </div>
 
       </transition>
+      </Teleport>
 
 
 
       <!-- 重置订阅弹窗 -->
 
-      <transition name="modal-fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
 
         <div v-if="showResetModal" class="modal-overlay" @click="showResetModal = false">
 
@@ -420,6 +423,7 @@
         </div>
 
       </transition>
+      </Teleport>
 
     </div>
 
@@ -1249,13 +1253,13 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 <style lang="scss" scoped>
 
 .profile-container { padding: 20px 20px 48px; }
-.profile-inner { max-width: 1200px; margin: 0 auto; container-type: inline-size; }
+.profile-inner { margin: 0 auto; container-type: inline-size; }
 .profile-content, .profile-column { display: grid; gap: 18px; align-items: start; }
 .profile-content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .profile-column { grid-template-columns: minmax(0, 1fr); }
 .profile-card {
   min-width: 0;
-  padding: 20px;
+  padding: clamp(14px, 3.5cqi, 20px);
   border-radius: 16px;
   overflow-wrap: anywhere;
   transition: border-color var(--motion-fast) ease;
@@ -1269,7 +1273,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 .card-header { justify-content: space-between; flex-wrap: wrap; }
 .bots-card { justify-content: space-between; flex-wrap: wrap; }
 .bots-card .action-buttons { margin-left: auto; justify-content: flex-end; }
-.card-header { margin-bottom: 14px; }
+.card-header { margin-bottom: clamp(10px, 2.5cqi, 14px); }
 .identity-row {
   h2 { font-size: 18px; line-height: 25px; margin: 0; }
   p { font-size: 13px; color: var(--secondary-text-color); margin: 3px 0 0; line-height: 20px; }
@@ -1392,8 +1396,6 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
   .profile-content, .profile-column { gap: 12px; }
 }
 @container (max-width: 500px) {
-  .profile-card { padding: 14px; border-radius: 13px; }
-  .card-header { margin-bottom: 10px; }
   .identity-row h2 { font-size: 16px; }
   .identity-row p, .setting-description { font-size: 12px; }
   .account-totals > div { padding-inline: 10px; }
@@ -1710,7 +1712,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
   bottom: 0;
 
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay-color);
 
   display: flex;
 
@@ -2040,23 +2042,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 
 
 
-.modal-fade-enter-active,
 
-.modal-fade-leave-active {
-
-  transition: opacity 0.3s ease;
-
-}
-
-
-
-.modal-fade-enter-from,
-
-.modal-fade-leave-to {
-
-  opacity: 0;
-
-}
 
 
 

@@ -467,7 +467,6 @@ onMounted(() => {
 
 .docs-inner {
 
-  max-width: 1200px;
 
   margin: 0 auto;
 
@@ -733,7 +732,6 @@ onMounted(() => {
 
   gap: 2rem;
 
-  max-width: 1200px;
 
   width: 100%;
 
@@ -765,15 +763,7 @@ onMounted(() => {
 
 
 
-.doc-items {
 
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 0.75rem;
-
-}
 
 
 
@@ -1000,33 +990,11 @@ onMounted(() => {
 
 
 
-@media (min-width: 768px) {
-
-  .doc-items {
-
-    display: grid;
-
-    grid-template-columns: repeat(2, 1fr);
-
-    gap: 1rem;
-
-  }
-
+.doc-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(286px, (100% - 2rem) / 3)), 1fr));
+  gap: 1rem;
 }
-
-
-
-@media (min-width: 1024px) {
-
-  .doc-items {
-
-    grid-template-columns: repeat(3, 1fr);
-
-  }
-
-}
-
-
 
 .language-hint {
 

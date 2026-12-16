@@ -3693,20 +3693,6 @@ export default {
 
   justify-content: center;
 
-  opacity: 1;
-
-  transition: opacity 0.3s ease;
-
-
-
-  &.closing {
-
-    opacity: 0;
-
-  }
-
-
-
   .captcha-modal-overlay {
 
     position: absolute;
@@ -3719,9 +3705,9 @@ export default {
 
     bottom: 0;
 
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay-color);
 
-    backdrop-filter: blur(3px);
+
 
   }
 

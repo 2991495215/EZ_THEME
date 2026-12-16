@@ -17,7 +17,7 @@
       </div>
       
       <!-- 顶部导航栏 - 保持不变 -->
-      <SlideTabsNav :mobile="mobile" :side-open="sideOpen" :logged-in="!isGuest"
+      <SlideTabsNav :drawer="useDrawer" :side-open="sideOpen" :logged-in="!isGuest"
         @dismiss="drawerOpen = false" @logout="logout">
         <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="" width="24" height="24" />
         <span class="site-logo-name">{{ siteConfig.siteName }}</span>
@@ -46,15 +46,17 @@
       <component :is="Component" :key="route.matched[0]?.path || route.path" :is-active="true" />
     </router-view>
 
-    <dialog v-if="loginPromptOpen" class="login-prompt" aria-labelledby="login-prompt-title"
-      @vue:mounted="({ el }) => el.showModal()" @vue:before-unmount="({ el }) => el.close()"
-      @cancel.prevent="loginPromptOpen = false" @click.self="loginPromptOpen = false">
-      <div class="login-prompt-card">
-        <h2 id="login-prompt-title"><IconLock :size="20" aria-hidden="true" />{{ $t('auth.requiresAuth') }}</h2>
-        <button type="button" class="btn btn-secondary" @click="loginPromptOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="button" class="btn btn-primary" @click="$router.push('/login')">{{ $t('auth.loginNow') }}</button>
-      </div>
-    </dialog>
+    <Transition name="overlay-fade" appear @after-leave="el => el.close()">
+      <dialog v-if="loginPromptOpen" class="login-prompt" aria-labelledby="login-prompt-title"
+        @vue:mounted="({ el }) => el.showModal()"
+        @cancel.prevent="loginPromptOpen = false" @click.self="loginPromptOpen = false">
+        <div class="login-prompt-card">
+          <h2 id="login-prompt-title"><IconLock :size="20" aria-hidden="true" />{{ $t('auth.requiresAuth') }}</h2>
+          <button type="button" class="btn btn-secondary" @click="loginPromptOpen = false">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn btn-primary" @click="$router.push('/login')">{{ $t('auth.loginNow') }}</button>
+        </div>
+      </dialog>
+    </Transition>
 
     <!-- 全局Toast通知 - 放在最外层，确保不受页面切换影响 -->
     <Toast />
@@ -147,13 +149,13 @@ export default {
     const customerServiceConfig = computed(() => CUSTOMER_SERVICE_CONFIG);
     
     const desktopSideOpen = useLocalStorage('zinc.sidebarOpen', false, { writeDefaults: false });
-    const mobile = useMediaQuery('(max-width: 768px)');
+    const useDrawer = useMediaQuery('(width < 1100px)');
     const drawerOpen = ref(false);
     const sideOpen = computed({
-      get: () => mobile.value ? drawerOpen.value : desktopSideOpen.value,
-      set: open => { (mobile.value ? drawerOpen : desktopSideOpen).value = open; }
+      get: () => useDrawer.value ? drawerOpen.value : desktopSideOpen.value,
+      set: open => { (useDrawer.value ? drawerOpen : desktopSideOpen).value = open; }
     });
-    watch([mobile, loginPromptOpen], () => { drawerOpen.value = false; });
+    watch([useDrawer, loginPromptOpen], () => { drawerOpen.value = false; });
     const showProgress = ref(false);
     let pendingRoute;
     let progressTimer;
@@ -283,7 +285,7 @@ export default {
     });
     
     return {
-      mobile, drawerOpen, sideOpen, showProgress, loginPromptOpen,
+      useDrawer, drawerOpen, sideOpen, showProgress, loginPromptOpen,
       isGuest, logout,
       siteConfig,
       cachedRoutes,
@@ -302,12 +304,14 @@ export default {
 
 
 .login-prompt {
-  margin: auto; padding: 0; border: 0; border-radius: 20px;
-  width: min(320px, calc(100% - 36px));
-  background: var(--card-background); color: var(--text-color);
-  box-shadow: 0 18px 60px rgba(12, 24, 48, .16);
-  &::backdrop { background: rgba(12, 20, 36, .32); }
+  position: fixed; inset: 0; margin: 0; padding: 18px; border: 0;
+  width: 100%; height: 100%; max-width: none; max-height: none; box-sizing: border-box;
+  background: var(--overlay-color); color: var(--text-color); overscroll-behavior: contain;
+  &[open] { display: grid; place-items: center; }
+  &::backdrop { background: transparent; }
   .login-prompt-card {
+    width: min(320px, 100%); box-sizing: border-box; border-radius: 20px;
+    background: var(--card-background); box-shadow: 0 18px 60px rgba(12, 24, 48, .16);
     display: grid; grid-template-columns: 1fr 1fr; gap: 22px 10px; padding: 26px 20px 20px;
   }
   h2 {
@@ -317,8 +321,8 @@ export default {
   }
   .btn { padding: 10px 4px; font-size: 14px; border-radius: 12px; }
   @media (prefers-reduced-motion: no-preference) {
-    animation: login-prompt-in var(--motion-base) var(--motion-out);
-    @keyframes login-prompt-in { from { opacity: 0; translate: 0 6px; } }
+    .login-prompt-card { transition: translate var(--motion-base) var(--motion-out); }
+    &.overlay-fade-enter-from .login-prompt-card { translate: 0 6px; }
   }
 }
 
@@ -375,13 +379,6 @@ body.dark-theme .app-shell {
     visibility: hidden;
     opacity: 0;
     max-width: calc(100% - 210px);
-    // Match the page gutter until its centered content reaches the width limit.
-    --page-padding: 20px;
-    --page-limit: 1200px;
-    &:is([data-page="Docs"], [data-page="DocDetail"], [data-page="Profile"], [data-page="OrderList"]) {
-      --page-padding: 2rem;
-    }
-    &:is([data-page="TicketList"], [data-page="MobileTickets"]) { --page-limit: 100%; }
     height: 74px;
     margin-top: -74px;
     margin-left: max(var(--page-padding), (100% - var(--page-limit)) / 2);
@@ -390,10 +387,12 @@ body.dark-theme .app-shell {
     h1 { font-size: 25px; line-height: 32px; font-weight: 700; }
     p { margin-top: 3px; font-size: 13px; line-height: 19px; color: var(--secondary-text-color); }
   }
+}
+body:has(#side-navigation[open]) { overflow-y: hidden; }
+@media (width > 768px) {
   body { --rail: 224px; }
   .app-shell {
-    --board-gutter: 2rem;
-    @media (min-width: 1200px) { --board-gutter: 4rem; }
+    --board-gutter: clamp(14px, 10vw - 70px, 4rem);
   }
   .site-brand {
     position: fixed; z-index: 111; top: 20px; left: 12px;
@@ -406,13 +405,6 @@ body.dark-theme .app-shell {
     box-sizing: border-box; height: var(--brand-height); padding-block: 6px;
     .site-logo-img { flex: none; }
   }
-  .side-open .static-layout .site-logo {
-    background-color: transparent;
-    box-shadow: none;
-    text-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
   .side-toggle {
     flex: none;
     display: grid; place-items: center; box-sizing: border-box; padding: 0;
@@ -424,6 +416,20 @@ body.dark-theme .app-shell {
     &:hover, &:focus-visible {
       color: var(--theme-color); background: rgba(var(--theme-color-rgb), .09);
     }
+  }
+  @media (width < 905px) {
+    .site-brand { max-width: 164px; gap: 5px; }
+    .static-layout .site-logo { padding-inline: 6px; font-size: 15px; gap: 5px; }
+    .static-layout .top-toolbar { right: 12px; gap: 8px; }
+  }
+}
+@media (min-width: 1100px) {
+  .side-open .static-layout .site-logo {
+    background-color: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .side-open .side-page-heading {
     visibility: visible;
@@ -439,7 +445,7 @@ body.dark-theme .app-shell {
       transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
     }
     .main-board > .content-area, body .public-compliance-footer {
-      transition: margin-left 300ms cubic-bezier(.2,.8,.2,1), color 200ms ease;
+      transition: margin-left var(--motion-sidebar) cubic-bezier(.2,.8,.2,1), color 200ms ease;
     }
   }
 }
@@ -521,7 +527,6 @@ body.dark-theme .app-shell {
     padding: 12px 16px 0;
   }
 
-  body:has(#side-navigation[open]) { overflow-y: hidden; }
   .site-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .side-toggle {
     display: grid; place-items: center; flex: none;
@@ -598,11 +603,26 @@ body.dark-theme .app-shell {
 }
 
 
+:root {
+  --overlay-color: rgba(0, 0, 0, .55);
+  --overlay-motion: 300ms ease;
+}
+// CAPTCHA widgets keep their mounted lifecycle while the challenge closes.
+.captcha-modal {
+  animation: overlay-in var(--overlay-motion);
+  &.closing { animation: overlay-out var(--overlay-motion) forwards; }
+}
+@keyframes overlay-in { from { opacity: 0; } }
+@keyframes overlay-out { to { opacity: 0; } }
+.overlay-fade-enter-active,
+.overlay-fade-leave-active { transition: opacity var(--overlay-motion); }
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;
 }
 
+.overlay-fade-enter-from,
+.overlay-fade-leave-to,
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;

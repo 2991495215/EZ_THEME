@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-  <transition name="fade">
+  <transition name="overlay-fade">
     <div v-if="show" class="node-detail-modal-overlay" @click.self="close">
       <div class="node-detail-modal-container">
         <div class="node-detail-modal-header">
@@ -765,15 +765,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
 
 :global(html:has(.node-detail-modal-overlay)),
 :global(body:has(.node-detail-modal-overlay)) {
@@ -788,7 +779,6 @@ onBeforeUnmount(() => {
   --node-modal-border: rgba(var(--theme-color-rgb), 0.2);
   --node-modal-chart-grid: rgba(100, 116, 139, 0.2);
   --node-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 10px 26px rgba(31, 28, 22, 0.08);
-  --node-modal-overlay: rgba(0, 0, 0, 0.5);
   --node-modal-text: #111827;
   --node-modal-muted: #64748b;
   --text-color: var(--node-modal-text);
@@ -799,7 +789,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--node-modal-overlay);
+  background-color: var(--overlay-color);
   z-index: 1000;
   display: flex;
   align-items: flex-start;
@@ -818,7 +808,6 @@ onBeforeUnmount(() => {
   --node-modal-border: rgba(var(--theme-color-rgb), 0.24);
   --node-modal-chart-grid: rgba(148, 163, 184, 0.22);
   --node-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 30px rgba(0, 0, 0, 0.16);
-  --node-modal-overlay: rgba(0, 0, 0, 0.55);
   --node-modal-text: rgba(255, 255, 255, 0.92);
   --node-modal-muted: rgba(226, 232, 240, 0.72);
 }

@@ -1,9 +1,9 @@
 <template>
 
-  <component :is="mobile ? 'dialog' : 'nav'" id="side-navigation" ref="sideNav" class="side-nav"
+  <component :is="drawer ? 'dialog' : 'nav'" id="side-navigation" ref="sideNav" class="side-nav"
     :inert="!sideOpen" :aria-label="$t('menu.sidebar')" @cancel.prevent="$emit('dismiss')"
     @click.capture="onSideClick">
-    <router-link v-if="mobile" class="drawer-header" to="/dashboard" :aria-label="$t('menu.dashboard')">
+    <router-link v-if="drawer" class="drawer-header" to="/dashboard" :aria-label="$t('menu.dashboard')">
       <slot />
     </router-link>
     <div class="side-links">
@@ -52,7 +52,7 @@
           >
 
             <template v-if="item.name === 'More'">
-              <span v-for="back in [false, true]" :key="String(back)" class="more-face" :aria-hidden="back !== item.back">
+              <span v-for="back in [false, true]" :key="String(back)" class="more-face" :aria-hidden="back !== showBack">
                 <span class="nav-icon"><component :is="getIcon(back ? 'IconArrowLeft' : 'IconMore')" /></span>
                 <span class="nav-text">{{ $t(back ? 'common.back' : 'menu.more') }}</span>
               </span>
@@ -125,19 +125,19 @@ export default {
 
   name: 'SlideTabsNav',
   components: { IconLogout },
-  props: { mobile: Boolean, sideOpen: Boolean, loggedIn: Boolean },
+  props: { drawer: Boolean, sideOpen: Boolean, loggedIn: Boolean },
   emits: ['logout', 'dismiss'],
 
   setup(props, { emit }) {
     const sideNav = ref(null);
-    watch(() => props.mobile && props.sideOpen, open => {
+    watch(() => props.drawer && props.sideOpen, open => {
       const panel = sideNav.value;
       if (!(panel instanceof HTMLDialogElement)) return;
       if (open) panel.showModal();
       else panel.close();
     }, { flush: 'post' });
     function onSideClick(event) {
-      if (!props.mobile) return;
+      if (!props.drawer) return;
       if (event.target.closest('a, .side-logout') || event.clientX >= sideNav.value.getBoundingClientRect().right) {
         emit('dismiss');
       }
@@ -146,9 +146,6 @@ export default {
 
     const route = useRoute();
     const router = useRouter();
-    const canReturn = computed(() => route.path !== '/more' && route.meta.activeNav === 'More'
-      && window.history.state?.fromMore && window.history.state?.back === '/more');
-
     const tabsNav = ref(null);
     const isSmallScreen = useMediaQuery('(max-width: 904px)');
 
@@ -229,7 +226,7 @@ export default {
         }
 
         // 添加更多选项
-        baseNavItems.push({ path: '/more', name: 'More', back: !!canReturn.value });
+        baseNavItems.push({ path: '/more', name: 'More' });
 
         return baseNavItems;
     });
@@ -288,6 +285,7 @@ export default {
       const name = orderDetails.value ? 'More' : route.meta.activeNav || route.name;
       return navItems.value.some(item => item.name === name) ? name : 'More';
     });
+    const showBack = computed(() => activeName.value === 'More' && route.name !== 'More');
     const sliderStyle = ref({ opacity: 0 });
     function alignSlider(name, animate) {
       const index = navItems.value.findIndex(item => item.name === name);
@@ -304,7 +302,8 @@ export default {
     // RouterLink owns navigation. Give immediate feedback while a lazy route loads.
     function previewTab(event, item) {
       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
-        if (item.back) {
+        // Only pop an actual More entry. Sidebar and direct visits use the link to /more.
+        if (item.name === 'More' && showBack.value && window.history.state?.back === '/more') {
           event.preventDefault();
           router.back();
           return;
@@ -324,7 +323,7 @@ export default {
     });
     onBeforeUnmount(() => observer?.disconnect());
 
-    return { sideNav, onSideClick, items, sideGroups, navItems, tabsNav, activeName, previewTab, sliderStyle, getIcon, showInviteBadge, showShopBadge };
+    return { sideNav, onSideClick, items, sideGroups, navItems, tabsNav, activeName, showBack, previewTab, sliderStyle, getIcon, showInviteBadge, showShopBadge };
   }
 };
 </script>
@@ -333,8 +332,7 @@ export default {
 
 <style lang="scss" scoped>
 
-.side-nav { display: none; }
-@media (min-width: 1100px), (max-width: 768px) {
+@media screen {
   .side-nav {
     position: fixed; inset: 0 auto 0 0; width: var(--rail); box-sizing: border-box;
     display: flex; flex-direction: column; padding-top: 82px;
@@ -400,7 +398,7 @@ export default {
     }
   }
 }
-@media (max-width: 768px) {
+@media (width < 1100px) {
   dialog.side-nav {
     display: none; margin: 0; border: 0; padding: 0;
     width: min(74vw, 320px); max-width: none; max-height: none; height: 100dvh;
@@ -435,7 +433,7 @@ export default {
   .side-nav:not([inert]) { transform: none; opacity: 1; visibility: visible; }
   .side-nav:not([inert]) + .slide-tabs-container { opacity: 0; translate: 0 -12px; visibility: hidden; }
   @media (prefers-reduced-motion: no-preference) {
-    .side-nav { transition: transform 300ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease, visibility 300ms; }
+    .side-nav { transition: transform var(--motion-sidebar) cubic-bezier(.2,.8,.2,1), opacity 200ms ease, visibility var(--motion-sidebar); }
     .slide-tabs-container { transition: opacity 160ms ease, translate 220ms var(--motion-out), visibility 200ms; }
   }
 }

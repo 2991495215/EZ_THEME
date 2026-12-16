@@ -13,24 +13,9 @@
       
       <!-- 加载状态 -->
       <div v-if="loading" class="orders-content order-placeholders content-skeleton" role="status" :aria-label="headerTexts.loading">
-        <div v-if="isMobileView" class="order-cards" aria-hidden="true">
-          <div v-for="i in 3" :key="i" class="order-card">
-            <div class="order-card-header">
-              <div class="order-product">
-                <div class="content-skeleton-block" style="width: 6em; height: 1lh"></div>
-                <small class="content-skeleton-block" style="width: 11em; height: 1lh"></small>
-              </div>
-              <div class="content-skeleton-block" style="width: 4em; height: 24px"></div>
-            </div>
-            <div class="order-card-footer">
-              <div class="amount content-skeleton-block" style="width: 4em; height: 1lh"></div>
-              <div class="content-skeleton-block" style="width: 6em; height: 40px"></div>
-            </div>
-          </div>
-        </div>
-        <div v-else class="order-table-container" aria-hidden="true">
+        <div class="order-table-container" aria-hidden="true">
           <table class="order-table">
-            <thead><tr><th v-for="(w, j) in [22,16,10,14,14,24]" :key="j" :style="{ width: w + '%' }"><div class="content-skeleton-block"></div></th></tr></thead>
+            <thead><tr><th v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></th></tr></thead>
             <tbody><tr v-for="i in 3" :key="i"><td v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></td></tr></tbody>
           </table>
         </div>
@@ -71,64 +56,33 @@
           </div>
         </div>
 
-        <!-- 移动端卡片视图 -->
-        <div class="order-cards" 
-             v-if="isMobileView"
-             @touchstart="handleTouchStart" 
-             @touchmove="handleTouchMove" 
-             @touchend="handleTouchEnd">
-          <!-- 滑动提示 -->
-          <div class="swipe-hint" v-if="orders.length > pageSize">
-            <IconArrowLeft :size="16" class="swipe-icon" />
-            <span>{{ $t('common.swipeHint') || '左右滑动切换' }}</span>
-            <IconArrowRight :size="16" class="swipe-icon" />
-          </div>
-          
-          <transition-group :name="slideDirection === 'right' ? 'page-switch-right' : 'page-switch'">
-            <div v-for="order in paginatedOrders" :key="order.trade_no" class="order-card">
-              <div class="order-card-header">
-                <div class="order-product">
-                  <strong>{{ orderTitle(order) }}</strong>
-                  <small>{{ formatCycle(order.period) }} · {{ formatDate(order.created_at) }}</small>
-                </div>
-                <span class="status-badge" :class="getStatusClass(order.status)">{{ getStatusText(order.status) }}</span>
-              </div>
-              <div class="order-card-footer">
-                <strong class="amount">{{ formatAmount(order) }}</strong>
-                <button v-if="order.status === 0" class="action-button cancel-button"
-                  :disabled="!!checkoutHoldText(order)" @click="showCancelConfirm(order.trade_no)">
-                  {{ checkoutHoldText(order) || headerTexts.cancel }}
-                </button>
-                <button class="action-button view-button" :class="{ 'pay-button': order.status === 0 }" @click="viewOrderDetail(order.trade_no)">
-                  <IconEye v-if="order.status !== 0" :size="16" />
-                  {{ order.status === 0 ? $t('payment.pay_now') : headerTexts.viewDetail }}
-                </button>
-              </div>
-            </div>
-          </transition-group>
+        <div class="swipe-hint" v-if="totalPages > 1">
+          <IconArrowLeft :size="16" class="swipe-icon" />
+          <span>{{ $t('common.swipeHint') || '左右滑动切换' }}</span>
+          <IconArrowRight :size="16" class="swipe-icon" />
         </div>
-
-        <!-- 桌面端表格视图 -->
-        <div class="order-table-container" 
-             v-else
-             @touchstart="handleTouchStart" 
-             @touchmove="handleTouchMove" 
-             @touchend="handleTouchEnd">
+        <div class="order-table-container"
+             @touchstart.passive="handleTouchStart"
+             @touchend.passive="handleTouchEnd">
           <table class="order-table">
             <thead>
               <tr>
-                <th width="22%">{{ $t('dashboard.planName') }}</th>
-                <th width="16%">{{ headerTexts.createdAt }}</th>
-                <th width="10%">{{ headerTexts.cycle }}</th>
-                <th width="14%">{{ headerTexts.totalAmount }}</th>
-                <th width="14%">{{ headerTexts.statusLabel }}</th>
-                <th width="24%">{{ headerTexts.actions }}</th>
+                <th scope="col">{{ $t('dashboard.planName') }}</th>
+                <th scope="col">{{ headerTexts.createdAt }}</th>
+                <th scope="col">{{ headerTexts.cycle }}</th>
+                <th scope="col">{{ headerTexts.totalAmount }}</th>
+                <th scope="col">{{ headerTexts.statusLabel }}</th>
+                <th scope="col">{{ headerTexts.actions }}</th>
               </tr>
             </thead>
             <tbody>
               <transition-group :name="slideDirection === 'right' ? 'page-switch-right' : 'page-switch'">
                 <tr v-for="order in paginatedOrders" :key="order.trade_no">
-                  <td class="order-product"><strong>{{ orderTitle(order) }}</strong></td>
+                  <td class="order-product">
+                    <strong>{{ orderTitle(order) }}</strong>
+                    <small class="order-meta">{{ formatCycle(order.period) }} · {{ formatDate(order.created_at) }}</small>
+                    <small v-if="checkoutHoldText(order)">{{ checkoutHoldText(order) }}</small>
+                  </td>
                   <td>{{ formatDate(order.created_at) }}</td>
                   <td>{{ formatCycle(order.period) }}</td>
                   <td class="amount">{{ formatAmount(order) }}</td>
@@ -137,15 +91,17 @@
                       {{ getStatusText(order.status) }}
                     </span>
                   </td>
-                  <td class="actions">
-                    <button v-if="order.status === 0" class="action-button cancel-button"
-                      :disabled="!!checkoutHoldText(order)" @click="showCancelConfirm(order.trade_no)">
-                      {{ checkoutHoldText(order) || headerTexts.cancel }}
-                    </button>
-                    <button class="action-button view-button" :class="{ 'pay-button': order.status === 0 }" @click="viewOrderDetail(order.trade_no)">
-                      <IconEye v-if="order.status !== 0" :size="16" />
-                      {{ order.status === 0 ? $t('payment.pay_now') : headerTexts.viewDetail }}
-                    </button>
+                  <td>
+                    <div class="actions">
+                      <button v-if="order.status === 0" class="action-button cancel-button"
+                        :aria-label="checkoutHoldText(order) || headerTexts.cancel" :disabled="!!checkoutHoldText(order)" @click="showCancelConfirm(order.trade_no)">
+                        {{ headerTexts.cancel }}
+                      </button>
+                      <button class="action-button view-button" :class="{ 'pay-button': order.status === 0 }" @click="viewOrderDetail(order.trade_no)">
+                        <IconEye v-if="order.status !== 0" :size="16" />
+                        {{ order.status === 0 ? $t('payment.pay_now') : headerTexts.viewDetail }}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </transition-group>
@@ -165,7 +121,8 @@
       </div>
       
       <!-- 取消订单确认弹窗 -->
-      <transition name="modal-fade">
+      <Teleport to="body">
+      <transition name="overlay-fade">
         <div class="modal-overlay" v-if="showConfirmModal" @click="closeConfirmModal">
           <div class="modal-content" @click.stop>
             <div class="modal-header">
@@ -193,12 +150,13 @@
           </div>
         </div>
       </transition>
+      </Teleport>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
+import { ref, computed, onMounted, inject, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { 
@@ -225,15 +183,7 @@ const orders = ref([]);
 const showConfirmModal = ref(false);
 const currentTradeNo = ref('');
 const canceling = ref(false);
-const isMobileView = ref(false);
 const slideDirection = ref('left'); 
-
-const checkMobileView = () => {
-  isMobileView.value = window.innerWidth < 768;
-};
-
-window.addEventListener('resize', checkMobileView);
-onUnmounted(() => window.removeEventListener('resize', checkMobileView));
 
 const currentPage = ref(1);
 const pageSize = 10; 
@@ -248,33 +198,18 @@ const paginatedOrders = computed(() => {
   return orders.value.slice(startIndex, endIndex);
 });
 
-const touchStartX = ref(0);
-const touchEndX = ref(0);
-const minSwipeDistance = 50; 
-
-const handleTouchStart = (e) => {
-  touchStartX.value = e.touches[0].clientX;
+let touchStartX, touchStartY;
+const handleTouchStart = ({ touches }) => {
+  touchStartX = touches[0].clientX;
+  touchStartY = touches[0].clientY;
 };
 
-const handleTouchMove = (e) => {
-  touchEndX.value = e.touches[0].clientX;
-};
-
-const handleTouchEnd = () => {
-  const swipeDistance = touchEndX.value - touchStartX.value;
-  
-  if (Math.abs(swipeDistance) > minSwipeDistance) {
-    if (swipeDistance > 0) {
-      slideDirection.value = 'right';
-      prevPage();
-    } else {
-      slideDirection.value = 'left';
-      nextPage();
-    }
-  }
-  
-  touchStartX.value = 0;
-  touchEndX.value = 0;
+const handleTouchEnd = ({ changedTouches }) => {
+  const dx = changedTouches[0].clientX - touchStartX;
+  const dy = changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) <= Math.max(50, Math.abs(dy))) return;
+  if (dx > 0) prevPage();
+  else nextPage();
 };
 
 const nextPage = () => {
@@ -471,10 +406,7 @@ const headerTexts = computed(() => {
   };
 });
 
-onMounted(() => {
-  fetchOrders();
-  checkMobileView();
-});
+onMounted(fetchOrders);
 
 watch(locale, () => {
   if (orders.value.length > 0) {
@@ -493,12 +425,6 @@ watch(locale, () => {
     padding-bottom: 3rem; 
   }
 }
-
-.orders-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 
 .dashboard-card {
   background-color: var(--card-bg);
@@ -548,7 +474,7 @@ watch(locale, () => {
 }
 
 .order-table-container {
-  overflow-x: auto; 
+  overflow: hidden;
   background-color: var(--card-bg);
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -565,12 +491,18 @@ watch(locale, () => {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed; 
+  table-layout: fixed;
+  th:nth-child(2) { width: 19%; }
+  th:nth-child(3) { width: 10%; }
+  th:nth-child(4), th:nth-child(5) { width: 14%; }
+  th:last-child { width: 22%; text-align: right; }
+  .order-product small { display: block; margin-top: 4px; font-size: 12px; color: var(--secondary-text-color); }
+  .order-product .order-meta { display: none; }
   
   th, td {
     padding: 1rem;
     text-align: left;
-    word-break: break-all; 
+    overflow-wrap: anywhere;
     overflow: hidden;
   }
   
@@ -612,7 +544,7 @@ watch(locale, () => {
   
   .amount {
     font-weight: 600;
-    color: #f44336;
+    color: var(--text-color);
   }
   
   .status-badge {
@@ -655,12 +587,16 @@ watch(locale, () => {
   
   .actions {
     display: flex;
+    justify-content: flex-end;
     gap: 0.5rem;
     flex-wrap: wrap;
     
     .action-button {
       display: flex;
       align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      max-width: 100%;
       gap: 0.25rem;
       padding: 0.4rem 0.75rem;
       border-radius: 6px;
@@ -670,27 +606,33 @@ watch(locale, () => {
       transition: all 0.3s ease;
       border: none;
       
-      &.view-button {
+      &.view-button:not(.pay-button) {
         background-color: rgba(var(--theme-color-rgb), 0.1);
         color: var(--theme-color);
         
-        &:hover:not(.disabled) {
+        &:hover:enabled {
           background-color: rgba(var(--theme-color-rgb), 0.2);
           transform: translateY(-2px);
         }
       }
       
+      &.pay-button {
+        color: white;
+        background: var(--theme-color);
+        &:hover:enabled { filter: brightness(.95); }
+      }
+
       &.cancel-button {
-        background-color: rgba(244, 67, 54, 0.1);
-        color: #f44336;
+        background: transparent;
+        color: var(--secondary-text-color);
         
-        &:hover:not(.disabled) {
+        &:hover:enabled {
           background-color: rgba(244, 67, 54, 0.2);
           transform: translateY(-2px);
         }
       }
       
-      &.disabled {
+      &:disabled {
         opacity: 0.5;
         cursor: not-allowed;
         pointer-events: none;
@@ -759,31 +701,13 @@ watch(locale, () => {
 }
 
 
-.modal-fade-enter-active {
-  animation: fade-in 0.2s ease-out;
-}
-
-.modal-fade-leave-active {
-  animation: fade-out 0.2s ease-in;
-}
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
 .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay-color);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -922,26 +846,6 @@ watch(locale, () => {
 }
 
 
-@media (max-width: 768px) {
-  .order-table {
-    th, td {
-      padding: 0.75rem 0.5rem;
-    }
-    
-    .actions {
-      .action-button {
-        padding: 0.3rem 0.5rem;
-        font-size: 0.75rem;
-        
-        span {
-          display: none; 
-        }
-      }
-    }
-  }
-}
-
-
 .pagination-container {
   margin-bottom: 1rem;
   display: flex;
@@ -970,7 +874,7 @@ watch(locale, () => {
     cursor: pointer;
     transition: all 0.3s ease;
     
-    &:hover:not(.disabled) {
+    &:hover:enabled {
       background-color: rgba(var(--theme-color-rgb), 0.1);
       color: var(--theme-color);
     }
@@ -1020,144 +924,6 @@ watch(locale, () => {
 }
 
 
-@media (max-width: 768px) {
-  .order-table-container {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch; 
-    cursor: grab;
-    
-    &:active {
-      cursor: grabbing;
-    }
-  }
-}
-
-
-.order-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.order-card {
-  background-color: var(--card-bg);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  border: 1px solid var(--border-color);
-  transition: all 0.3s ease;
-  overflow: hidden;
-  
-  &:hover {
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    border-color: rgba(var(--theme-color-rgb), 0.3);
-  }
-}
-
-.order-card-header {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: rgba(var(--theme-color-rgb), 0.03);
-  
-  .order-number {
-    display: flex;
-    flex-direction: column;
-    
-    .label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 0.25rem;
-    }
-    
-    .value {
-      font-size: 0.9rem;
-      font-weight: 500;
-      word-break: break-all;
-    }
-  }
-}
-
-.order-card-body {
-  padding: 0.75rem 1rem;
-  
-  .info-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid rgba(var(--border-color-rgb), 0.5);
-    
-    &:last-child {
-      border-bottom: none;
-    }
-    
-    .label {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-    }
-    
-    .value {
-      font-size: 0.9rem;
-      text-align: right;
-      
-      &.amount {
-        font-weight: 600;
-        color: #f44336;
-      }
-    }
-  }
-}
-
-.order-card-footer {
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  background-color: rgba(var(--theme-color-rgb), 0.02);
-  
-  .action-button {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    border: none;
-    
-    &.view-button {
-      background-color: rgba(var(--theme-color-rgb), 0.1);
-      color: var(--theme-color);
-      
-      &:hover:not(.disabled) {
-        background-color: rgba(var(--theme-color-rgb), 0.2);
-        transform: translateY(-2px);
-      }
-    }
-    
-    &.cancel-button {
-      background-color: rgba(244, 67, 54, 0.1);
-      color: #f44336;
-      
-      &:hover:not(.disabled) {
-        background-color: rgba(244, 67, 54, 0.2);
-        transform: translateY(-2px);
-      }
-    }
-    
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-  }
-}
-
-
 .swipe-hint {
   display: flex;
   align-items: center;
@@ -1186,7 +952,6 @@ watch(locale, () => {
 }
 .dashboard-card,
 .order-table-container,
-.order-card,
 .pagination,
 .orders-loading,
 .orders-error,
@@ -1197,8 +962,7 @@ watch(locale, () => {
 }
 
 .dashboard-card:hover,
-.order-table-container:hover,
-.order-card:hover {
+.order-table-container:hover {
   border-color: var(--card-hover-border-color, var(--theme-color));
   box-shadow: none;
   transform: none;
@@ -1238,21 +1002,45 @@ watch(locale, () => {
   th .content-skeleton-block { max-width: 4em; }
   th:last-child div, td:last-child div { margin-left: auto; }
   .order-table td:last-child div { height: 36px; }
-  .order-card { pointer-events: none; }
 }
-.orders-content {
-  .order-product { min-width: 0; overflow-wrap: anywhere; color: var(--text-color); }
-  .order-product small { display: block; margin-top: 6px; color: var(--secondary-text-color); font-size: 12px; }
-  .order-card-header { align-items: center; padding: 16px; gap: 12px; background: transparent; }
-  .order-card-header .status-badge { flex: none; }
-  .order-card-footer { align-items: center; padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
-  .order-card-footer .amount { margin-right: auto; font-size: 18px; }
-  .order-table .amount, .order-card-footer .amount { color: var(--text-color); font-weight: 650; }
-  .order-table .actions, .order-table th:last-child { text-align: right; }
-  .order-table .actions { white-space: normal; justify-content: flex-end; }
-  :is(.order-card-footer, .actions) .action-button { min-height: 36px; white-space: normal; }
-  :is(.order-card-footer, .actions) .cancel-button { color: var(--secondary-text-color); background: transparent; }
-  :is(.order-card-footer, .actions) .pay-button { color: white; background: var(--theme-color); }
-  .order-card-footer .action-button { min-height: 40px; }
+
+.orders-content { container: orders / inline-size; }
+
+@container orders (width > 768px) {
+  .swipe-hint { display: none; }
+}
+@container orders (width < 900px) {
+  .order-table {
+    th, td { padding: 12px 8px; font-size: 14px; }
+    th:first-child, td:first-child { padding-left: 14px; }
+    th:last-child, td:last-child { padding-right: 14px; }
+    .status-badge { padding: 4px 8px; font-size: 13px; }
+    .actions .action-button { min-height: 40px; padding: 5px 8px; font-size: 13px; }
+  }
+}
+@container orders (width < 600px) {
+  .order-table {
+    :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+    .order-product .order-meta { display: block; }
+    th:nth-child(4) { width: 18%; }
+    th:nth-child(5) { width: 80px; }
+    th:last-child { width: 112px; }
+    td { height: 78px; }
+    tbody tr + tr td { border-top: 1px solid var(--border-color); }
+  }
+}
+@container orders (width < 420px) {
+  .order-table {
+    th, td { padding: 10px 3px; font-size: 13px; }
+    th:first-child, td:first-child { padding-left: 10px; }
+    th:last-child, td:last-child { padding-right: 10px; }
+    th:nth-child(4) { width: 19%; }
+    th:nth-child(5) { width: 62px; }
+    th:last-child { width: 82px; }
+    .status-badge { padding: 4px 6px; font-size: 12px; }
+    .actions { gap: 2px; }
+    .actions .action-button { padding-inline: 6px; }
+    .actions svg { display: none; }
+  }
 }
 </style> 

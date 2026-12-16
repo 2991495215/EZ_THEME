@@ -1,5 +1,6 @@
 <template>
-  <transition name="app-dialog-fade">
+  <Teleport to="body">
+  <transition name="overlay-fade">
     <div
       v-if="open"
       class="app-dialog__backdrop"
@@ -58,6 +59,7 @@
       </div>
     </div>
   </transition>
+  </Teleport>
 </template>
 
 <script>
@@ -174,7 +176,7 @@ export default {
   z-index: 1000;
   display: flex;
   padding: 16px;
-  background-color: rgba(0, 0, 0, 0.58);
+  background-color: var(--overlay-color);
 }
 
 .app-dialog__backdrop--blur {
@@ -333,15 +335,6 @@ export default {
   border-color: var(--card-border-color, var(--border-color));
 }
 
-.app-dialog-fade-enter-active,
-.app-dialog-fade-leave-active {
-  transition: opacity 0.22s ease;
-}
-
-.app-dialog-fade-enter-from,
-.app-dialog-fade-leave-to {
-  opacity: 0;
-}
 
 @keyframes app-dialog-in {
   from {

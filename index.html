@@ -163,8 +163,7 @@
         }
 
         .legal-dialog::backdrop {
-            background: rgba(15, 23, 42, .36);
-            backdrop-filter: blur(3px);
+            background: var(--overlay-color, rgba(0, 0, 0, .55));
         }
 
         .legal-dialog-header {
@@ -238,7 +237,16 @@
         }
 
         @media (prefers-reduced-motion: no-preference) {
-            .legal-dialog[open], .legal-dialog[open]::backdrop,
+            .legal-dialog, .legal-dialog::backdrop {
+                opacity: 0;
+                transition: opacity var(--overlay-motion, 300ms ease),
+                    display var(--overlay-motion, 300ms ease) allow-discrete,
+                    overlay var(--overlay-motion, 300ms ease) allow-discrete;
+            }
+            .legal-dialog[open], .legal-dialog[open]::backdrop { opacity: 1; }
+            @starting-style {
+                .legal-dialog[open], .legal-dialog[open]::backdrop { opacity: 0; }
+            }
             .legal-dialog-content > * { animation: legal-fade .16s ease-out; }
             @keyframes legal-fade { from { opacity: 0; } }
         }

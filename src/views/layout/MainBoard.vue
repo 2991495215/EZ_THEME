@@ -11,7 +11,7 @@
 
     <div class="content-area">
 
-      <header v-if="$route.meta.titleKey" :key="$route.name" class="side-page-heading" :data-page="$route.name">
+      <header v-if="$route.meta.titleKey" :key="$route.name" class="side-page-heading">
         <template v-if="$route.name === 'Payment' && $route.query.from === 'orders'">
           <h1 class="side-page-title">{{ $t('payment.detailTitle') }}</h1>
           <p>{{ $t('payment.detailIntro') }}</p>
@@ -71,7 +71,8 @@ const authScope = computed(() => auth.token || 'guest');
 }
 
 .content-area {
-
+  --page-limit: 1200px;
+  --page-padding: 20px;
   padding: 2rem 1rem;
 
   padding-top: 80px; 
@@ -89,7 +90,7 @@ const authScope = computed(() => auth.token || 'guest');
 // Animate the inserted view without remounting the layout or its KeepAlive cache.
 @media (prefers-reduced-motion: no-preference) {
   .view-wrapper > :deep(:first-child) {
-    animation: view-in var(--motion-base) var(--motion-out);
+    animation: view-in var(--motion-page) var(--motion-out);
   }
 }
 
@@ -98,11 +99,18 @@ const authScope = computed(() => auth.token || 'guest');
 }
 
 .view-wrapper {
-
   width: 100%;
+  max-width: calc(var(--page-limit) + 2 * var(--page-padding));
+  margin-inline: auto;
 
   height: 100%;
 
+}
+
+@media (min-width: 1100px) {
+  .content-area .view-wrapper > :deep(:first-child) {
+    padding-inline: var(--page-padding);
+  }
 }
 
 @media (max-width: 768px) {
@@ -121,14 +129,6 @@ const authScope = computed(() => auth.token || 'guest');
   // These sections already sit inside the same gutter as the dashboard.
   .content-area .view-wrapper > :deep(:is(.orders-container, .mobile-ticket-container, .profile-container, .docs-container, .deposit-container)) {
     padding: 0;
-  }
-  .view-wrapper :deep(.order-card) {
-    .order-card-header, .order-card-footer { padding: 8px 14px; gap: 8px; }
-    .order-number { flex-direction: row; align-items: baseline; gap: 6px; }
-    .order-number .label { flex: none; margin: 0; }
-    .order-card-body { padding: 6px 14px; }
-    .info-row { padding-block: 4px; }
-    .action-button { min-height: 38px; min-width: 0; }
   }
   // The shared layout and footer leave room for the fixed navigation.
   .content-area .view-wrapper > :deep(*) {

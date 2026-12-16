@@ -549,7 +549,6 @@ onUnmounted(() => { docSequence += 1; docController?.abort(); });
 
 .doc-detail-inner {
 
-  max-width: 1200px; 
 
   margin: 0 auto;
 

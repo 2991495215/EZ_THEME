@@ -1,5 +1,6 @@
 ﻿<template>
-  <transition name="fade">
+  <Teleport to="body">
+  <transition name="overlay-fade">
     <div v-if="show" class="ticket-popup-overlay" @click.self="attemptClose">
       <transition name="popup-slide">
         <div v-if="show" class="ticket-popup-container">
@@ -30,6 +31,7 @@
       </transition>
     </div>
   </transition>
+  </Teleport>
 </template>
 
 <script>
@@ -125,7 +127,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay-color);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -241,10 +243,6 @@ export default {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.fade-enter-active { transition: opacity 0.3s ease; }
-.fade-leave-active { transition: opacity 0.5s ease; }
-.fade-enter-from,
-.fade-leave-to { opacity: 0; }
 .popup-slide-enter-active { transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 .popup-slide-leave-active { transition: all 0.2s ease-out; }
 .popup-slide-enter-from { opacity: 0; transform: translateY(20px) scale(0.98); }

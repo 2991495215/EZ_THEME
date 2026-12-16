@@ -1,5 +1,6 @@
 ﻿<template>
-  <transition name="fade">
+  <Teleport to="body">
+  <transition name="overlay-fade">
     <div v-if="show" class="shop-popup-overlay" @click.self="attemptClose">
       <div class="shop-popup-container">
         <div class="shop-popup-header">
@@ -28,6 +29,7 @@
       </div>
     </div>
   </transition>
+  </Teleport>
 </template>
 
 <script>
@@ -158,7 +160,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay-color);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -307,18 +309,6 @@ export default {
   }
 }
 
-.fade-enter-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-leave-active {
-  transition: opacity 0.5s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
 
 
 @media (max-width: 768px) {

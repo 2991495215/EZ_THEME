@@ -1,4 +1,4 @@
-﻿import {SITE_CONFIG} from '../../utils/baseConfig';
+import {SITE_CONFIG} from '../../utils/baseConfig';
 
 export default {
     site: {
@@ -15,7 +15,7 @@ export default {
         "windows": "Windows",
         "macos": "macOS",
         "download": "Client downloads",
-        "onlineAccounts": "Accounts online",
+        "onlineDevicesHint": "Unique IPs per account reported in the last 5 minutes. ≥ means some accounts have no device reports.",
         "probeShort": "Monitor",
         "openProbe": "Open server monitor",
         "viewStatus": "View server status",
@@ -290,6 +290,7 @@ export default {
         pendingInvites: 'Pending Commissions',
         officialClients: 'Official Clients',
         deviceLimit: 'Online Devices',
+        onlineDevicesHint: 'Estimated from unique IPs reported for this account in the last 5 minutes. Devices sharing an IP count as one.',
         unlimited: 'Unlimited',
         nextResetTime: 'Next Reset Time',
 

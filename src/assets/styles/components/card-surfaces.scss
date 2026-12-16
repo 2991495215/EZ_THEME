@@ -8,7 +8,6 @@
   .stats-card,
   .plan-card,
   .profile-card,
-  .order-card,
   .period-card,
   .formula-card,
   .chart-card,
@@ -33,7 +32,6 @@
   .stats-card,
   .plan-card,
   .profile-card,
-  .order-card,
   .period-card,
   .formula-card,
   .chart-card,
@@ -58,7 +56,6 @@
   .stats-card,
   .plan-card,
   .profile-card,
-  .order-card,
   .period-card,
   .formula-card,
   .chart-card,
@@ -82,7 +79,7 @@
   .stats-grid > .stats-card:not(.skeleton-card) > *,
   .profile-content:not(.profile-skeleton) .profile-card > *,
   .docs-content .doc-info, .doc-content:not(.content-skeleton) > * {
-    animation: content-in var(--motion-fast) ease-out;
+    animation: content-in var(--motion-content) ease-out;
   }
 
   .main-board .view-wrapper :is(.plan-card, .stats-card, .doc-item, .node-item, .download-card) {
@@ -99,7 +96,7 @@
     }
   }
 
-  .main-board .view-wrapper :is(button:enabled, .filter-option):not(.btn-disabled, [aria-disabled=true]) {
+  .main-board .view-wrapper :is(button:enabled, .filter-option):not(.btn-disabled, [aria-disabled=true], .node-filter *) {
     transition: scale var(--motion-base) var(--motion-out),
                 color var(--motion-fast) var(--motion-out),
                 background-color var(--motion-fast) var(--motion-out),

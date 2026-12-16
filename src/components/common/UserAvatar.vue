@@ -4,7 +4,7 @@
             :aria-expanded="open" @click="open ? closeMenu() : open = true">
       <component :is="avatarIcon || IconUser" :size="20" aria-hidden="true" />
     </button>
-    <Transition name="avatar-fade">
+    <Transition name="dropdown-fade">
       <div v-if="open" class="dropdown-menu">
         <template v-if="!choosing">
           <router-link class="menu-item" to="/profile" @click="closeMenu">
@@ -122,10 +122,5 @@ button, .menu-item {
   justify-items: center;
   row-gap: 4px;
   padding: 0 7px 8px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .avatar-fade-enter-active, .avatar-fade-leave-active { transition: opacity 150ms ease, transform 180ms var(--motion-out); }
-  .avatar-fade-enter-from, .avatar-fade-leave-to { opacity: 0; transform: translateY(-4px); }
-  .avatar-fade-leave-active { pointer-events: none; }
 }
 </style>

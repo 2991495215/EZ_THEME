@@ -14,15 +14,9 @@
 }
 
 html {
-  font-size: 16px;
+  // Scale rem-based text and spacing continuously between 480 and 680px.
+  font-size: clamp(14px, 1vw + 9.2px, 16px);
   scroll-behavior: smooth;
-}
-
-/* 响应式字体大小 */
-@media (max-width: map.get($breakpoints, sm)) {
-  html {
-    font-size: 14px;
-  }
 }
 
 body {

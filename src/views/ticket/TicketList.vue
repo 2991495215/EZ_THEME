@@ -375,17 +375,14 @@
 
             <!-- 新建工单弹窗 并将弹窗置顶-->
             <teleport to="body">
+            <Transition name="overlay-fade" @after-leave="resetTicketForm">
                 <div
                     class="modal-overlay"
                     v-if="showModal"
                     @click="closeModal"
-                    :class="{ 'show-overlay': overlayVisible }"
                 >
                     <div
                         class="modal-content"
-                        :class="{
-                            'modal-close-animation': modalCloseAnimation
-                        }"
                         @click.stop
                     >
                         <div class="modal-header">
@@ -609,18 +606,17 @@
                         </div>
                     </div>
                 </div>
-            </teleport>
+            </Transition>
+            <Transition name="overlay-fade">
             <!-- 关闭工单确认弹窗 -->
 
             <div
                 class="modal-overlay"
                 v-if="showCloseTicketModal"
-                @click="showCloseConfirm"
-                :class="{ 'show-overlay': overlayVisible }"
+                @click="showCloseTicketModal = false"
             >
                 <div
                     class="modal-content"
-                    :class="{ 'modal-close-animation': modalCloseAnimation }"
                     @click.stop
                 >
                     <div class="modal-header">
@@ -658,6 +654,8 @@
                     </div>
                 </div>
             </div>
+            </Transition>
+            </teleport>
         </template>
 
         <!-- 工单弹窗 -->
@@ -1214,15 +1212,7 @@ const closeTicketHandler = async () => {
 
             await fetchTickets();
 
-            modalCloseAnimation.value = true;
-
-            overlayVisible.value = false;
-
-            setTimeout(() => {
-                showCloseTicketModal.value = false;
-
-                modalCloseAnimation.value = false;
-            }, 250);
+            showCloseTicketModal.value = false;
         }
     } catch (error) {
         console.error('Failed to close ticket:', error);
@@ -1284,58 +1274,13 @@ const selectTicket = (ticket) => {
     }
 };
 
-const modalCloseAnimation = ref(false);
-
-const overlayVisible = ref(false);
-
-const closeModal = () => {
-    modalCloseAnimation.value = true;
-
-    overlayVisible.value = false;
-
-    setTimeout(() => {
-        showModal.value = false;
-
-        modalCloseAnimation.value = false;
-        newTicket.value = {
-            subject: '',
-
-            message: '',
-
-            level: '0'
-        };
-    }, 250);
+const closeModal = () => { showModal.value = false; };
+const resetTicketForm = () => {
+    newTicket.value = { subject: '', message: '', level: '0' };
 };
 
-const showNewTicketModal = () => {
-    modalCloseAnimation.value = false;
-    showModal.value = true;
-
-    setTimeout(() => {
-        overlayVisible.value = true;
-    }, 10);
-};
-
-const showCloseConfirm = () => {
-    if (showCloseTicketModal.value) {
-        modalCloseAnimation.value = true;
-
-        overlayVisible.value = false;
-
-        setTimeout(() => {
-            showCloseTicketModal.value = false;
-
-            modalCloseAnimation.value = false;
-        }, 250);
-    } else {
-        modalCloseAnimation.value = false;
-        showCloseTicketModal.value = true;
-
-        setTimeout(() => {
-            overlayVisible.value = true;
-        }, 10);
-    }
-};
+const showNewTicketModal = () => { showModal.value = true; };
+const showCloseConfirm = () => { showCloseTicketModal.value = true; };
 
 const shouldShowMessageSender = (index, isAdmin) => shouldShowMessageSenderGroup(ticketMessages.value, index, isAdmin);
 
@@ -1607,6 +1552,7 @@ onUnmounted(() => {
     flex: 1;
 
     overflow-y: auto;
+    overscroll-behavior-y: contain;
 
     padding: 0.5rem;
 }
@@ -1792,6 +1738,7 @@ onUnmounted(() => {
     flex: 1;
 
     overflow-y: auto;
+    overscroll-behavior-y: contain;
 
     padding: 1.5rem;
 
@@ -2097,6 +2044,7 @@ onUnmounted(() => {
     // }
 
     textarea {
+        overscroll-behavior-y: contain;
         flex: 1;
 
         padding: 1rem 1.25rem;
@@ -2300,56 +2248,12 @@ onUnmounted(() => {
 
 .modal-overlay {
     position: fixed;
-
-    top: 0;
-
-    left: 0;
-
-    right: 0;
-
-    bottom: 0;
-
-    background-color: rgba(0, 0, 0, 0);
-
+    inset: 0;
+    background-color: var(--overlay-color);
     display: flex;
-
     justify-content: center;
-
     align-items: center;
-
     z-index: 1000;
-
-    backdrop-filter: blur(0px);
-
-    -webkit-backdrop-filter: blur(0px);
-
-    transition: all 0.3s ease;
-
-    pointer-events: none;
-
-    &.show-overlay {
-        background-color: rgba(0, 0, 0, 0.5);
-
-        backdrop-filter: blur(5px);
-
-        -webkit-backdrop-filter: blur(5px);
-
-        pointer-events: auto;
-    }
-
-    .modal-content {
-        pointer-events: auto;
-    }
-}
-
-.modal-enter-active,
-.modal-leave-active {
-    transition: all 0.3s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-    opacity: 0;
 }
 
 .modal-content {
@@ -2381,7 +2285,7 @@ onUnmounted(() => {
   background-color: rgba(var(--card-background-rgb, 30, 30, 30), 1);
 }
 
-.modal-close-animation {
+.overlay-fade-leave-active .modal-content {
     animation: modal-disappear 0.25s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
@@ -3035,7 +2939,6 @@ onUnmounted(() => {
 }
 
 .modal-overlay,
-.modal-overlay.show-overlay,
 .screen-size-notice {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

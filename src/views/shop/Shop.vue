@@ -1186,7 +1186,6 @@ export default {
 
     width: 100%;
 
-    max-width: 1200px;
     container: shop / inline-size;
 
   }
@@ -1533,21 +1532,9 @@ export default {
       grid-template-columns: repeat(2, 1fr);
     }
 
-    @media (max-width: 1200px) {
-
-      grid-template-columns: repeat(2, 1fr);
-
-    }
-
-    
-
-    @media (max-width: 768px) {
-
+    @container shop (width < 664px) {
       grid-template-columns: 1fr;
-
     }
-
-    
 
     .dashboard-card {
 
@@ -2431,11 +2418,7 @@ export default {
 
     
 
-    .plans-wrapper {
 
-      grid-template-columns: 1fr;
-
-    }
 
   }
 
@@ -2587,10 +2570,9 @@ export default {
     .plans-wrapper {
       gap: 20px;
       .plan-card {
-        // Reserve the header, filter and bottom navigation, including a 12px gutter.
-        min-height: calc(100dvh - 198px - env(safe-area-inset-bottom, 0px));
-        @media (min-width: 481px) {
-          min-height: calc(100dvh - 222px - env(safe-area-inset-bottom, 0px));
+        @container shop (width < 664px) {
+          // Keep the single-plan view between the header and bottom navigation.
+          min-height: calc(100dvh - clamp(198px, 20vw + 112px, 222px) - env(safe-area-inset-bottom, 0px));
         }
         padding: clamp(16px, 2.7dvh, 24px);
         .card-body { justify-content: space-between; }

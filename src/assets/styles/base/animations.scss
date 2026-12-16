@@ -8,6 +8,9 @@
   --motion-press: 90ms;
   --motion-fast: 160ms;
   --motion-base: 240ms;
+  --motion-content: 160ms;
+  --motion-page: 240ms;
+  --motion-sidebar: 300ms;
   --motion-glide: 380ms;
   --motion-out: cubic-bezier(.16, 1, .3, 1);
   --motion-spring: cubic-bezier(.34, 1.35, .64, 1);
@@ -19,6 +22,23 @@
 }
 
 /* 全局过渡动画 */
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-fade-enter-active,
+  .dropdown-fade-leave-active {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .dropdown-fade-enter-from,
+  .dropdown-fade-leave-to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.dropdown-fade-leave-active {
+  pointer-events: none;
+}
+
 .slide-fade-enter-active,
 .slide-fade-leave-active {
   transition: opacity 0.4s ease;

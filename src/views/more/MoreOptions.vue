@@ -7,7 +7,7 @@
         <div class="more-grid">
           <component v-for="item in group.items" :key="item.id"
             :is="item.path ? 'router-link' : 'a'" class="more-link" :style="{ '--accent': item.color }"
-            v-bind="item.path ? { to: { path: item.path, state: { fromMore: true } } } : { href: item.url }" :target="item.openInNewTab ? '_blank' : undefined"
+            v-bind="item.path ? { to: item.path } : { href: item.url }" :target="item.openInNewTab ? '_blank' : undefined"
             :rel="item.openInNewTab ? 'noopener noreferrer' : undefined">
             <span class="more-icon" aria-hidden="true">
               <span v-if="item.svgIcon" class="custom-icon" v-html="item.svgIcon"></span>
@@ -81,7 +81,8 @@ const groups = computed(() => {
 <style scoped lang="scss">
 .more-container { padding: 8px 20px 40px; }
 .more-inner {
-  max-width: 1200px; margin-inline: auto;
+  container: more / inline-size;
+  margin-inline: auto;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 16px;
 }
 .more-group {
@@ -93,7 +94,7 @@ const groups = computed(() => {
   }
 }
 .more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
-@media (min-width: 905px) {
+@container more (width >= 760px) {
   .more-support:has(+ .more-account) { grid-column: span 2; }
   .more-support + .more-account { grid-column: span 1; }
 }
@@ -101,9 +102,9 @@ const groups = computed(() => {
   --ink: var(--accent);
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  padding: 16px 18px;
+  gap: clamp(10px, 2cqi - 2px, 16px);
+  min-height: clamp(68px, 4cqi + 48px, 84px);
+  padding: clamp(12px, 2cqi, 16px) clamp(12px, 2cqi, 18px);
   border-radius: 20px;
   border: 1px solid rgba(var(--text-color-rgb), .075);
   background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 47%), var(--card-background);
@@ -127,7 +128,7 @@ const groups = computed(() => {
 :global(body.dark-theme .more-link) { --ink: color-mix(in srgb, var(--accent) 65%, white); }
 .more-icon, .more-arrow { display: grid; place-items: center; flex-shrink: 0; }
 .more-icon {
-  width: 46px; height: 46px; border-radius: 14px;
+  width: clamp(40px, 6cqi, 46px); aspect-ratio: 1; border-radius: 30%;
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
   background: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -142,17 +143,19 @@ const groups = computed(() => {
   width: 30px; height: 30px; border-radius: 50%;
   background: rgba(var(--text-color-rgb), .04); color: var(--secondary-text-color);
 }
-@media (min-width: 769px) and (max-width: 904px) {
+@container more (width < 760px) {
   .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .more-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container more (width < 510px) {
+  .more-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 768px) {
   .more-container { padding: 0 0 72px; }
   .more-inner { row-gap: 18px; }
   .more-group h2 { margin: 0 2px 8px; font-size: 12px; }
-  .more-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .more-link { min-height: 68px; padding: 12px 14px; gap: 12px; border-radius: 16px; }
+  .more-grid { gap: 10px; }
+  .more-link { border-radius: 16px; }
   .more-copy span { font-size: 12px; }
-  .more-icon { width: 40px; height: 40px; border-radius: 12px; }
 }
 </style>

@@ -294,6 +294,7 @@
 
         <!-- 创建工单模态框 并将弹窗置顶-->
         <teleport to="body">
+        <Transition name="overlay-fade" @after-leave="resetTicketForm">
             <div v-if="showModal" class="modal-overlay" @click="closeModal">
                 <div class="modal-content" @click.stop>
                     <div class="modal-header">
@@ -427,7 +428,8 @@
                     </div>
                 </div>
             </div>
-        </teleport>
+        </Transition>
+        <Transition name="overlay-fade">
         <!-- 关闭工单确认弹窗 -->
 
         <div
@@ -471,6 +473,8 @@
                 </div>
             </div>
         </div>
+        </Transition>
+        </teleport>
 
         <!-- 工单弹窗 -->
 
@@ -655,34 +659,9 @@ const showCreateTicketModal = () => {
     showModal.value = true;
 };
 
-const closeModal = () => {
-    const modalContent = document.querySelector('.modal-content');
-
-    if (modalContent) {
-        modalContent.classList.add('closing');
-
-        setTimeout(() => {
-            showModal.value = false;
-
-            newTicket.value = {
-                subject: '',
-
-                message: '',
-
-                level: 0
-            };
-        }, 300);
-    } else {
-        showModal.value = false;
-
-        newTicket.value = {
-            subject: '',
-
-            message: '',
-
-            level: 0
-        };
-    }
+const closeModal = () => { showModal.value = false; };
+const resetTicketForm = () => {
+    newTicket.value = { subject: '', message: '', level: 0 };
 };
 
 let detailSequence = 0;
@@ -853,23 +832,7 @@ const showCloseConfirm = () => {
     showCloseTicketModal.value = true;
 };
 
-const closeConfirmModal = () => {
-    const modalContent = document.querySelector('.modal-content');
-
-    if (modalContent) {
-        modalContent.classList.add('closing');
-
-        setTimeout(() => {
-            showCloseTicketModal.value = false;
-
-            closingTicket.value = false;
-        }, 300);
-    } else {
-        showCloseTicketModal.value = false;
-
-        closingTicket.value = false;
-    }
-};
+const closeConfirmModal = () => { showCloseTicketModal.value = false; };
 
 const closeSelectedTicket = async () => {
     if (!selectedTicket.value) return;
@@ -1720,6 +1683,7 @@ const addImageToInput = (imgUrl) => {
     flex: 1;
 
     overflow-y: auto;
+    overscroll-behavior-y: contain;
 
     padding: 1.25rem;
 
@@ -1953,6 +1917,7 @@ const addImageToInput = (imgUrl) => {
     -webkit-backdrop-filter: blur(10px);
 
     textarea {
+        overscroll-behavior-y: contain;
         width: 100%;
 
         padding: 1rem;
@@ -2084,7 +2049,7 @@ const addImageToInput = (imgUrl) => {
 
     bottom: 0;
 
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: var(--overlay-color);
 
     backdrop-filter: blur(6px);
 
@@ -2095,8 +2060,6 @@ const addImageToInput = (imgUrl) => {
     align-items: center;
 
     z-index: 1000;
-
-    animation: fadeIn 0.3s ease;
 
     padding: 1rem;
 }
@@ -2118,9 +2081,10 @@ const addImageToInput = (imgUrl) => {
 
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
 
-    &.closing {
-        animation: slideOut 0.3s ease forwards;
-    }
+}
+
+.overlay-fade-leave-active .modal-content {
+    animation: slideOut 0.3s ease forwards;
 }
 
 .modal-header {

@@ -10,7 +10,7 @@
     linear-gradient(145deg, rgba(var(--theme-color-rgb), .045), rgba(var(--theme-color-rgb), .09));
   border: 1px solid var(--border-color);
   border-radius: 16px;
-  padding: 24px 20px;
+  padding: 0 clamp(14px, 2.5vw, 20px);
   box-shadow: none;
   container-type: inline-size;
 }
@@ -19,16 +19,21 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 24px;
+  // Reserve room for the action row gradually before the grid stacks.
+  box-sizing: border-box;
+  min-height: clamp(128px, 264px - 17cqi, 158px);
+  padding-block: clamp(16px, 4cqi - 8px, 24px);
+  column-gap: clamp(10px, 4cqi - 10px, 24px);
+  align-content: center;
   text-align: left;
 }
 
 .no-plan-icon {
   display: grid;
   place-items: center;
-  width: 80px;
-  height: 80px;
-  border-radius: 16px;
+  width: clamp(44px, 6cqi + 30px, 80px);
+  aspect-ratio: 1;
+  border-radius: 21%;
   transform: rotate(-5deg);
   background: rgba(var(--theme-color-rgb), .15);
   color: var(--accent-ink, var(--theme-color));
@@ -38,7 +43,7 @@
 /* DocDetail 的 v-html 中图标为空，使用 emoji 兜底；Dashboard 内含 SVG 时不匹配 :empty */
 .no-plan-icon:empty::before {
   content: '🛒';
-  font-size: 36px;
+  font-size: clamp(24px, 4.5cqi, 36px);
   line-height: 1;
 }
 
@@ -46,11 +51,11 @@
 
 .no-plan-title {
   color: var(--accent-ink, var(--theme-color));
-  font-size: 1.3rem;
+  font-size: clamp(1rem, .85rem + .9cqi, 1.3rem);
   font-weight: 650;
   line-height: 1.45;
   text-wrap: balance;
-  word-break: keep-all;
+  word-break: normal;
   overflow-wrap: anywhere;
 }
 
@@ -65,9 +70,9 @@
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    padding: 9px 18px;
+    padding: 8px clamp(9px, 3cqi - 8px, 18px);
     border-radius: 10px;
-    font-size: 15px;
+    font-size: clamp(14px, 1cqi + 10px, 15px);
     font-weight: 500;
     cursor: pointer;
     transition: background-color 160ms ease, border-color 160ms ease;
@@ -96,33 +101,20 @@
   animation: cardFadeUp 0.35s ease both;
 }
 
-@container (max-width: 840px) {
-  .no-plan-content { grid-template-columns: auto minmax(0, 1fr); gap: 18px 16px; }
-  .no-plan-icon { width: 60px; height: 60px; border-radius: 14px; }
-  .no-plan-icon:empty::before { font-size: 28px; }
-  .no-plan-title { font-size: max(17px, 1.125rem); }
-  .no-plan-actions {
-    grid-column: 1 / -1;
-    .action-button { padding: 8px 12px; }
+@container (width < 600px) {
+  .no-plan-content {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 14px;
   }
+  .no-plan-actions { grid-column: 1 / -1; }
 }
 
-@container (max-width: 380px) {
+@container (width < 380px) {
   .no-plan-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    .action-button { padding-inline: 4px; font-size: 14px; }
+    .action-button { padding-inline: 4px; }
     .btn-icon { flex-shrink: 0; }
   }
-}
-
-@container (max-width: 300px) {
-  .no-plan-content { column-gap: 8px; }
-  .no-plan-icon { width: 44px; height: 44px; border-radius: 11px; }
-  .no-plan-title { font-size: max(16px, 1rem); }
-}
-
-@media (max-width: 768px) {
-  .dashboard-card.stats-card.no-plan-card { padding: 18px 14px; }
 }

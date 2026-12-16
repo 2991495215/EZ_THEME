@@ -300,7 +300,8 @@
     </div>
     
     <!-- 支付成功动画 -->
-    <transition name="fade">
+    <Teleport to="body">
+    <transition name="overlay-fade">
       <div class="payment-success-overlay" v-if="showSuccessAnimation">
         <div class="success-animation">
           <div class="check-container">
@@ -322,9 +323,11 @@
         </div>
       </div>
     </transition>
+    </Teleport>
     
     <!-- 取消订单确认弹窗 -->
-    <transition name="modal-fade">
+    <Teleport to="body">
+    <transition name="overlay-fade">
       <div class="cancel-modal" v-if="showCancelConfirm">
         <div class="cancel-modal-overlay" @click="closeModal"></div>
         <div class="cancel-modal-container">
@@ -350,9 +353,11 @@
         </div>
       </div>
     </transition>
+    </Teleport>
     
     <!-- 支付二维码弹窗 -->
-    <transition name="modal">
+    <Teleport to="body">
+    <transition name="overlay-fade">
       <div class="modal-wrapper" v-if="showPaymentModal">
         <div class="modal-backdrop" @click="closePaymentModal"></div>
         <div class="modal-container">
@@ -408,6 +413,7 @@
         </div>
       </div>
     </transition>
+    </Teleport>
   </div>
 </template>
 
@@ -1137,7 +1143,6 @@ export default {
   
   .payment-inner {
     width: 100%;
-    max-width: 1200px;
   }
   
   .title-card {
@@ -1585,13 +1590,13 @@ export default {
   }
   
   
-  .payment-success-overlay {
+  @at-root .payment-success-overlay {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.8);
+    background-color: var(--overlay-color);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1648,17 +1653,6 @@ export default {
       z-index: 1000;
       pointer-events: none;
     }
-  }
-  
-  
-  .fade-enter-active,
-  .fade-leave-active {
-    transition: opacity 0.5s ease;
-  }
-  
-  .fade-enter-from,
-  .fade-leave-to {
-    opacity: 0;
   }
   
   
@@ -1777,6 +1771,8 @@ export default {
   }
   
   
+}
+
   .modal-wrapper {
     position: fixed;
     top: 0;
@@ -1792,7 +1788,7 @@ export default {
     .modal-backdrop {
       position: absolute;
       inset: 0;
-      background-color: rgba(0, 0, 0, 0.65);
+      background-color: var(--overlay-color);
       will-change: opacity;
     }
     
@@ -2012,33 +2008,10 @@ export default {
   }
   
   
-  .modal-enter-active {
-    transition: opacity 0.3s ease-out;
-    
-    .modal-container {
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-  }
-  
-  .modal-leave-active {
-    transition: opacity 0.2s ease-in;
-    
-    .modal-container {
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-  }
-  
-  .modal-enter-from,
-  .modal-leave-to {
-    opacity: 0;
-    
-    .modal-container {
-      opacity: 0;
-      transform: scale(0.95) translateY(10px);
-    }
-  }
-}
-
+  .overlay-fade-enter-active .modal-container,
+  .overlay-fade-leave-active .modal-container { transition: transform .3s var(--motion-out); }
+  .overlay-fade-enter-from .modal-container,
+  .overlay-fade-leave-to .modal-container { transform: translateY(6px); }
 
 .cancel-modal {
   position: fixed;
@@ -2057,7 +2030,7 @@ export default {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay-color);
   }
   
   .cancel-modal-container {
@@ -2152,25 +2125,6 @@ export default {
       }
     }
   }
-}
-
-
-.modal-fade-enter-active {
-  animation: fade-in 0.2s ease-out;
-}
-
-.modal-fade-leave-active {
-  animation: fade-out 0.2s ease-in;
-}
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 
