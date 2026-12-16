@@ -515,6 +515,7 @@ export default {
         expiredAt: '到期时间',
         notifications: '通知设置',
         accountSettings: '账号设置',
+        termsAndPrivacy: '条款与隐私',
         expireRemind: '到期提醒',
         trafficRemind: '流量提醒',
         autoRenewal: '自动续费',

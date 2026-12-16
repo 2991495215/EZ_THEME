@@ -331,17 +331,17 @@ export default {
   background-color: var(--background-color);
 }
 
-// Keep scrolling below the toolbar. Full-viewport scrollers can collapse Edge's browser controls.
+// Keep the scroll area just short of the viewport so Edge leaves its controls in place.
 @media (max-width: 768px) {
   html:has(.main-board) { overflow: hidden; }
   body:has(.main-board) {
-    --board-header: 58px;
     position: fixed;
-    inset: var(--board-header) 0 0;
+    inset: 0 0 1px;
     height: auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+    scroll-padding-top: 66px;
   }
   body:has(.main-board) :is(#app, .app-shell, .main-board) { min-height: 100%; }
 }
@@ -363,32 +363,33 @@ body.dark-theme .app-shell {
 
 .site-brand { display: contents; }
 .side-toggle { display: none; }
-.side-page-heading {
-  // Match the page gutter until its centered content reaches the width limit.
-  --page-padding: 20px;
-  --page-limit: 1200px;
-  &:is([data-page="Docs"], [data-page="DocDetail"], [data-page="Profile"], [data-page="OrderList"]) {
-    --page-padding: 2rem;
-  }
-  &:is([data-page="TicketList"], [data-page="MobileTickets"]) { --page-limit: 100%; }
-  height: 74px;
-  margin-top: 16px;
-  margin-left: max(var(--page-padding), (100% - var(--page-limit)) / 2);
-  color: var(--text-color);
-  h1, p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  h1 { font-size: 25px; line-height: 32px; font-weight: 700; }
-  p { margin-top: 3px; font-size: 13px; line-height: 19px; color: var(--secondary-text-color); }
-  @media (max-width: 768px) {
-    margin: 0;
-    height: var(--mobile-heading-height);
-    h1 { font-size: 22px; line-height: 28px; }
-    p { margin-top: 2px; line-height: 18px; }
-  }
+.side-toggle[aria-expanded="true"] {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
 }
-@media (max-width: 768px) {
-  .content-area { --mobile-heading-height: 62px; }
-}
+.side-page-heading { display: none; }
 @media (min-width: 1100px) {
+  .side-page-heading {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    max-width: calc(100% - 210px);
+    // Match the page gutter until its centered content reaches the width limit.
+    --page-padding: 20px;
+    --page-limit: 1200px;
+    &:is([data-page="Docs"], [data-page="DocDetail"], [data-page="Profile"], [data-page="OrderList"]) {
+      --page-padding: 2rem;
+    }
+    &:is([data-page="TicketList"], [data-page="MobileTickets"]) { --page-limit: 100%; }
+    height: 74px;
+    margin-top: -74px;
+    margin-left: max(var(--page-padding), (100% - var(--page-limit)) / 2);
+    color: var(--text-color);
+    h1, p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    h1 { font-size: 25px; line-height: 32px; font-weight: 700; }
+    p { margin-top: 3px; font-size: 13px; line-height: 19px; color: var(--secondary-text-color); }
+  }
   .app-shell {
     --rail: 224px;
     --board-gutter: 2rem;
@@ -419,21 +420,21 @@ body.dark-theme .app-shell {
     border: 1px solid rgba(var(--text-color-rgb), .10); border-radius: 10px;
     background: rgba(var(--card-background-rgb), .76);
     box-shadow: 0 1px 3px rgba(20,35,65,.05);
-    &[aria-expanded="true"] { background: rgba(var(--theme-color-rgb), .08); color: var(--theme-color); }
     cursor: pointer; color: var(--secondary-text-color);
     &:hover, &:focus-visible {
       color: var(--theme-color); background: rgba(var(--theme-color-rgb), .09);
     }
   }
   .side-open .side-page-heading {
-    margin-top: -74px;
-    max-width: calc(100% - 210px);
+    visibility: visible;
+    opacity: 1;
   }
   .side-open .main-board > .content-area { margin-left: var(--rail); }
   @media (prefers-reduced-motion: no-preference) {
-    .side-page-heading { transition: margin-top 300ms cubic-bezier(.2,.8,.2,1); }
+    .side-page-heading { transition: opacity 120ms ease, visibility 0s 120ms; }
+    .side-open .side-page-heading { transition: opacity 170ms ease 90ms; }
     .site-logo, .side-toggle {
-      transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
     }
     .main-board > .content-area { transition: margin-left 300ms cubic-bezier(.2,.8,.2,1); }
   }
@@ -505,6 +506,9 @@ body.dark-theme .app-shell {
 
 @media (max-width: 768px) {
   .static-layout {
+    // Only the floating controls should intercept taps above the scrolling page.
+    pointer-events: none;
+    > .site-brand > *, > .top-toolbar > *, > .side-nav, > .slide-tabs-container { pointer-events: auto; }
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -518,7 +522,7 @@ body.dark-theme .app-shell {
   .side-toggle {
     display: grid; place-items: center; flex: none;
     width: 38px; height: 38px; padding: 0; border-radius: 10px;
-    color: var(--text-color); background: rgba(var(--card-background-rgb), .8);
+    color: var(--text-color); background: var(--card-background);
     border: 1px solid var(--border-color); cursor: pointer;
   }
   .site-logo {
@@ -545,6 +549,7 @@ body.dark-theme .app-shell {
     position: static;
     flex: none;
     gap: 8px;
+    .avatar-wrapper { background: color-mix(in srgb, var(--theme-color) 10%, var(--card-background)); }
   }
 
   .top-toolbar {
@@ -656,10 +661,15 @@ html {
 
 .route-progress-enter-from { transform: scaleX(0); }
 .route-progress-enter-active {
-  transition: transform 14s cubic-bezier(.07, .55, .18, 1);
+  // Ease into motion, pass halfway around 550ms, then coast below 96% until ready.
+  transition: transform 16s cubic-bezier(.025, .85, .05, 1);
+  transition-timing-function: linear(
+    0, .034 .5%, .109 1%, .304 2%, .46 3%, .57 4%, .648 5%,
+    .744 7%, .811 10%, .864 15%, .893 20%, .926 30%, .961 50%, .985 75%, 1
+  );
 }
 .route-progress-leave-active {
-  transition: transform 220ms var(--motion-out), opacity 140ms linear 140ms;
+  transition: transform 320ms cubic-bezier(.25, .55, .35, 1), opacity 150ms linear 220ms;
 }
 .route-progress-leave-to { transform: scaleX(1); opacity: 0; }
 

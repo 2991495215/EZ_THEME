@@ -49,7 +49,7 @@
                   <button
                       class="btn-notice"
                       @click="prevNotice"
-                      :disabled="currentNoticeIndex <= 0">
+                      :disabled="notices.data.length < 2">
                     <IconChevronLeft :size="16"/>
                     {{ $t('common.prevNotice') }}
                   </button>
@@ -62,7 +62,7 @@
                   <button
                       class="btn-notice"
                       @click="nextNotice"
-                      :disabled="currentNoticeIndex >= notices.data.length - 1">
+                      :disabled="notices.data.length < 2">
                     {{ $t('common.nextNotice') }}
                     <IconChevronRight :size="16"/>
                   </button>
@@ -77,7 +77,7 @@
       <transition name="fade" @after-leave="restoreNoticeFocus">
         <dialog v-if="showNoticeDetails" class="notice-modal-overlay" aria-labelledby="dashboard-notice-title"
                 style="overflow: hidden; overscroll-behavior: contain; margin: 0; border: 0; max-width: none; max-height: none"
-                @vue:mounted="({ el }) => el.showModal()" @vue:before-unmount="({ el }) => el.close()"
+                @vue:mounted="({ el }) => el.showModal()"
                 @cancel.prevent="closeNoticeModal" @keydown="keepNoticeFocus" @click="closeNoticeModal">
           <transition name="popup-slide">
             <div v-if="showNoticeDetails" class="notice-modal" @click.stop>
@@ -91,13 +91,11 @@
                 <div v-html="processedNoticeContent" class="notice-content"></div>
               </div>
               <div v-if="notices.data.length > 1" class="notice-modal-footer">
-                <button class="popup-action-btn adaptive-btn" @click="prevNotice"
-                        :disabled="currentNoticeIndex <= 0">
+                <button class="popup-action-btn adaptive-btn" @click="prevNotice">
                   <IconChevronLeft :size="16"/>
                   {{ $t('common.prevNotice') }}
                 </button>
-                <button class="popup-action-btn adaptive-btn" @click="nextNotice"
-                        :disabled="currentNoticeIndex >= notices.data.length - 1">
+                <button class="popup-action-btn adaptive-btn" @click="nextNotice">
                   {{ $t('common.nextNotice') }}
                   <IconChevronRight :size="16"/>
                 </button>
@@ -161,10 +159,10 @@
                 <div>
                   <h2>{{ userPlan.name || $t('dashboard.noSubscription') }}</h2>
                   <div class="plan-validity" :class="{ warning: isExpiringSoon, depleted: isExpired }">
-                    <template v-if="userPlan.isExpireDatePermanent">{{ $t('dashboard.permanent') }}</template>
-                    <template v-else-if="userPlan.expireDate">
-                      <span>{{ $t(isExpired ? 'dashboard.expiredOn' : 'dashboard.expiresOn', { date: userPlan.expireDate }) }}</span>
-                      <span v-if="!isExpired">{{ $t('dashboard.daysLeft', { count: Number(userStats.remainingDays) }) }}</span>
+                    <template v-if="!expiresAt">{{ $t('dashboard.permanent') }}</template>
+                    <template v-else>
+                      <span>{{ $t(isExpired ? 'dashboard.expiredOn' : 'dashboard.expiresOn', { date: formatDate(expiresAt) }) }}</span>
+                      <span v-if="!isExpired">{{ $t('dashboard.daysLeft', { count: remainingDays }) }}</span>
                     </template>
                   </div>
                 </div>
@@ -298,7 +296,7 @@
                 <div :key="importIndex" class="platform-options">
                   <button v-for="client in importClients" :key="client.name" type="button" class="platform-option"
                           :aria-label="$t('dashboard.importSubscription') + ' · ' + client.name" @click="importToClient(client.importId)">
-                    <img :src="client.icon" alt=""/><span>{{ client.name }}</span>
+                    <img :src="client.icon" alt="" class="client-guide-icon"/><span>{{ client.name }}</span>
                   </button>
                   <span v-if="!importClients.length" class="no-clients-message">{{ $t('dashboard.noClientsAvailable') }}</span>
                 </div>
@@ -635,7 +633,7 @@ import quantumultXMacIconImg from '@/assets/images/client-img-macos/quantumultx.
 import singboxMacIconImg from '@/assets/images/client-img-macos/singbox.png';
 import hiddifyMacIconImg from '@/assets/images/client-img-macos/hiddify.png';
 
-import {cleanupResources, createTimer} from '@/utils/componentLifecycle';
+import { useDocumentVisibility } from '@vueuse/core';
 import {
   calculateTrafficPercentage,
   formatTrafficSize,
@@ -724,11 +722,12 @@ export default {
     CommonDialog
   },
   setup() {
-    const {t, locale} = useI18n();
+    const {t} = useI18n();
     const router = useRouter();
     const clientConfig = reactive(CLIENT_CONFIG);
     const notices = ref([]);
-    const autoRotateNotices = ref(true);
+    const dashboardActive = ref(false);
+    const visibility = useDocumentVisibility();
     const subscriptionUrls = ref([]);
     const userPlan = ref({
       deviceLimit: undefined,
@@ -772,12 +771,10 @@ export default {
 
     const userStats = reactive({
       remainingTraffic: '',
-      remainingDays: '',
       accountBalance: '0.00',
       pendingOrders: 0,
       pendingTickets: 0,
-      userEmail: '',
-      isRemainingDaysPermanent: false
+      userEmail: ''
     });
     const userBalance = ref('0.00');
     const currencySymbol = ref('$');
@@ -889,12 +886,6 @@ export default {
       if (errors.userStats) fetchUserStats();
       if (errors.config) fetchUserConfig();
     };
-
-    watch(() => locale.value, () => {
-      if (userPlan.value.isExpireDatePermanent) {
-        userPlan.value.expireDate = t('dashboard.permanent');
-      }
-    });
 
     const openDocumentation = () => {
       router.push('/docs');
@@ -1071,28 +1062,7 @@ export default {
             userBalance.value = info.balance;
             updateAccountBalanceDisplay();
           }
-          if (info.expired_at) {
-            userPlan.value.expireDate = formatDate(info.expired_at);
-            userPlan.value.isExpireDatePermanent = false;
-
-            const now = new Date();
-            const expiredDate = new Date(info.expired_at * 1000);
-            const diffTime = expiredDate - now;
-
-            if (diffTime <= 0) {
-              userStats.remainingDays = '0';
-              userStats.isRemainingDaysPermanent = false;
-            } else {
-              const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-              userStats.remainingDays = `${diffDays}`;
-              userStats.isRemainingDaysPermanent = false;
-            }
-          } else {
-            userPlan.value.expireDate = null;
-            userPlan.value.isExpireDatePermanent = true;
-            userStats.remainingDays = null;
-            userStats.isRemainingDaysPermanent = true;
-          }
+          accountExpiry.value = info.expired_at;
         }
         loadedReads.userInfo = true;
       } catch (error) {
@@ -1104,19 +1074,25 @@ export default {
       }
     };
 
-    const isExpiringSoon = computed(() => {
-      if (userStats.isRemainingDaysPermanent) return false;
-
-      const days = parseInt(userStats.remainingDays, 10);
-      return !isNaN(days) && days > 0 && days <= DASHBOARD_CONFIG.expiringThreshold;
-    });
-
-    const isExpired = computed(() => {
-      if (userStats.isRemainingDaysPermanent) return false;
-
-      const days = parseInt(userStats.remainingDays, 10);
-      return !isNaN(days) && days <= 0;
-    });
+    // Missing fields fall back to the account. Explicit null means permanent.
+    const accountExpiry = ref();
+    const subscriptionExpiry = ref();
+    const expiresAt = computed(() => subscriptionExpiry.value === undefined ? accountExpiry.value : subscriptionExpiry.value);
+    const remainingDays = ref(null);
+    watch([expiresAt, dashboardActive, visibility], ([expiry, active, state], _, onCleanup) => {
+      if (!active || state !== 'visible') return;
+      let timer;
+      const update = () => {
+        const ms = expiry * 1000 - Date.now();
+        remainingDays.value = expiry ? Math.max(0, Math.ceil(ms / 86400000)) : null;
+        // Only wake when the displayed day count changes, including the final expiry.
+        if (ms > 0) timer = setTimeout(update, ms % 86400000 || 86400000);
+      };
+      update();
+      onCleanup(() => clearTimeout(timer));
+    }, { immediate: true });
+    const isExpiringSoon = computed(() => remainingDays.value > 0 && remainingDays.value <= DASHBOARD_CONFIG.expiringThreshold);
+    const isExpired = computed(() => remainingDays.value === 0);
 
     const isLowTraffic = computed(() => {
       return isTrafficBelowThreshold(
@@ -1161,15 +1137,7 @@ export default {
 
 
     const fetchSubscribe = async (force = false) => {
-      // 如果showResetTrafficButton为true，强制执行（跳过缓存逻辑）
-      // if (showResetTrafficButton.value) {
-      //   // 强制执行，但仍要防止并发
-      //   if (loading.subscribe === true) return;
-      // } else {
-      // 正常的缓存逻辑
       if (!force && loadedReads.subscribe && !errors.subscribe) return;
-      // }
-
       if (pendingReads.has('subscribe')) return;
       pendingReads.add('subscribe');
       errors.subscribe = '';
@@ -1185,28 +1153,7 @@ export default {
           if (subscribe.plan && subscribe.plan.id) {
             userPlanId.value = subscribe.plan.id;
           }
-          if (subscribe.expired_at) {
-            userPlan.value.expireDate = formatDate(subscribe.expired_at);
-            userPlan.value.isExpireDatePermanent = false;
-
-            const now = new Date();
-            const expiredDate = new Date(subscribe.expired_at * 1000);
-            const diffTime = expiredDate - now;
-
-            if (diffTime <= 0) {
-              userStats.remainingDays = '0';
-              userStats.isRemainingDaysPermanent = false;
-            } else {
-              const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-              userStats.remainingDays = `${diffDays}`;
-              userStats.isRemainingDaysPermanent = false;
-            }
-          } else {
-            userPlan.value.expireDate = null;
-            userPlan.value.isExpireDatePermanent = true;
-            userStats.remainingDays = null;
-            userStats.isRemainingDaysPermanent = true;
-          }
+          subscriptionExpiry.value = subscribe.expired_at;
           if (subscribe.transfer_enable != null) {
             userPlan.value.totalTraffic = formatTraffic(subscribe.transfer_enable);
           }
@@ -1220,24 +1167,6 @@ export default {
           userPlan.value.subscribeUrl = subscribe.subscribe_url || '';
           userPlan.value.deviceLimit = subscribe.device_limit === undefined ? subscribe.plan?.device_limit : subscribe.device_limit;
           userPlan.value.onlineCount = subscribe.online_count ?? subscribe.alive_ip ?? null;
-
-          if (subscribe.expired_at) {
-            const now = new Date();
-            const expiredDate = new Date(subscribe.expired_at * 1000);
-            const diffTime = expiredDate - now;
-
-            if (diffTime <= 0) {
-              userStats.remainingDays = '0';
-              userStats.isRemainingDaysPermanent = false;
-            } else {
-              const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-              userStats.remainingDays = `${diffDays}`;
-              userStats.isRemainingDaysPermanent = false;
-            }
-          } else {
-            userStats.remainingDays = null;
-            userStats.isRemainingDaysPermanent = true;
-          }
         }
         loadedReads.subscribe = true;
       } catch (error) {
@@ -1261,8 +1190,6 @@ export default {
         if (response && response.data) {
           notices.value = response;
           currentNoticeIndex.value = Math.min(currentNoticeIndex.value, Math.max(0, response.data.length - 1));
-
-          checkForPopupNotices();
         }
         loadedReads.notices = true;
       } catch (error) {
@@ -1291,6 +1218,10 @@ export default {
         }
       }
     };
+
+    watch([dashboardActive, visibility, notices], ([active, state]) => {
+      if (active && state === 'visible') checkForPopupNotices();
+    });
 
     const fetchUserStats = async (force = false) => {
       if (!force && loadedReads.userStats && !errors.userStats) return;
@@ -1322,27 +1253,22 @@ export default {
       return userStats.pendingOrders > 0 || userStats.pendingTickets > 0;
     });
 
-    const prevNotice = () => {
-      if (currentNoticeIndex.value > 0) {
-        noticeSlide.value = 'notice-prev';
-        currentNoticeIndex.value--;
-        startAutoRotateNotices();
-      }
+    const moveNotice = step => {
+      const count = notices.value?.data?.length;
+      if (!count || count < 2) return;
+      noticeSlide.value = step > 0 ? 'notice-next' : 'notice-prev';
+      currentNoticeIndex.value = (currentNoticeIndex.value + step + count) % count;
     };
-
-    const nextNotice = () => {
-      if (currentNoticeIndex.value < notices.value.data.length - 1) {
-        noticeSlide.value = 'notice-next';
-        currentNoticeIndex.value++;
-        startAutoRotateNotices();
-      }
-    };
+    const prevNotice = () => moveNotice(-1);
+    const nextNotice = () => moveNotice(1);
 
     const showNoticeModal = () => {
       showNoticeDetails.value = true;
     };
 
-    const restoreNoticeFocus = () => {
+    const restoreNoticeFocus = (dialog) => {
+      // Keep the overlay above the fixed sidebar until the fade has finished.
+      dialog.close();
       if (document.activeElement === document.body) {
         const card = document.querySelector('.dashboard-container .notice-card');
         (card?.querySelector('.btn-notice:nth-child(2)') || card?.querySelector('.card-title'))?.focus({ preventScroll: true });
@@ -1361,7 +1287,6 @@ export default {
 
     const closeNoticeModal = () => {
       showNoticeDetails.value = false;
-      startAutoRotateNotices();
     };
 
     const formatDate = (dateString) => {
@@ -1627,9 +1552,11 @@ export default {
       }
     });
 
+    const previewByNotice = new WeakMap();
     const noticePreview = computed(() => {
       const notice = notices.value?.data?.[currentNoticeIndex.value];
       if (!notice?.content) return '';
+      if (previewByNotice.has(notice)) return previewByNotice.get(notice);
       // Keep embedded media inert and show plain text only in the carousel.
       const template = document.createElement('template');
       template.innerHTML = /<[a-z][\s\S]*>/i.test(notice.content) ? notice.content : md.render(notice.content);
@@ -1639,7 +1566,9 @@ export default {
       if (heading?.matches('h1,h2,h3,h4,h5,h6') && heading.textContent.trim() === notice.title?.trim()) heading.remove();
       fragment.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,h6,td').forEach(el => el.after(' '));
       const body = fragment.textContent.replace(/\s+/g, ' ').trim();
-      return body.length > 240 ? body.slice(0, 240) + '…' : body;
+      const preview = body.length > 240 ? body.slice(0, 240) + '…' : body;
+      previewByNotice.set(notice, preview);
+      return preview;
     });
 
     const processedNoticeContent = computed(() => {
@@ -1704,21 +1633,16 @@ export default {
 
     const accountName = computed(() => (DASHBOARD_CONFIG.showUserEmail && userStats.userEmail) || t('menu.profile'));
 
-    const timers = {};
-    const listeners = {};
-
-    const startAutoRotateNotices = () => {
-      if (!autoRotateNotices.value) return;
-
-      createTimer(timers, 'noticeRotation', () => {
-        if (showNoticeDetails.value) return;
-        if (notices.value && notices.value.data && notices.value.data.length > 1) {
-          nextNotice();
-        }
-      }, 11000, true);
-    };
+    // Restart the interval after manual navigation and stop it for hidden views.
+    watch([dashboardActive, visibility, showNoticeDetails, currentNoticeIndex, () => notices.value?.data?.length],
+      ([active, state, reading, , count], _, onCleanup) => {
+        if (!active || state !== 'visible' || reading || !(count > 1)) return;
+        const timer = setInterval(nextNotice, 11000);
+        onCleanup(() => clearInterval(timer));
+      });
 
     onActivated(() => {
+      dashboardActive.value = true;
       if (needRefreshData.value) {
         fetchUserInfo(true);
         fetchSubscribe(true);
@@ -1726,11 +1650,10 @@ export default {
         fetchNotices(true);
         needRefreshData.value = false;
       }
-
-      startAutoRotateNotices();
     });
 
     onDeactivated(() => {
+      dashboardActive.value = false;
       revealSubscription.value = false;
       showQrCode.value = false;
       showBackupSubscriptions.value = false;
@@ -1738,13 +1661,10 @@ export default {
       showPopup.value = false;
       closeResetTrafficModal();
       needRefreshData.value = true;
-
-      cleanupResources(timers, listeners);
     });
 
     onUnmounted(() => {
       closeResetTrafficModal();
-      cleanupResources(timers, listeners);
     });
 
     const needRefreshData = ref(false);
@@ -1810,6 +1730,8 @@ export default {
       keepNoticeFocus,
       restoreNoticeFocus,
       showNoticeDetails,
+      expiresAt,
+      remainingDays,
       checkForPopupNotices,
       openResetTrafficModal,
       popupConfig,
@@ -2178,6 +2100,12 @@ export default {
       }
     }
   }
+  .client-guide-icon {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    border-radius: 23%;
+  }
   .platform-selector {
     container-type: inline-size;
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2347,7 +2275,6 @@ export default {
       }
       &:active { scale: .98; transition-duration: var(--motion-press); }
     }
-    .client-guide-icon { width: 26px; height: 26px; object-fit: contain; }
     @media (prefers-reduced-motion: no-preference) {
       & { animation: tools-in var(--motion-base) var(--motion-out); }
     }
@@ -2405,7 +2332,7 @@ export default {
         font-size: 13px;
         line-height: 20px;
         height: 40px;
-        color: var(--secondary-text-color);
+        color: color-mix(in srgb, var(--secondary-text-color) 93%, transparent);
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -2873,7 +2800,6 @@ export default {
   .platform-option {
     flex: 0 0 calc((100% - 32px) / 5); min-width: 0; padding: 4px 2px; flex-direction: column; height: 78px; font-size: 13px;
     background: rgba(var(--theme-color-rgb), .045); overflow-wrap: anywhere;
-    img { width: 26px; height: 26px; object-fit: contain; }
   }
   .no-clients-message { width: 100%; text-align: center; padding: 18px 0; color: var(--secondary-text-color); }
   @container (max-width: 880px) {
@@ -3079,14 +3005,14 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.55);
+  &::backdrop { background: transparent; }
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   box-sizing: border-box;
-  backdrop-filter: blur(4px);
 }
 
 .notice-modal {

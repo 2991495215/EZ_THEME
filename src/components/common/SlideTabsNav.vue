@@ -9,10 +9,15 @@
     <div class="side-links">
       <section v-for="group in sideGroups" :key="group.key" :aria-labelledby="'side-' + group.key">
         <h2 :id="'side-' + group.key" class="side-group-title">{{ $t('menu.groups.' + group.key) }}</h2>
-        <router-link v-for="item in group.links" :key="item.name" :to="item.path" class="side-link">
-          <component :is="getIcon(item.icon)" :size="18" />
-          {{ $t('menu.' + item.i18nKey) }}
-        </router-link>
+        <div class="side-options">
+          <span v-if="group.selected >= 0" class="side-selection" aria-hidden="true"
+                :style="{ transform: 'translateY(' + group.selected * 100 + '%)' }" />
+          <router-link v-for="(item, index) in group.links" :key="item.name" :to="item.path" class="side-link"
+                       :class="{ selected: index === group.selected }">
+            <component :is="getIcon(item.icon)" :size="18" />
+            {{ $t('menu.' + item.i18nKey) }}
+          </router-link>
+        </div>
       </section>
     </div>
     <div class="side-account">
@@ -231,12 +236,16 @@ export default {
 
     const sideGroups = computed(() => {
       const nav = items.value;
+      const current = route.meta.activeNav === 'Shop' ? '/shop'
+        : route.name === 'DocDetail' ? nav.docs.path
+        : ['MobileTickets', 'TicketList'].includes(route.name) ? nav.tickets.path
+        : route.matched.at(-1)?.path || route.path;
       return [
         { key: 'services', links: [...navItems.value.slice(0, 2), nav.nodes] },
         { key: 'personal', links: [nav.orders, TRAFFICLOG_CONFIG.enableTrafficLog && nav.traffic,
           isXiaoV2board() && nav.wallet, nav.invite].filter(Boolean) },
         { key: 'support', links: [nav.docs, nav.tickets] }
-      ];
+      ].map(group => ({ ...group, selected: group.links.findIndex(item => item.path === current) }));
     });
 
     const getIcon = (iconName) => {
@@ -358,11 +367,35 @@ export default {
     transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
     &:hover, &:focus-visible { color: var(--error-color); background: rgba(var(--error-color-rgb), .08); }
   }
+  .side-options { position: relative; display: grid; grid-auto-rows: 1fr; }
+  .side-selection {
+    position: absolute; grid-row: 1 / 2; inset: 0; pointer-events: none;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform var(--motion-base) var(--motion-out), opacity var(--motion-fast) ease;
+      @starting-style { opacity: 0; }
+    }
+  }
+  .side-link, .side-selection {
+    &::before { content: ''; position: absolute; inset: 2px 0; border-radius: 10px; }
+  }
+  .side-selection::before, .side-account .router-link-active::before {
+    background: rgba(var(--theme-color-rgb), .11);
+    box-shadow: inset 0 0 0 1px rgba(var(--theme-color-rgb), .075);
+  }
   .side-link {
+    position: relative; isolation: isolate;
     display: flex; align-items: center; gap: 12px; padding: 10px 12px;
     font-size: 14px; color: var(--text-color); text-decoration: none; border-radius: 10px;
-    &:hover { background: rgba(var(--theme-color-rgb), .06); }
-    &.router-link-active { background: rgba(var(--theme-color-rgb), .12); color: var(--accent-ink, var(--theme-color)); font-weight: 600; }
+    &::before { z-index: -1; }
+    &.selected, &.router-link-active { color: var(--accent-ink, var(--theme-color)); font-weight: 600; }
+    &:focus-visible { outline: 2px solid var(--theme-color); outline-offset: -2px; }
+    @media (hover: hover) {
+      &:hover:not(.selected, .router-link-active)::before { background: rgba(var(--text-color-rgb), .04); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: color var(--motion-fast) ease;
+      &::before { transition: background-color var(--motion-fast) ease; }
+    }
   }
 }
 @media (max-width: 768px) {

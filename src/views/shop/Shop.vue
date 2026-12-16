@@ -2588,9 +2588,9 @@ export default {
       gap: 20px;
       .plan-card {
         // Reserve the header, filter and bottom navigation, including a 12px gutter.
-        min-height: calc(100dvh - 198px - var(--mobile-heading-height) - env(safe-area-inset-bottom, 0px));
+        min-height: calc(100dvh - 198px - env(safe-area-inset-bottom, 0px));
         @media (min-width: 481px) {
-          min-height: calc(100dvh - 222px - var(--mobile-heading-height) - env(safe-area-inset-bottom, 0px));
+          min-height: calc(100dvh - 222px - env(safe-area-inset-bottom, 0px));
         }
         padding: clamp(16px, 2.7dvh, 24px);
         .card-body { justify-content: space-between; }

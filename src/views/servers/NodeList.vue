@@ -36,6 +36,7 @@
         <div class="node-summary-bar" aria-hidden="true">
           <div class="content-skeleton-block"></div>
           <div class="content-skeleton-block"></div>
+          <div class="content-skeleton-block"></div>
         </div>
         <div ref="skeletonGrid" class="node-items" aria-hidden="true">
           <div v-for="i in skeletonCount" :key="i" class="node-item content-skeleton-block">
@@ -81,21 +82,35 @@
       <div v-else-if="nodes.length > 0" class="nodes-content" :class="{ returning }">
 
         <div class="node-summary-bar" aria-live="polite">
-          <label class="node-filter">
-            <IconServer :size="16" aria-hidden="true" />
-            <span>{{ planId ? selectedPlan?.name || $t('nodes.planFilter') : $t('nodes.allNodes') }}</span>
-            <strong>{{ displayNodes.length }}</strong>
-            <IconChevronDown :size="15" aria-hidden="true" />
-            <select :aria-label="$t('nodes.planFilter')" v-model="planId">
-              <option value="">{{ $t('nodes.allNodes') }}</option>
-              <option v-for="plan in plans" :key="plan.id" :value="String(plan.id)" :disabled="membershipMissing">{{ plan.name }}</option>
-            </select>
-          </label>
           <span v-if="hasOnlineCount" class="node-summary-tag" :title="$t('site.onlineAccounts')">
             <IconUsers :size="16" />
             <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
             <span class="node-summary-count">{{ currentOnlineCount }}</span>
           </span>
+          <div ref="filterRoot" class="node-filter" @focusout="leaveFilter">
+            <button ref="filterTrigger" type="button" class="node-filter-trigger" :value="planId"
+              aria-haspopup="menu" :aria-expanded="filterOpen" aria-controls="node-plan-options"
+              :aria-label="[$t('nodes.planFilter'), filterLabel, displayNodes.length].join(' ')"
+              @click="filterOpen ? closeFilter() : openFilter()"
+              @keydown.esc="closeFilter" @keydown.down.prevent="openFilter()" @keydown.up.prevent="openFilter(true)">
+              <IconServer :size="16" aria-hidden="true" />
+              <span>{{ filterLabel }}</span>
+              <strong>{{ displayNodes.length }}</strong>
+              <IconChevronDown class="filter-chevron" :size="15" aria-hidden="true" />
+            </button>
+            <Transition name="plan-menu">
+              <div v-if="filterOpen" id="node-plan-options" role="menu" class="node-plan-menu"
+                :aria-label="$t('nodes.planFilter')" @keydown="moveFilterFocus">
+                <button v-for="option in filterOptions" :key="option.id" type="button" role="menuitemradio"
+                  :aria-checked="option.id === planId" :value="option.id" tabindex="-1"
+                  :disabled="!!option.id && membershipMissing" @click="selectFilter(option.id)">
+                  <IconCheck v-if="option.id === planId" :size="16" aria-hidden="true" />
+                  <span>{{ option.name }}</span>
+                  <strong>{{ option.count }}</strong>
+                </button>
+              </div>
+            </Transition>
+          </div>
           <a
             class="node-probe-link"
             href="https://m.zinc.run"
@@ -203,9 +218,9 @@
 <script setup>
 import { localizeText } from '@/utils/localizedContent';
 
-import { ref, computed, onActivated, onDeactivated, onUnmounted, inject, watch } from 'vue';
+import { ref, computed, nextTick, onActivated, onDeactivated, onUnmounted, inject, watch } from 'vue';
 
-import { useResizeObserver, useWindowSize } from '@vueuse/core';
+import { onClickOutside, useResizeObserver, useWindowSize } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchPlans } from '@/api/shop';
 import { useI18n } from 'vue-i18n';
@@ -218,6 +233,7 @@ import {
 
   IconUsers,
   IconChevronDown,
+  IconCheck,
 
   IconDotsVertical,
 
@@ -272,15 +288,74 @@ const planId = computed({
   set: id => router.replace({ path: route.path, query: { ...route.query, plan: id || undefined } })
 });
 const membershipMissing = computed(() => nodes.value.some(node => !Array.isArray(node.plan_ids)));
-const selectedPlan = computed(() => plans.value.find(plan => String(plan.id) === planId.value));
+const filterRoot = ref(null);
+const filterTrigger = ref(null);
+const filterOpen = ref(false);
+const filterOptions = computed(() => {
+  const counts = new Map();
+  if (!membershipMissing.value) {
+    for (const node of nodes.value) {
+      for (const id of node.plan_ids) counts.set(String(id), (counts.get(String(id)) || 0) + 1);
+    }
+  }
+  return [
+    { id: '', name: t('nodes.allNodes'), count: nodes.value.length },
+    ...plans.value.map(plan => ({
+      id: String(plan.id), name: plan.name,
+      count: membershipMissing.value ? '—' : counts.get(String(plan.id)) || 0
+    }))
+  ];
+});
+const filterLabel = computed(() => filterOptions.value.find(option => option.id === planId.value)?.name || t('nodes.planFilter'));
+async function openFilter(last = false) {
+  filterOpen.value = true;
+  await nextTick();
+  const items = filterRoot.value?.querySelectorAll('[role="menuitemradio"]:enabled');
+  if (!items?.length) return;
+  const selected = Array.from(items).find(item => item.value === planId.value);
+  (last ? items[items.length - 1] : selected || items[0]).focus({ preventScroll: true });
+  filterRoot.value.querySelector(':focus')?.scrollIntoView({ block: 'nearest' });
+}
+function closeFilter() {
+  filterOpen.value = false;
+  filterTrigger.value?.focus({ preventScroll: true });
+}
+function leaveFilter(event) {
+  if (event.relatedTarget && !filterRoot.value.contains(event.relatedTarget)) filterOpen.value = false;
+}
+function selectFilter(id) {
+  closeFilter();
+  if (planId.value !== id) planId.value = id;
+}
+function moveFilterFocus(event) {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    closeFilter();
+    return;
+  }
+  const items = Array.from(event.currentTarget.querySelectorAll('button:enabled'));
+  const current = items.indexOf(event.target);
+  const next = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: items.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  items[(next + items.length) % items.length].focus();
+}
+onClickOutside(filterRoot, () => { filterOpen.value = false; });
+let fetchingPlans = false;
+let plansFreshUntil = 0;
 const fetchPlanOptions = async () => {
+  if (fetchingPlans || Date.now() < plansFreshUntil) return;
+  fetchingPlans = true;
   plansFailed.value = false;
   try {
     const { data } = await fetchPlans();
     if (!Array.isArray(data)) throw new Error();
     plans.value = data;
+    plansFreshUntil = Date.now() + guestCacheTTL['/guest/plan/fetch?pricing_quote=1'];
   } catch {
     plansFailed.value = true;
+  } finally {
+    fetchingPlans = false;
   }
 };
 const filteredNodes = computed(() => {
@@ -430,7 +505,7 @@ const fetchNodes = async () => {
   } catch (err) {
     const message = err.response?.message || err.message || t('common.networkError');
     if (!freshUntil) error.value = message;
-    if (active) $toast?.error(message);
+    if (active) $toast?.showToast.error(message);
   } finally {
     fetching = false;
     loading.value = false;
@@ -439,11 +514,12 @@ const fetchNodes = async () => {
 
 onActivated(() => {
   active = true;
-  if (!plans.value.length || Date.now() >= freshUntil) fetchPlanOptions();
+  fetchPlanOptions();
   fetchNodes();
 });
 
 onDeactivated(() => {
+  filterOpen.value = false;
   active = false;
   returning.value = !!freshUntil;
   closeNodeDetail();
@@ -459,11 +535,10 @@ onDeactivated(() => {
 
 .content-skeleton {
   .node-summary-bar > div {
-    width: 10rem;
     height: 40px;
     border-radius: 10px;
-
-    &:last-child { width: 6.75rem; }
+    &:first-child { width: min(100%, 10rem); }
+    &:last-child { width: min(100%, 7rem); justify-self: end; }
   }
 
   .node-item :is(.node-status, .node-flag, .skeleton-label, .node-host, .node-tag) {
@@ -670,33 +745,98 @@ onDeactivated(() => {
 }
 
 .node-summary-bar {
-  display: flex;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   min-height: 40px;
   margin: 0 0 2px;
 }
 
 .node-filter {
-  display: inline-flex;
   position: relative;
+  grid-column: 2;
+  min-width: 0;
+}
+.node-summary-tag,
+.node-filter-trigger,
+.node-probe-link {
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
   height: 40px;
-  padding: 0 12px;
   border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.node-filter-trigger {
+  width: 100%;
+  cursor: pointer;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 12px;
   border: 1px solid rgba(var(--theme-color-rgb), .2);
   background: rgba(var(--theme-color-rgb), .065);
   color: var(--accent-ink, var(--theme-color));
-  font-size: 13px;
-  font-weight: 600;
-  span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  span { overflow: hidden; text-overflow: ellipsis; }
   svg, strong { flex: none; }
-  strong { font-variant-numeric: tabular-nums; }
-  select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  &:focus-within { outline: 2px solid var(--theme-color); outline-offset: 2px; }
+  &:hover, &[aria-expanded="true"] {
+    background: rgba(var(--theme-color-rgb), .11);
+    border-color: rgba(var(--theme-color-rgb), .36);
+  }
+  &[aria-expanded="true"] .filter-chevron { rotate: 180deg; }
+  &:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
+}
+.node-plan-menu {
+  position: absolute;
+  inset: calc(100% + 8px) auto auto 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(264px, 100vw - 40px);
+  max-height: min(390px, 100dvh - 260px);
+  min-height: 92px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card-background);
+  box-shadow: 0 12px 36px rgba(18, 32, 62, .13), 0 2px 6px rgba(18, 32, 62, .06);
+  button {
+    width: 100%; min-height: 40px; padding: 7px 10px;
+    display: grid; align-items: center; gap: 8px;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    font: inherit; font-size: 14px; text-align: left;
+    border: 0; border-radius: 10px; cursor: pointer;
+    background: transparent; color: var(--text-color);
+    span { grid-column: 2; overflow-wrap: anywhere; }
+    strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); }
+    &:disabled { opacity: .5; cursor: default; }
+    &:enabled:hover { background: rgba(var(--text-color-rgb), .05); }
+    &[aria-checked="true"] {
+      font-weight: 600; background: rgba(var(--theme-color-rgb), .1);
+      color: var(--accent-ink, var(--theme-color));
+      strong { color: inherit; }
+    }
+    &:focus-visible { outline: 2px solid var(--theme-color); outline-offset: -2px; }
+    @media (max-width: 768px) { min-height: 44px; }
+  }
+  button:first-child { margin-bottom: 6px; position: relative; }
+  button:first-child:not(:only-child)::after {
+    content: ''; position: absolute; inset: auto 10px -4px; height: 1px;
+    background: var(--border-color);
+  }
+  &.plan-menu-leave-active { pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .node-filter-trigger .filter-chevron { transition: rotate 180ms var(--motion-out); }
+  .plan-menu-enter-active, .plan-menu-leave-active { transition: opacity 150ms ease, translate 180ms var(--motion-out); }
+  .plan-menu-enter-from, .plan-menu-leave-to { opacity: 0; translate: 0 -5px; }
 }
 .node-filter-message {
   text-align: center; font-size: 14px; color: var(--secondary-text-color); padding: 14px;
@@ -704,78 +844,40 @@ onDeactivated(() => {
 }
 .node-summary-tag,
 .node-probe-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1;
-  white-space: nowrap;
+  padding: 0 16px 0 12px;
+  border: 1px solid rgba(var(--theme-color-rgb), .2);
+  background-color: rgba(var(--card-background-rgb), .5);
 }
-
 .node-summary-tag {
-  height: 40px;
-  padding: 0 16px 0 14px;
-  border: 1px solid rgba(var(--theme-color-rgb), 0.18);
-  border-radius: 10px;
-  background-color: rgba(var(--card-background-rgb), 0.46);
+  justify-self: start;
   color: var(--text-color);
-  box-shadow: none;
 }
-
 .node-probe-link {
-  margin-left: auto;
-  height: 40px;
-  padding: 0 16px 0 13px;
-  border: 1px solid rgba(var(--theme-color-rgb), 0.2);
-  border-radius: 10px;
-  background-color: rgba(var(--card-background-rgb), 0.5);
+  grid-column: 3;
+  justify-self: end;
   color: rgb(var(--theme-color-rgb));
-  box-shadow: none;
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition: border-color .2s ease, background-color .2s ease;
+  &:hover {
+    border-color: rgba(var(--theme-color-rgb), .34);
+    background-color: rgba(var(--theme-color-rgb), .1);
+  }
 }
-
-.node-probe-link:hover {
-  border-color: rgba(var(--theme-color-rgb), 0.34);
-  background-color: rgba(var(--theme-color-rgb), 0.1);
-  box-shadow: none;
-  transform: translateY(-1px);
+.node-summary-count { color: var(--theme-color); }
+.node-summary-count,
+.node-filter-trigger strong {
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
-
-.node-summary-count {
-  margin-left: 2px;
-  color: var(--theme-color);
-  font-size: 15px;
-  font-weight: 850;
-  line-height: 1;
-}
-
 .node-summary-tag svg,
 .node-probe-link svg {
-  flex: 0 0 auto;
-}
-
-.node-summary-tag svg {
-  width: 17px;
-  height: 17px;
+  flex: none;
+  width: 16px;
+  height: 16px;
   padding: 4px;
-  margin-left: -2px;
   border-radius: 7px;
-  background-color: rgba(var(--theme-color-rgb), 0.1);
-  box-sizing: content-box;
-}
-
-.node-probe-link svg {
-  width: 17px;
-  height: 17px;
-  padding: 4px;
-  margin-left: -2px;
-  border-radius: 7px;
-  background-color: rgba(var(--theme-color-rgb), 0.12);
+  background-color: rgba(var(--theme-color-rgb), .1);
   box-sizing: content-box;
 }
 
@@ -1621,16 +1723,24 @@ onDeactivated(() => {
 }
 
 .probe-short { display: none; }
-@media (max-width: 520px) {
-  .node-summary-bar { gap: 6px; }
-  .node-summary-bar :is(.node-summary-tag, .node-filter, .node-probe-link) { gap: 4px; padding: 0 8px; font-size: 12px; }
+@media (max-width: 700px) {
+  .node-summary-bar {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) min(204px, 100% - 158px) minmax(0, 1fr);
+  }
+  .node-summary-bar :is(.node-summary-tag, .node-filter-trigger, .node-probe-link) { gap: 4px; padding: 0 8px; font-size: 12px; }
   .node-summary-tag .summary-label { display: none; }
-  .node-summary-bar .node-summary-tag svg, .node-summary-bar .node-probe-link svg { padding: 0; width: 16px; height: 16px; background: none; }
-  .node-filter { flex: 1; span { margin-right: auto; } }
-  @media (max-width: 355px) { .node-filter svg:first-child { display: none; } }
+  .node-summary-bar .node-summary-tag svg, .node-summary-bar .node-probe-link svg { padding: 0; background: none; }
   .node-probe-link span:not(.probe-short) { display: none; }
   .node-probe-link .probe-short { display: inline; }
-  @media (max-width: 355px) { .node-probe-link svg { display: none; } }
+}
+@media (max-width: 410px) {
+  .node-summary-bar { grid-template-columns: minmax(0, 1fr) min(198px, 100% - 136px) minmax(0, 1fr); }
+  .node-probe-link svg { display: none; }
+}
+@media (max-width: 375px) {
+  .node-filter-trigger svg:first-child { display: none; }
+  .node-summary-bar .node-summary-tag { padding: 0 5px; }
 }
 @media (max-width: 767px) {
   .nodes-container .nodes-content {

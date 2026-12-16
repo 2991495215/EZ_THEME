@@ -97,7 +97,7 @@
             box-sizing: border-box;
             padding: 8px 16px 10px;
             color: rgba(74, 85, 99, 0.62);
-            font: 10px/1.4 Inter, sans-serif;
+            font: 12px/1.5 Inter, sans-serif;
             text-align: left;
             pointer-events: none;
             transition: color 0.2s ease;
@@ -135,106 +135,112 @@
         }
 
         .legal-dialog {
+            --legal-tint: rgba(var(--theme-color-rgb, 61, 100, 207), .08);
+            --legal-muted: var(--secondary-text-color, #626f81);
             position: fixed;
             inset: 0;
             margin: auto;
             box-sizing: border-box;
-            width: min(760px, calc(100vw - 24px));
-            max-height: min(82vh, 760px);
-            border: 1px solid rgba(20, 35, 55, 0.14);
-            border-radius: 8px;
+            width: min(680px, 100% - 24px);
+            height: min(740px, 86vh);
+            height: min(740px, 86dvh);
             padding: 0;
-            background: #fff;
-            color: #27313b;
-            box-shadow: 0 18px 60px rgba(15, 23, 42, 0.24);
-        }
-
-        .legal-dialog::backdrop {
-            background: rgba(15, 23, 42, 0.48);
-            backdrop-filter: blur(2px);
-        }
-
-        .legal-dialog-header {
-            position: sticky;
-            top: 0;
-            z-index: 1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 18px 20px;
-            border-bottom: 1px solid rgba(20, 35, 55, 0.1);
-            background: inherit;
-        }
-
-        .legal-dialog-header h2 {
-            margin: 0;
-            font: 600 20px/1.3 Inter, sans-serif;
-        }
-
-        .legal-dialog-close {
-            width: 32px;
-            height: 32px;
-            flex: 0 0 32px;
-            border: 0;
-            border-radius: 6px;
-            background: rgba(20, 35, 55, 0.07);
-            color: inherit;
-            font: 24px/1 sans-serif;
-            cursor: pointer;
-        }
-
-        .legal-dialog-content {
-            max-height: calc(min(82vh, 760px) - 69px);
-            overflow: auto;
-            padding: 20px;
-            font: 14px/1.72 Inter, sans-serif;
-        }
-
-        .legal-dialog-content .legal-meta {
-            margin: 0 0 12px;
-            color: #6b7280;
-            font-size: 12px;
-        }
-
-        .legal-dialog-content .legal-intro {
-            margin: 0 0 20px;
-            padding: 12px 14px;
-            border-left: 3px solid #3d64cf;
-            background: rgba(61, 100, 207, 0.06);
-        }
-
-        .legal-dialog-content h3 {
-            margin: 20px 0 7px;
-            font-size: 15px;
-            line-height: 1.4;
-        }
-
-        .legal-dialog-content p {
-            margin: 0;
+            overflow: hidden;
+            border: 1px solid var(--border-color, #dde4ed);
+            border-radius: 18px;
+            background: var(--card-background, #fff);
+            color: var(--text-color, #27313b);
+            box-shadow: 0 20px 70px rgba(15, 23, 42, .2);
         }
 
         body.dark-theme .legal-dialog {
-            border-color: rgba(255, 255, 255, 0.12);
-            background: #202428;
-            color: #e7ebef;
+            --accent-ink: color-mix(in srgb, var(--theme-color, #315ec9) 50%, white);
         }
 
-        body.dark-theme .legal-dialog-header {
-            border-bottom-color: rgba(255, 255, 255, 0.1);
+        .legal-dialog[open] {
+            display: flex;
+            flex-direction: column;
         }
 
-        body.dark-theme .legal-dialog-close {
-            background: rgba(255, 255, 255, 0.09);
+        .legal-dialog::backdrop {
+            background: rgba(15, 23, 42, .36);
+            backdrop-filter: blur(3px);
         }
 
-        body.dark-theme .legal-dialog-content .legal-meta {
-            color: #aeb7c0;
+        .legal-dialog-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-color, #dde4ed);
         }
 
-        body.dark-theme .legal-dialog-content .legal-intro {
-            border-left-color: #88a7ff;
-            background: rgba(136, 167, 255, 0.08);
+        .legal-dialog-header h2 {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .legal-dialog-header button {
+            min-height: 38px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 10px;
+            font: 600 15px/1.3 Inter, sans-serif;
+            background: transparent;
+            color: var(--legal-muted);
+            cursor: pointer;
+            transition: background-color .16s ease, color .16s ease;
+        }
+
+        .legal-dialog-header button:hover,
+        .legal-dialog-header button[aria-pressed="true"] {
+            background: var(--legal-tint);
+            color: var(--accent-ink, var(--theme-color, #315ec9));
+        }
+
+        .legal-dialog-header .legal-dialog-close {
+            flex: 0 0 38px;
+            margin-left: auto;
+            padding: 0;
+            font: 24px/1 Arial, sans-serif;
+        }
+
+        .legal-dialog-content {
+            flex: 1;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 20px 28px 30px;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .legal-dialog-content p { margin: 0; }
+        .legal-dialog-content .legal-meta {
+            margin-bottom: 12px;
+            color: var(--legal-muted);
+            font-size: 13px;
+        }
+
+        .legal-dialog-content .legal-intro {
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: var(--legal-tint);
+        }
+
+        .legal-dialog-content h3 {
+            margin: 22px 0 6px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .legal-dialog[open], .legal-dialog[open]::backdrop,
+            .legal-dialog-content > * { animation: legal-fade .16s ease-out; }
+            @keyframes legal-fade { from { opacity: 0; } }
         }
 
         body.dark-theme .public-compliance-footer {
@@ -347,12 +353,17 @@
         @media (max-width: 640px) {
             .public-compliance-footer {
                 padding: 4px 8px 6px;
-                font-size: 9px;
+                font-size: 11px;
             }
 
-
             .legal-dialog-header {
-                padding: 14px 16px;
+                padding: 10px;
+                gap: 2px;
+            }
+
+            .legal-dialog-header button {
+                padding-inline: 8px;
+                font-size: clamp(12px, 3.7vw, 14px);
             }
 
             .legal-dialog-content {
@@ -440,14 +451,16 @@
     })();
 </script>
 <footer class="public-compliance-footer" id="publicComplianceFooter" hidden>
-    <span><a href="#/shop" id="pricingLabel">定价</a> · <button type="button" class="legal-link" data-legal-doc="terms" id="termsLabel">服务条款</button> · <button type="button" class="legal-link" data-legal-doc="privacy" id="privacyLabel">隐私政策</button> · <span id="supportLabel">客服</span>：<a href="mailto:admin@zinc.run">admin@zinc.run</a></span>
+    <span><a href="#/shop" id="pricingLabel">定价</a> · <button type="button" class="legal-link" data-legal-doc="terms" id="termsLabel">服务条款</button> · <button type="button" class="legal-link" data-legal-doc="privacy" id="privacyLabel">隐私政策</button> · <span id="supportLabel">联系</span>：<a href="mailto:admin@zinc.run">admin@zinc.run</a></span>
 </footer>
 <dialog class="legal-dialog" id="legalDialog" aria-labelledby="legalDialogTitle">
     <div class="legal-dialog-header">
         <h2 id="legalDialogTitle"></h2>
+        <button type="button" data-legal-doc="terms" aria-controls="legalDialogContent"></button>
+        <button type="button" data-legal-doc="privacy" aria-controls="legalDialogContent"></button>
         <button type="button" class="legal-dialog-close" id="legalDialogClose" aria-label="关闭" title="关闭">&times;</button>
     </div>
-    <div class="legal-dialog-content" id="legalDialogContent"></div>
+    <div class="legal-dialog-content" id="legalDialogContent" tabindex="0" aria-labelledby="legalDialogTitle" role="region"></div>
 </dialog>
 <script>
     (() => {
@@ -460,7 +473,7 @@
 
         const legalCopy = {
             'zh-CN': {
-                pricing: '定价', termsTitle: '服务条款', privacyTitle: '隐私政策', support: '客服', close: '关闭', effective: '生效日期：2026年9月23日',
+                pricing: '定价', termsTitle: '服务条款', privacyTitle: '隐私政策', support: '联系', close: '关闭', effective: '生效日期：2026年9月23日',
                 termsIntro: '本条款适用于您购买和使用 ZINC 数字网络连接服务。创建账户、下单或使用服务，即表示您同意本条款及隐私政策。',
                 terms: [
                     ['1. 账户与资格', '您应具备订立合同的法律能力，并提供准确的账户和账单信息。您需妥善保管账户凭据，并对账户下的活动负责；未经书面许可，不得公开分享、转售或转让订阅链接和访问凭据。'],
@@ -484,7 +497,7 @@
                 ]
             },
             'en-US': {
-                pricing: 'Pricing', termsTitle: 'Terms of Service', privacyTitle: 'Privacy Policy', support: 'Support', close: 'Close', effective: 'Effective date: September 23, 2026',
+                pricing: 'Pricing', termsTitle: 'Terms of Service', privacyTitle: 'Privacy Policy', support: 'Contact', close: 'Close', effective: 'Effective date: September 23, 2026',
                 termsIntro: 'These Terms govern your purchase and use of ZINC digital network connectivity services. By creating an account, placing an order, or using the service, you agree to these Terms and the Privacy Policy.',
                 terms: [
                     ['1. Accounts and eligibility', 'You must have legal capacity to contract and provide accurate account and billing information. You are responsible for your credentials and account activity. Subscription links and access credentials may not be publicly shared, resold, or transferred without written permission.'],
@@ -524,7 +537,14 @@
             const sections = isTerms ? copy.terms : copy.privacy;
 
             dialogTitle.textContent = title;
+            dialog.querySelectorAll('[data-legal-doc]').forEach(button => {
+                const name = button.dataset.legalDoc;
+                button.textContent = copy[name + 'Title'];
+                button.setAttribute('aria-pressed', String(name === activeDocument));
+                button.autofocus = name === activeDocument;
+            });
             dialogContent.replaceChildren();
+            dialogContent.scrollTop = 0;
             const meta = document.createElement('p');
             meta.className = 'legal-meta';
             meta.textContent = copy.effective;
@@ -554,12 +574,13 @@
 
         };
 
-        document.querySelectorAll('[data-legal-doc]').forEach(button => {
-            button.addEventListener('click', () => {
-                activeDocument = button.dataset.legalDoc;
-                renderDocument();
-                dialog.showModal();
-            });
+        document.addEventListener('click', event => {
+            const name = event.target.closest('button[data-legal-doc]')?.dataset.legalDoc;
+            if (name !== 'terms' && name !== 'privacy') return;
+            if (dialog.open && activeDocument === name) return;
+            activeDocument = name;
+            renderDocument();
+            if (!dialog.open) dialog.showModal();
         });
         closeButton.addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', event => {
@@ -575,7 +596,10 @@
 
         updateFooter();
         renderLabels();
-        window.addEventListener('hashchange', updateFooter);
+        window.addEventListener('hashchange', () => {
+            if (dialog.open) dialog.close();
+            updateFooter();
+        });
         window.addEventListener('languageChanged', renderLabels);
         new MutationObserver(renderLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     })();

@@ -17,7 +17,10 @@
             <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="gift-card-form content-skeleton-block"></div>
           </div>
           <div class="profile-card">
-            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
+            <div class="card-header">
+              <div class="skeleton-title content-skeleton-block"></div>
+              <div class="skeleton-legal content-skeleton-block"></div>
+            </div>
             <div v-for="i in 3" :key="i" class="setting-item">
               <div class="setting-icon content-skeleton-block"></div>
               <div class="setting-info content-skeleton-block"></div>
@@ -80,7 +83,12 @@
           </div>
 
           <div class="profile-card preferences-card">
-            <div class="card-header"><h3>{{ $t('profile.accountSettings') }}</h3></div>
+            <div class="card-header">
+              <h3>{{ $t('profile.accountSettings') }}</h3>
+              <button type="button" class="action-btn" data-legal-doc="terms" aria-haspopup="dialog" aria-controls="legalDialog">
+                <IconFileText :size="18" aria-hidden="true" />{{ $t('profile.termsAndPrivacy') }}
+              </button>
+            </div>
             <div class="settings-content">
               <div class="setting-item">
                 <span class="setting-icon"><IconBell :size="19"/></span>
@@ -447,7 +455,7 @@ import { formatDate } from '@/utils/formatters';
 
 import {
 
-  IconBell, IconCoins, IconTransferVertical, IconWallet,
+  IconBell, IconFileText, IconCoins, IconTransferVertical, IconWallet,
   IconAlertTriangle,
 
   IconLock,
@@ -1355,6 +1363,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
 .subscription-url { font-size: 13px; line-height: 19px; word-break: break-all; user-select: all; }
 .profile-skeleton {
   .content-skeleton-block { background-color: var(--content-skeleton-color); }
+  .skeleton-legal { width: 108px; height: 36px; }
   .skeleton-title { width: 8rem; height: 24px; }
   .setting-info { max-width: 12rem; margin-right: auto; height: 42px; }
   .skeleton-toggle { width: 46px; height: 24px; border-radius: 12px; }

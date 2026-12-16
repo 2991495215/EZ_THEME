@@ -139,6 +139,7 @@ try {
         return clear.call(window, id);
       };
     }
+    window.noticeTimerCount = () => noticeTimers.size;
     window.tickNoticeRotation = (id = window.noticeRotationId) => noticeTimers.get(id)?.();
   });
   await context.route('**/*', async route => {
@@ -277,6 +278,7 @@ try {
           return route.fulfill({ status: 503, json: { message: 'Dashboard retry check' } });
         }
         data = { plan: dashboardVersion === 0 ? null : { ...plan, name: 'Dashboard plan ' + dashboardVersion },
+          expired_at: dashboardVersion === 2 ? Math.floor(Date.now() / 1000) + 864000 : null,
           online_count: 0, device_limit: 5, transfer_enable: dashboardVersion === 4 ? 0 : 1000000000,
           u: 100000000, d: 100000000, subscribe_url: subscriptionUrls[0], subscribe_urls: [...subscriptionUrls.slice(1), subscriptionUrls[0]] };
       }
@@ -556,7 +558,7 @@ try {
       });
     });
   };
-  await checkShopHeading();
+  assert(await page.locator('.side-page-title').isHidden());
   await toggleSidebar.click();
   await sidebar.waitFor();
   assert.deepEqual(await sidebar.locator('section:first-child a').evaluateAll(links => links.map(a => a.hash)),
@@ -568,8 +570,21 @@ try {
     const logo = document.querySelector('.site-logo').getBoundingClientRect();
     return [logo.left - toggle.right, logo.top - toggle.top, logo.bottom - toggle.bottom];
   }), [8, 0, 0]);
+  await page.locator('.side-page-title').waitFor();
   await checkShopHeading();
   assert.equal(await sidebar.locator('a[href$="/more"]').count(), 0);
+  const checkShopSelection = async () => {
+    const selected = sidebar.locator('.side-link.selected');
+    assert.equal(await selected.getAttribute('href'), '#/shop');
+    assert(await sidebar.locator('.side-selection').evaluate(el => {
+      const current = el.parentElement.querySelector('.selected');
+      const rect = el.getBoundingClientRect();
+      const link = current.getBoundingClientRect();
+      return rect.height > 0 && rect.y === link.y && rect.height === link.height;
+    }));
+  };
+  await sidebar.locator('a[href$="/dashboard"]').hover();
+  await checkShopSelection();
   const guestPrompt = page.locator('.login-prompt[open]');
   const shopTitle = await page.title();
   const shopUrl = page.url();
@@ -577,15 +592,17 @@ try {
   await guestPrompt.getByText('需要登录').waitFor();
   assert.equal(page.url(), shopUrl);
   assert.equal(await page.title(), shopTitle);
+  await checkShopSelection();
   await page.keyboard.press('Escape');
   await guestPrompt.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 390, height: 800 });
-  await checkShopHeading();
+  assert(await page.locator('.side-page-title').isHidden());
   assert(await sidebar.isHidden() && await page.locator('.nav-item[href$="/more"]').isVisible());
   const mobileLeft = await page.locator('.shop-container').evaluate(el => el.getBoundingClientRect().left);
   await toggleSidebar.click();
   await sidebar.waitFor();
   assert(await sidebar.evaluate(el => el.matches(':modal') && el.offsetWidth < innerWidth));
+  await checkShopSelection();
   assert.equal(await page.locator('.shop-container').evaluate(el => el.getBoundingClientRect().left), mobileLeft);
   await sidebar.locator('a[href$="/orders"]').click();
   await guestPrompt.waitFor();
@@ -614,9 +631,8 @@ try {
     assert.equal(await page.locator('.shop-container').evaluate(el => getComputedStyle(el).paddingBottom), '0px');
     assert(await page.evaluate(() => {
       const scroller = document.body.getBoundingClientRect();
-      const header = document.querySelector('.static-layout').getBoundingClientRect();
-      return scroller.top >= header.bottom && scroller.height < innerHeight && document.scrollingElement.scrollHeight <= innerHeight;
-    }), 'mobile scroll area must start below the header to avoid collapsing browser controls');
+      return scroller.top === 0 && scroller.height < innerHeight && document.scrollingElement.scrollHeight <= innerHeight;
+    }), 'scroll content to the top while keeping a separate mobile scroller');
     await page.locator('.period-tag').nth(1).click();
     const purchase = page.locator('.btn-purchase').first();
     await purchase.scrollIntoViewIfNeeded();
@@ -632,11 +648,19 @@ try {
     assert.equal(await page.evaluate(() => document.body.scrollTop), shopScroll);
     assert(await page.locator('.period-tag').nth(1).evaluate(el => el.classList.contains('active')));
     await page.evaluate(() => document.body.scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => document.body.scrollTop > 0);
+    assert(await page.locator('.static-layout').evaluate(el => {
+      const logo = el.querySelector('.site-logo').getBoundingClientRect();
+      const tools = el.querySelector('.top-toolbar').getBoundingClientRect();
+      const gap = document.elementFromPoint((logo.right + tools.left) / 2, logo.top + logo.height / 2);
+      return el.getBoundingClientRect().top === 0 && logo.top > 0 && tools.top > 0 &&
+        !el.contains(gap) && getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)';
+    }), 'floating controls stay visible and leave the gap interactive');
     await page.waitForFunction(() => document.querySelector('#privacyLabel').getBoundingClientRect().bottom
       < document.querySelector('.slide-tabs-container').getBoundingClientRect().top);
     assert.equal(await page.locator('#pricingLabel').getAttribute('href'), '#/shop');
     for (const name of ['terms', 'privacy']) {
-      await page.locator('[data-legal-doc=' + name + ']').click();
+      await page.locator('#' + name + 'Label').click();
       await page.locator('.legal-dialog[open]').waitFor();
       await page.locator('.legal-dialog-close').click();
     }
@@ -672,12 +696,16 @@ try {
   await navigate('/nodes');
   const progress = page.locator('.route-progress');
   await progress.waitFor({ timeout: 4000 });
-  const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width);
+  const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width / innerWidth);
   const startWidth = await progressWidth();
   await page.waitForTimeout(250);
   const midWidth = await progressWidth();
-  await page.waitForTimeout(250);
-  assert(startWidth < midWidth && midWidth < await progressWidth(), 'progress must keep advancing while waiting');
+  await page.waitForTimeout(400);
+  const halfWidth = await progressWidth();
+  assert(startWidth < midWidth && midWidth < halfWidth && halfWidth > .45, 'progress should glide past halfway');
+  await page.waitForTimeout(700);
+  const waitingWidth = await progressWidth();
+  assert(waitingWidth > Math.max(halfWidth, .70) && waitingWidth < .96, 'slow routes should coast near three quarters');
   nodeChunk.release();
   nodeChunk = undefined;
   await checkSkeleton('.nodes-content.content-skeleton');
@@ -754,16 +782,25 @@ try {
   await page.locator('.plan-card').waitFor();
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert.equal(requests.filter(url => url.includes('/guest/plan/fetch')).length, 1);
-  const nodeFilter = page.locator('.node-filter select');
+  const nodeFilter = page.locator('.node-filter-trigger');
   for (const [filter, id, labels] of [[filters.first(), '1', ['美国S12', '美国S16']], [filters.last(), '908', ['美国S16', '香港S1']]]) {
     await filter.click();
     await page.locator('.plan-nodes-btn').click();
     await page.waitForURL('**/#/nodes?plan=' + id);
     await nodeFilter.waitFor();
-    assert.equal(await nodeFilter.inputValue(), id);
+    assert.equal(await nodeFilter.getAttribute('value'), id);
     if (id === '1') assert(await firstNode.evaluate(el => el === document.querySelector('.node-name')), 'returning to nodes must reuse the list');
     assert.deepEqual((await page.locator('.node-name').allInnerTexts()).map(name => name.trim()), labels);
-    await nodeFilter.selectOption('');
+    await nodeFilter.click();
+    const menu = page.locator('.node-plan-menu');
+    assert.equal(await menu.locator('[aria-checked="true"]').getAttribute('value'), id);
+    assert.equal(await menu.locator('[aria-checked="true"] strong').innerText(), String(labels.length));
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert(await nodeFilter.evaluate(el => el === document.activeElement));
+    await nodeFilter.click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
     await page.waitForURL('**/#/nodes');
     await page.locator('.node-name').nth(2).waitFor();
     assert.equal(await page.locator('.node-name').count(), 3);
@@ -775,7 +812,7 @@ try {
   console.log('PASS: plan node lists filter by membership, reuse the guest cache and preserve selection');
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
-  assert.equal(await nodeFilter.inputValue(), '');
+  assert.equal(await nodeFilter.getAttribute('value'), '');
   assert.equal(requests.filter(url => url.includes('/guest/server/fetch')).length, 1);
   planVersion = 2;
   await page.evaluate(() => { window.testNow += 31000; });
@@ -809,6 +846,9 @@ try {
   const tabPosition = () => moreTab.evaluate(el => [el.offsetLeft, el.offsetWidth]);
   await page.locator('.more-link[href$="/docs"]').waitFor();
   assert.equal(await page.locator('.more-link[href$="/docs"] .more-copy span').textContent(), '查找使用指南与常见问题');
+  assert.deepEqual(await page.locator('.more-group').evaluateAll(groups => groups.map(group => [
+    group.querySelector('h2').innerText, ...Array.from(group.querySelectorAll('a strong'), title => title.innerText)
+  ])), [['个人中心', '订单', '流量', '邀请'], ['帮助支持', '文档', '工单'], ['账号设置', '账号']]);
   const morePosition = await tabPosition();
   await page.locator('.more-link[href$="/docs"]').click();
   await page.waitForURL('**/#/docs');
@@ -841,12 +881,28 @@ try {
   await page.locator('.notice-item .btn-notice').nth(1).click();
   await page.locator('.notice-modal-overlay[open]').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
   assert.equal(await guestPrompt.count(), 0);
+  assert.equal(await page.evaluate(() => window.noticeTimerCount()), 0, 'no rotation timer while reading a notice');
   await page.keyboard.press('Escape');
   await page.locator('.notice-modal-overlay').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.noticeTimerCount()), 1);
   await navigate('/more');
-  await page.locator('.more-heading').waitFor();
+  await page.locator('.more-link').first().waitFor();
+  assert(await page.locator('.side-page-title').isHidden());
   assert.equal(await page.locator('.content-area h1').count(), 1, 'More keeps a single heading in both navigation modes');
-  console.log('PASS: guests can open published notices without signing in');
+  assert.equal(await page.evaluate(() => window.noticeTimerCount()), 0, 'cached dashboard must stop rotating');
+  const releasePopup = holdSkeletonRequest(url => url.pathname.endsWith('/guest/notice/fetch'), [
+    { id: 82, title: 'Delayed popup', content: 'Background response', tags: ['弹窗'] }
+  ]);
+  const popupRequest = page.waitForRequest('**/guest/notice/fetch*');
+  await navigate('/dashboard');
+  const delayedRequest = await popupRequest;
+  await navigate('/more');
+  await page.locator('.more-link').first().waitFor();
+  releasePopup();
+  await (await delayedRequest.response()).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('popup_notice_shown_82')), null, 'a hidden page cannot acknowledge a popup');
+  console.log('PASS: guest notices, rotation cleanup and delayed popup');
   await page.locator('.more-link[href$="/profile"]').click();
   await guestPrompt.getByText('立即登录').waitFor();
   assert.equal(new URL(page.url()).hash, '#/more');
@@ -976,6 +1032,8 @@ try {
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
   dashboardVersion = 2;
+  const releaseLateInfo = holdSkeletonRequest(url => url.pathname === '/api/v1/user/info');
+  const lateInfo = page.waitForRequest('**/user/info*');
   holdDashboard = true;
   dashboardRefresh = new Promise(resolve => { releaseDashboard = resolve; });
   const refreshRequested = page.waitForRequest(request => new URL(request.url()).pathname === '/api/v1/user/getSubscribe');
@@ -987,6 +1045,13 @@ try {
   holdDashboard = false;
   releaseDashboard();
   await page.getByText('Dashboard plan 2', { exact: true }).waitFor();
+  const validity = page.locator('.plan-validity');
+  const datedPlan = await validity.innerText();
+  assert.match(datedPlan, /到期/);
+  await lateInfo;
+  releaseLateInfo();
+  await overview.locator('.account-balance strong').filter({ hasText: '2.00' }).waitFor();
+  assert.equal(await validity.innerText(), datedPlan, 'a late account response without expired_at must not turn a dated subscription into a permanent one');
   await page.evaluate(() => { window.testNow += 16000; });
   const releaseRefresh = holdSkeletonRequest(url => url.pathname.endsWith('/guest/server/fetch'));
   const refreshingNodes = page.waitForRequest('**/guest/server/fetch*');
@@ -1016,6 +1081,9 @@ try {
   await page.getByText('Dashboard plan 4', { exact: true }).waitFor();
   assert.equal(await page.locator('.traffic-amount strong').first().textContent(), '0 B', 'zero quota must replace cached traffic');
   assert.equal(await page.locator('.traffic-track > div').evaluate(el => el.style.width), '0%');
+  // Hovering the copy confirmation pauses its timer and covers the theme control.
+  await page.mouse.move(0, 0);
+  await page.locator('.toast-content').filter({ hasText: '订阅链接已复制到剪贴板' }).first().waitFor({ state: 'hidden' });
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   for (let attempt = 0; attempt < 3 && !(await page.locator('body.dark-theme').count()); attempt++) {
     await page.locator('.theme-toggle').click();
@@ -1136,6 +1204,8 @@ try {
   machine.machine.traffic_quota.next_reset_date = null;
   await page.setViewportSize({ width: 375, height: 640 });
   await page.locator('.node-detail-modal-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
+  // The toolbar now follows the page. Test overlap with its avatar on screen.
+  await page.evaluate(() => { document.body.scrollTop = 0; });
   assert(await page.locator('.modal-close-btn').evaluate(btn => {
     const rect = btn.getBoundingClientRect();
     const avatar = document.querySelector('.user-avatar-container').getBoundingClientRect();
@@ -1164,7 +1234,7 @@ try {
   await changeLanguage('English');
   await page.getByText('Current exit IP check', { exact: true }).waitFor();
   assert.equal(await page.locator('#termsLabel').textContent(), 'Terms of Service');
-  await page.locator('[data-legal-doc=terms]').click();
+  await page.locator('#termsLabel').click();
   await page.getByRole('heading', { name: 'Terms of Service', exact: true }).waitFor();
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.legal-dialog').innerText()));
   await page.locator('.legal-dialog-close').click();
@@ -1215,7 +1285,10 @@ try {
     await page.setViewportSize(viewport);
     const initialLayout = await noticeLayout();
     const initialTopInset = await noticeTopInset();
-    assert(await previousNotice.isDisabled());
+    await previousNotice.click();
+    await noticeModal.getByRole('heading', { name: 'Next notice', exact: true }).waitFor();
+    await nextNotice.click();
+    await noticeModal.getByRole('heading', { name: '服务器购买建议', exact: true }).waitFor();
     for (const button of [previousNotice, nextNotice]) {
       assert(await button.isVisible());
       const { x, y, width, height } = await button.boundingBox();
@@ -1228,7 +1301,6 @@ try {
     assert.deepEqual(await noticeLayout(), initialLayout, 'longer notice must keep dialog and footer in place');
     assert.equal(await noticeTopInset(), initialTopInset, 'heading and paragraph must start at the same inset');
     assert(await noticeBody.evaluate(body => { body.scrollTop = body.scrollHeight; return body.scrollTop > 0; }));
-    assert(await nextNotice.isDisabled());
     await previousNotice.click();
     await noticeModal.getByRole('heading', { name: '服务器购买建议', exact: true }).waitFor();
     assert.deepEqual(await noticeLayout(), initialLayout);
@@ -1267,10 +1339,16 @@ try {
       style.overflow === 'hidden' && el.clientHeight === 2 * parseFloat(style.lineHeight);
   }), 'keep the body intact when its first heading only partly matches the title, limited to two lines');
   await page.waitForFunction(() => window.noticeSlideDistances.length === 2);
+  await page.evaluate(() => window.tickNoticeRotation());
+  await page.locator('.notice-item .notice-title').getByText('服务器购买建议', { exact: true }).waitFor();
+  await page.waitForFunction(() => window.noticeSlideDistances.length === 4);
   const oldRotation = await page.evaluate(() => window.noticeRotationId);
   await page.locator('.notice-item .btn-notice').first().click();
-  await page.waitForFunction(() => window.noticeSlideDistances.length === 4);
-  assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, 1, 1]);
+  await page.locator('.notice-item .notice-title').getByText('Next notice', { exact: true }).waitFor();
+  await page.waitForFunction(() => window.noticeSlideDistances.length === 6);
+  await page.locator('.notice-item .btn-notice').last().click();
+  await page.waitForFunction(() => window.noticeSlideDistances.length === 8);
+  assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, -1, -1, 1, 1, -1, -1]);
   assert.notEqual(await page.evaluate(() => window.noticeRotationId), oldRotation, 'manual navigation must start a fresh interval');
   await page.evaluate(id => window.tickNoticeRotation(id), oldRotation);
   assert.equal(await page.locator('.notice-item .notice-title').last().textContent(), '服务器购买建议');
@@ -1395,6 +1473,19 @@ try {
   releaseGoogleStatus();
   await googleConnect.waitFor();
   assert.equal(await telegramTop(), initialTelegramTop, 'Google status must not move the Telegram row');
+  const legalEntry = page.getByRole('button', { name: '条款与隐私' });
+  const reader = page.locator('#legalDialog[open]');
+  const legalContent = reader.locator('#legalDialogContent');
+  await legalEntry.click();
+  await reader.getByRole('button', { name: '服务条款', pressed: true }).waitFor();
+  assert.equal(await legalContent.locator('h3').count(), 8);
+  await legalContent.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await reader.getByRole('button', { name: '隐私政策' }).click();
+  assert.equal(await legalContent.locator('h3').count(), 7);
+  assert.equal(await legalContent.evaluate(el => el.scrollTop), 0);
+  await page.keyboard.press('Escape');
+  await reader.waitFor({ state: 'hidden' });
+  assert(await legalEntry.evaluate(el => el === document.activeElement));
   const bindingUrl = 'https://oauth.telegram.org/auth?state=binding';
   await page.route(bindingUrl, route => route.fulfill({ contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(origin + '#/profile?telegram_binding=ready') + ')</script>' }));
   for (const action of ['start', 'finish']) {

@@ -405,7 +405,7 @@ const fetchKnowledge = async () => {
 
     if ($toast) {
 
-      $toast.error(error.value);
+      $toast.showToast.error(error.value);
 
     }
 

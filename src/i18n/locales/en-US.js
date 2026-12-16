@@ -516,6 +516,7 @@ export default {
         expiredAt: 'Expiry Date',
         notifications: 'Notification Settings',
         accountSettings: 'Account Settings',
+        termsAndPrivacy: 'Terms & Privacy',
         expireRemind: 'Expiry Reminder',
         trafficRemind: 'Traffic Reminder',
         autoRenewal: 'Auto Renewal',

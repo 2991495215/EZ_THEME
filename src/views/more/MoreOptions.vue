@@ -1,28 +1,28 @@
 <template>
   <div class="more-container">
     <div class="more-inner">
-      <header class="more-intro">
-        <h1 class="more-heading">{{ t('menu.more') }}</h1>
-        <p>{{ t('pageIntro.More') }}</p>
-      </header>
-      <div class="more-grid">
-        <component v-for="item in items" :key="item.id"
-          :is="item.path ? 'router-link' : 'a'" class="more-link" :style="{ '--accent': item.color }"
-          v-bind="item.path ? { to: { path: item.path, state: { fromMore: true } } } : { href: item.url }" :target="item.openInNewTab ? '_blank' : undefined"
-          :rel="item.openInNewTab ? 'noopener noreferrer' : undefined">
-          <span class="more-icon" aria-hidden="true">
-            <span v-if="item.svgIcon" class="custom-icon" v-html="item.svgIcon"></span>
-            <component v-else :is="item.icon" :size="22" :stroke-width="1.8" />
-          </span>
-          <span class="more-copy">
-            <strong>{{ item.title }}</strong>
-            <span v-if="item.description">{{ item.description }}</span>
-          </span>
-          <span class="more-arrow" aria-hidden="true">
-            <component :is="item.path ? IconChevronRight : IconArrowUpRight" :size="16" />
-          </span>
-        </component>
-      </div>
+      <section v-for="group in groups" :key="group.id" class="more-group" :class="'more-' + group.id"
+               :aria-labelledby="'more-title-' + group.id">
+        <h2 :id="'more-title-' + group.id">{{ group.title }}</h2>
+        <div class="more-grid">
+          <component v-for="item in group.items" :key="item.id"
+            :is="item.path ? 'router-link' : 'a'" class="more-link" :style="{ '--accent': item.color }"
+            v-bind="item.path ? { to: { path: item.path, state: { fromMore: true } } } : { href: item.url }" :target="item.openInNewTab ? '_blank' : undefined"
+            :rel="item.openInNewTab ? 'noopener noreferrer' : undefined">
+            <span class="more-icon" aria-hidden="true">
+              <span v-if="item.svgIcon" class="custom-icon" v-html="item.svgIcon"></span>
+              <component v-else :is="item.icon" :size="22" :stroke-width="1.8" />
+            </span>
+            <span class="more-copy">
+              <strong>{{ item.title }}</strong>
+              <span v-if="item.description">{{ item.description }}</span>
+            </span>
+            <span class="more-arrow" aria-hidden="true">
+              <component :is="item.path ? IconChevronRight : IconArrowUpRight" :size="16" />
+            </span>
+          </component>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -50,43 +50,53 @@ const customIcons = {
   IconMailForward, IconChevronRight, IconServer, IconMessages, IconChartBar, IconWallet, IconUserPlus
 };
 
-const items = computed(() => {
+const groups = computed(() => {
   const link = (id, icon, color, title, path = '/' + id) => ({
     id, path, icon, color, title: t(title), description: t('pageIntro.' + router.resolve(path).name)
   });
   const custom = MORE_PAGE_CONFIG.enableCustomCards ? MORE_PAGE_CONFIG.customCards.map(card => ({
     ...card, icon: customIcons[card.icon] || IconArrowUpRight, color: '#7755ed'
   })) : [];
+  const group = (id, items, title = 'menu.groups.' + id) => ({
+    id, title: t(title), items: items.filter(item => item && (!item.path || !topNav.includes(item.id)))
+  });
   return [
-    link('nodes', IconServer, '#1477ee', 'menu.nodes'),
-    link('orders', IconReceipt, '#db650c', 'menu.orders'),
-    TRAFFICLOG_CONFIG.enableTrafficLog && link('traffic', IconChartBar, '#009764', 'menu.traffic', '/trafficlog'),
-    isXiaoV2board() && link('wallet', IconWallet, '#7654ef', 'menu.wallet', '/wallet/deposit'),
-    link('invite', IconUserPlus, '#7654ef', 'menu.invite'),
-    link('docs', IconFileText, '#087f96', 'menu.docs'),
-    link('tickets', IconHeadset, '#3665de', 'menu.tickets', mobileTickets.value ? '/mobile/tickets' : '/tickets'),
-    link('profile', IconUser, '#3665de', 'menu.profile'),
-    ...custom
-  ].filter(item => item && (!item.path || !topNav.includes(item.id)));
+    group('services', [link('nodes', IconServer, '#1477ee', 'menu.nodes')]),
+    group('personal', [
+      link('orders', IconReceipt, '#db650c', 'menu.orders'),
+      TRAFFICLOG_CONFIG.enableTrafficLog && link('traffic', IconChartBar, '#009764', 'menu.traffic', '/trafficlog'),
+      isXiaoV2board() && link('wallet', IconWallet, '#7654ef', 'menu.wallet', '/wallet/deposit'),
+      link('invite', IconUserPlus, '#7654ef', 'menu.invite')
+    ]),
+    group('support', [
+      link('docs', IconFileText, '#087f96', 'menu.docs'),
+      link('tickets', IconHeadset, '#3665de', 'menu.tickets', mobileTickets.value ? '/mobile/tickets' : '/tickets')
+    ]),
+    group('account', [link('profile', IconUser, '#3665de', 'menu.profile')], 'profile.accountSettings'),
+    group('custom', custom, 'more.services')
+  ].filter(section => section.items.length);
 });
 </script>
 
 <style scoped lang="scss">
-.more-container { padding: 16px 20px 40px; }
-.more-inner { max-width: 1200px; margin-inline: auto; }
-.more-intro {
-  h1 { margin: 0; font-size: 25px; line-height: 32px; font-weight: 700; }
-  p { margin: 3px 0 22px; font-size: 13px; line-height: 19px; color: var(--secondary-text-color); }
+.more-container { padding: 8px 20px 40px; }
+.more-inner {
+  max-width: 1200px; margin-inline: auto;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 16px;
 }
-@media (min-width: 1100px) {
-  // Keep one heading in the page flow as the rail opens into the top gutter.
-  .more-intro { height: 90px; }
-  :global(.side-open .more-intro) { margin-top: -90px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .more-intro { transition: margin-top 300ms cubic-bezier(.2,.8,.2,1); }
+.more-group {
+  grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr;
+  h2 {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 10px;
+    font-size: 13px; line-height: 20px; font-weight: 600; color: var(--secondary-text-color);
+    &::after { content: ''; flex: 1; height: 1px; background: rgba(var(--text-color-rgb), .1); }
   }
 }
-.more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+@media (min-width: 905px) {
+  .more-support:has(+ .more-account) { grid-column: span 2; }
+  .more-support + .more-account { grid-column: span 1; }
+}
 .more-link {
   --ink: var(--accent);
   display: flex;
@@ -132,12 +142,15 @@ const items = computed(() => {
   width: 30px; height: 30px; border-radius: 50%;
   background: rgba(var(--text-color-rgb), .04); color: var(--secondary-text-color);
 }
-@media (max-width: 1100px) { .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 740px) {
-  .more-container { padding: 8px 12px 72px; }
-  .more-intro h1 { font-size: 23px; }
-  .more-intro p { margin: 3px 0 16px; font-size: 13px; }
-  .more-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 769px) and (max-width: 904px) {
+  .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .more-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) {
+  .more-container { padding: 0 0 72px; }
+  .more-inner { row-gap: 18px; }
+  .more-group h2 { margin: 0 2px 8px; font-size: 12px; }
+  .more-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .more-link { min-height: 68px; padding: 12px 14px; gap: 12px; border-radius: 16px; }
   .more-copy span { font-size: 12px; }
   .more-icon { width: 40px; height: 40px; border-radius: 12px; }
