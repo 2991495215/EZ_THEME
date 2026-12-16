@@ -87,6 +87,17 @@
             <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
             <span class="node-summary-count">{{ currentOnlineCount }}</span>
           </span>
+          <a
+            class="node-probe-link"
+            href="https://m.zinc.run"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="$t('site.openProbe')"
+          >
+            <IconExternalLink :size="16" />
+            <span>{{ $t('site.openProbe') }}</span>
+            <span class="probe-short">{{ $t('site.probeShort') }}</span>
+          </a>
           <div ref="filterRoot" class="node-filter" @focusout="leaveFilter">
             <button ref="filterTrigger" type="button" class="node-filter-trigger" :value="planId"
               aria-haspopup="menu" :aria-expanded="filterOpen" aria-controls="node-plan-options"
@@ -111,17 +122,6 @@
               </div>
             </Transition>
           </div>
-          <a
-            class="node-probe-link"
-            href="https://m.zinc.run"
-            target="_blank"
-            rel="noopener noreferrer"
-            :aria-label="$t('site.openProbe')"
-          >
-            <IconExternalLink :size="16" />
-            <span>{{ $t('site.openProbe') }}</span>
-            <span class="probe-short">{{ $t('site.probeShort') }}</span>
-          </a>
         </div>
 
         <div v-if="plansFailed || membershipMissing" class="node-filter-message" role="status">
@@ -159,7 +159,7 @@
             </div>
 
             <div class="node-tags">
-              <span class="node-tag rate-tag" v-if="showNodeRate">x{{ node.rate }}</span>
+              <span class="node-tag rate-tag" v-if="showNodeRate && node.rate != null && node.rate !== ''">x{{ node.rate }}</span>
               <span class="node-tag type-tag">{{ node.type }}</span>
               <span v-for="(tag, index) in node.tags" :key="index" class="node-tag">
                 {{ tag }}
@@ -246,7 +246,7 @@ import { fetchNodeMachine, fetchServerNodes } from '@/api/servers';
 
 
 import { NODES_CONFIG } from '@/utils/baseConfig';
-import { formatNodeName, formatNodeTags } from '@/utils/formatters';
+import { formatNodeName, formatNodeTags, nodeLabel } from '@/utils/formatters';
 
 import NodeDetailModal from '@/components/common/NodeDetailModal.vue';
 import { useAuthStore } from '@/stores';
@@ -364,7 +364,7 @@ const filteredNodes = computed(() => {
   return nodes.value.filter(node => node.plan_ids.some(id => String(id) === planId.value));
 });
 const displayNodes = computed(() => filteredNodes.value.map(node => ({
-  ...node, displayName: formatNodeName(translateContent(node.name)), tags: formatNodeTags(node)
+  ...node, displayName: formatNodeName(translateContent(nodeLabel(node, showNodeRate.value))), tags: formatNodeTags(node)
 })));
 
 const showNodeDetails = ref(NODES_CONFIG.showNodeDetails); 
@@ -538,7 +538,11 @@ onDeactivated(() => {
     height: 40px;
     border-radius: 10px;
     &:first-child { width: min(100%, 10rem); }
-    &:last-child { width: min(100%, 7rem); justify-self: end; }
+    &:nth-child(2) { width: 7rem; }
+    @media (max-width: 700px) {
+      &:first-child { width: min(100%, 3.5rem); }
+      &:nth-child(2) { width: 3.5rem; }
+    }
   }
 
   .node-item :is(.node-status, .node-flag, .skeleton-label, .node-host, .node-tag) {
@@ -748,7 +752,7 @@ onDeactivated(() => {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto 204px;
   align-items: center;
   gap: 12px;
   min-height: 40px;
@@ -757,7 +761,7 @@ onDeactivated(() => {
 
 .node-filter {
   position: relative;
-  grid-column: 2;
+  grid-column: 3;
   min-width: 0;
 }
 .node-summary-tag,
@@ -777,25 +781,21 @@ onDeactivated(() => {
 .node-filter-trigger {
   width: 100%;
   cursor: pointer;
-  justify-content: center;
   min-width: 0;
   padding: 0 12px;
-  border: 1px solid rgba(var(--theme-color-rgb), .2);
-  background: rgba(var(--theme-color-rgb), .065);
-  color: var(--accent-ink, var(--theme-color));
-  span { overflow: hidden; text-overflow: ellipsis; }
-  svg, strong { flex: none; }
-  &:hover, &[aria-expanded="true"] {
-    background: rgba(var(--theme-color-rgb), .11);
-    border-color: rgba(var(--theme-color-rgb), .36);
-  }
-  &[aria-expanded="true"] .filter-chevron { rotate: 180deg; }
+  border: 1px solid var(--border-color);
+  background: var(--card-background);
+  color: var(--text-color);
+  transition: border-color 150ms ease;
+  span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  svg, strong { flex: none; color: var(--secondary-text-color); }
+  &:hover, &[aria-expanded="true"] { border-color: rgba(var(--theme-color-rgb), .35); }
+  &[aria-expanded="true"] .filter-chevron { color: var(--theme-color); rotate: 180deg; }
   &:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
 }
 .node-plan-menu {
   position: absolute;
-  inset: calc(100% + 8px) auto auto 50%;
-  transform: translateX(-50%);
+  inset: calc(100% + 6px) 0 auto auto;
   box-sizing: border-box;
   width: min(264px, 100vw - 40px);
   max-height: min(390px, 100dvh - 260px);
@@ -834,9 +834,11 @@ onDeactivated(() => {
   &.plan-menu-leave-active { pointer-events: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .node-filter-trigger .filter-chevron { transition: rotate 180ms var(--motion-out); }
-  .plan-menu-enter-active, .plan-menu-leave-active { transition: opacity 150ms ease, translate 180ms var(--motion-out); }
-  .plan-menu-enter-from, .plan-menu-leave-to { opacity: 0; translate: 0 -5px; }
+  .node-filter-trigger .filter-chevron { transition: rotate 160ms ease; }
+  .plan-menu-enter-active { transition: opacity 130ms ease, clip-path 190ms cubic-bezier(.2, .6, .35, 1); }
+  .plan-menu-leave-active { transition: opacity 110ms ease, clip-path 130ms ease; }
+  .plan-menu-enter-from, .plan-menu-leave-to { opacity: 0; clip-path: inset(0 0 100% round 16px); }
+  .plan-menu-enter-to, .plan-menu-leave-from { clip-path: inset(-36px -44px -56px round 16px); }
 }
 .node-filter-message {
   text-align: center; font-size: 14px; color: var(--secondary-text-color); padding: 14px;
@@ -845,7 +847,7 @@ onDeactivated(() => {
 .node-summary-tag,
 .node-probe-link {
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(var(--theme-color-rgb), .2);
+  border: 1px solid var(--border-color);
   background-color: rgba(var(--card-background-rgb), .5);
 }
 .node-summary-tag {
@@ -853,9 +855,9 @@ onDeactivated(() => {
   color: var(--text-color);
 }
 .node-probe-link {
-  grid-column: 3;
+  grid-column: 2;
   justify-self: end;
-  color: rgb(var(--theme-color-rgb));
+  color: var(--secondary-text-color);
   text-decoration: none;
   transition: border-color .2s ease, background-color .2s ease;
   &:hover {
@@ -1726,7 +1728,7 @@ onDeactivated(() => {
 @media (max-width: 700px) {
   .node-summary-bar {
     gap: 6px;
-    grid-template-columns: minmax(0, 1fr) min(204px, 100% - 158px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto min(180px, 100% - 150px);
   }
   .node-summary-bar :is(.node-summary-tag, .node-filter-trigger, .node-probe-link) { gap: 4px; padding: 0 8px; font-size: 12px; }
   .node-summary-tag .summary-label { display: none; }
@@ -1735,7 +1737,7 @@ onDeactivated(() => {
   .node-probe-link .probe-short { display: inline; }
 }
 @media (max-width: 410px) {
-  .node-summary-bar { grid-template-columns: minmax(0, 1fr) min(198px, 100% - 136px) minmax(0, 1fr); }
+  .node-summary-bar { grid-template-columns: minmax(0, 1fr) auto min(170px, 100% - 124px); }
   .node-probe-link svg { display: none; }
 }
 @media (max-width: 375px) {

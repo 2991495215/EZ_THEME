@@ -8,37 +8,13 @@
 
     <div class="trafficlog-inner">
 
-      <!-- 欢迎卡片 -->
-
-      <div v-if="false" class="dashboard-card welcome-card">
-
-        <div class="card-header">
-
-          <h2 class="card-title">{{ $t('trafficLog.title') }}</h2>
-
+      <div v-if="loading || (!error && trafficData.length)" class="traffic-summary" :class="{ 'content-skeleton': loading }">
+        <div v-for="metric in usageSummary" :key="metric.label">
+          <span>{{ $t('trafficLog.' + metric.label) }}</span>
+          <strong v-if="!loading">{{ metric.bytes == null ? '—' : formatTraffic(metric.bytes) }}</strong>
+          <span v-else class="content-skeleton-block"></span>
         </div>
-
-        <div class="card-body">
-
-          <p>{{ $t('trafficLog.description') }}</p>
-
-          
-
-          <!-- 计算公式展示 -->
-
-          <div class="formula-card">
-
-            <div class="formula-title">{{ $t('trafficLog.formula') }}:</div>
-
-            <div class="formula-content">{{ $t('trafficLog.formulaContent') }}</div>
-
-          </div>
-
-        </div>
-
       </div>
-
-      
 
       <!-- 流量图表卡片 -->
 
@@ -62,12 +38,8 @@
 
           <!-- 加载状态 -->
 
-          <div v-if="loading" class="loading-container">
-
-            <div class="loading-spinner"></div>
-
-            <p>{{ $t('trafficLog.loadingTraffic') }}</p>
-
+          <div v-if="loading" class="traffic-chart chart-placeholder content-skeleton" role="status" :aria-label="$t('trafficLog.loadingTraffic')">
+            <div v-for="n in 5" :key="n" class="content-skeleton-block"></div>
           </div>
 
           
@@ -120,12 +92,10 @@
 
           <!-- 加载状态 -->
 
-          <div v-if="loading" class="loading-container">
-
-            <div class="loading-spinner"></div>
-
-            <p>{{ $t('trafficLog.loadingTraffic') }}</p>
-
+          <div v-if="loading" class="traffic-placeholder content-skeleton" role="status" :aria-label="$t('trafficLog.loadingTraffic')">
+            <div v-for="n in 5" :key="n" aria-hidden="true">
+              <span v-for="j in 6" :key="j" class="content-skeleton-block"></span>
+            </div>
           </div>
 
           
@@ -164,6 +134,22 @@
 
           <div v-else class="traffic-table-container">
 
+            <div class="traffic-compact">
+              <div class="traffic-columns"><span>{{ $t('trafficLog.date') }}</span><span>{{ $t('trafficLog.actualTraffic') }}</span><span>{{ $t('trafficLog.deductedTraffic') }}</span></div>
+              <details v-for="(item, index) in trafficData" :key="item.record_at + '-' + index">
+                <summary class="traffic-columns">
+                  <span>{{ formatDate(item.record_at) }}</span>
+                  <span>{{ formatTraffic(Number(item.u) + Number(item.d)) }}</span>
+                  <strong>{{ formatTraffic((Number(item.u) + Number(item.d)) * Number(item.server_rate)) }}</strong>
+                  <IconChevronDown :size="15" />
+                </summary>
+                <div class="traffic-breakdown">
+                  <span>{{ $t('trafficLog.uploadTraffic') }}<b>{{ formatTraffic(item.u) }}</b></span>
+                  <span>{{ $t('trafficLog.downloadTraffic') }}<b>{{ formatTraffic(item.d) }}</b></span>
+                  <span>{{ $t('trafficLog.serverRate') }}<b>×{{ item.server_rate }}</b></span>
+                </div>
+              </details>
+            </div>
             <table class="traffic-table">
 
               <thead>
@@ -196,11 +182,11 @@
 
                   <td><span class="cell-label">{{ $t('trafficLog.downloadTraffic') }}</span>{{ formatTraffic(item.d) }}</td>
 
-                  <td><span class="cell-label">{{ $t('trafficLog.totalTraffic') }}</span>{{ formatTraffic(item.u + item.d) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.totalTraffic') }}</span>{{ formatTraffic(Number(item.u) + Number(item.d)) }}</td>
 
                   <td><span class="cell-label">{{ $t('trafficLog.serverRate') }}</span>{{ item.server_rate }}x</td>
 
-                  <td><span class="cell-label">{{ $t('trafficLog.deductedTraffic') }}</span>{{ formatTraffic((item.u + item.d) * parseFloat(item.server_rate)) }}</td>
+                  <td><span class="cell-label">{{ $t('trafficLog.deductedTraffic') }}</span>{{ formatTraffic((Number(item.u) + Number(item.d)) * parseFloat(item.server_rate)) }}</td>
 
                 </tr>
 
@@ -224,11 +210,11 @@
 
 <script setup>
 
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { IconAlertCircle, IconFileOff } from '@tabler/icons-vue';
+import { IconAlertCircle, IconFileOff, IconChevronDown } from '@tabler/icons-vue';
 
 import { getTrafficLog } from '@/api/trafficLog';
 
@@ -257,6 +243,25 @@ use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer
 
 
 const trafficData = ref([]);
+const today = ref(new Date().setHours(0, 0, 0, 0));
+const refreshDay = () => { today.value = new Date().setHours(0, 0, 0, 0); };
+const usageSummary = computed(() => {
+  const start = new Date(today.value);
+  start.setDate(start.getDate() - 6);
+  const days = new Map();
+  for (const row of trafficData.value) {
+    const day = new Date(row.record_at * 1000).setHours(0, 0, 0, 0);
+    if (day < start.getTime() || day > today.value || !Number.isFinite(day)) continue;
+    const bytes = Number(row.u) + Number(row.d);
+    if (Number.isFinite(bytes)) days.set(day, (days.get(day) || 0) + bytes);
+  }
+  const total = [...days.values()].reduce((sum, bytes) => sum + bytes, 0);
+  return [
+    { label: 'todayUsage', bytes: days.get(today.value) },
+    { label: 'weekUsage', bytes: days.size ? total : null },
+    { label: 'dailyMean', bytes: days.size ? total / days.size : null }
+  ];
+});
 
 const loading = ref(true);
 
@@ -271,6 +276,7 @@ const showOriginalData = ref(false); // false: 显示倍率后, true: 显示实�
 
 const fetchTrafficData = async () => {
 
+  refreshDay();
   loading.value = true;
 
   error.value = false;
@@ -751,6 +757,7 @@ const setupThemeObserver = () => {
 
 
 onMounted(() => {
+  document.addEventListener('visibilitychange', refreshDay);
 
 
 
@@ -767,6 +774,7 @@ onMounted(() => {
 
 
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', refreshDay);
 
   if (chartInstance) {
 
@@ -1170,24 +1178,50 @@ onUnmounted(() => {
     }
     .traffic-table-container {
       margin-top: 0;
-      .traffic-table {
-        min-width: 0; display: block;
-        thead { display: none; }
-        tbody { display: block; }
-        tr {
-          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 6px 8px; padding: 10px 0;
-          & + tr { border-top: 1px solid var(--border-color); }
-        }
-        td {
-          border: 0; padding: 0; font-size: 13px; font-variant-numeric: tabular-nums;
-          white-space: normal; overflow-wrap: anywhere;
-          &:first-child { font-weight: 600; }
-          &:last-child { color: var(--accent-ink, var(--theme-color)); }
-        }
-        .cell-label { display: block; font-size: 12px; color: var(--secondary-text-color); }
+      .traffic-table { display: none; }
+      .traffic-compact {
+        display: block; font-size: 13px; font-variant-numeric: tabular-nums;
+        .traffic-columns { display: grid; grid-template-columns: 1.25fr 1fr 1fr 16px; gap: 6px; align-items: center; }
+        > .traffic-columns { color: var(--secondary-text-color); font-size: 12px; padding-block: 6px; }
+        details + details { border-top: 1px solid var(--border-color); }
+        summary { min-height: 46px; list-style: none; cursor: pointer; }
+        summary::-webkit-details-marker { display: none; }
+        strong { color: var(--accent-ink, var(--theme-color)); }
+        details[open] svg { transform: rotate(180deg); }
+        .traffic-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; padding: 10px; background: rgba(var(--theme-color-rgb), .055); border-radius: 10px; }
+        b { display: block; margin-top: 4px; }
       }
     }
+  }
+}
+ .traffic-compact { display: none; }
+.traffic-summary, .traffic-placeholder { display: grid; gap: 12px; margin-bottom: 16px; }
+.chart-placeholder {
+  display: flex; flex-direction: column; justify-content: space-around; padding: 8px 0;
+  > div { height: 16px; width: 100%; }
+  > div:first-child { width: 28%; align-self: center; }
+  > div:last-child { width: 85%; }
+}
+.traffic-placeholder > div {
+  display: grid; grid-template-columns: repeat(6, 1fr); align-items: center; min-height: 34px;
+  span { width: 68%; height: 14px; }
+  @media (max-width: 768px) {
+    grid-template-columns: 1.25fr 1fr 1fr 16px; gap: 6px;
+    span:nth-child(n+4) { display: none; }
+  }
+}
+.traffic-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  > div { padding: 18px; display: grid; gap: 8px; background: var(--card-background); border: 1px solid var(--border-color); border-radius: 14px; }
+  span { color: var(--secondary-text-color); font-size: 14px; }
+  strong { font-size: 22px; color: var(--text-color); font-variant-numeric: tabular-nums; }
+  > div:first-child strong { color: var(--accent-ink, var(--theme-color)); }
+  .content-skeleton-block { width: 70%; height: 1.5em; }
+  @media (max-width: 768px) {
+    gap: 6px; margin-bottom: 12px;
+    > div { padding: 12px 8px; }
+    span { font-size: 12px; }
+    strong { font-size: clamp(13px, 3.9vw, 18px); }
   }
 }
 </style> 

@@ -234,9 +234,11 @@ export default {
         return baseNavItems;
     });
 
+    const orderDetails = computed(() => route.name === 'Payment' && route.query.from === 'orders');
     const sideGroups = computed(() => {
       const nav = items.value;
-      const current = route.meta.activeNav === 'Shop' ? '/shop'
+      const current = orderDetails.value ? nav.orders.path
+        : route.meta.activeNav === 'Shop' ? '/shop'
         : route.name === 'DocDetail' ? nav.docs.path
         : ['MobileTickets', 'TicketList'].includes(route.name) ? nav.tickets.path
         : route.matched.at(-1)?.path || route.path;
@@ -283,7 +285,7 @@ export default {
     
 
     const activeName = computed(() => {
-      const name = route.meta.activeNav || route.name;
+      const name = orderDetails.value ? 'More' : route.meta.activeNav || route.name;
       return navItems.value.some(item => item.name === name) ? name : 'More';
     });
     const sliderStyle = ref({ opacity: 0 });

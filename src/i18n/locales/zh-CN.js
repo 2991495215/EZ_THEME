@@ -570,6 +570,7 @@ export default {
         unknownBrowser: '未知浏览器',
         sessionError: '获取登录记录失败',
         telegramGroup: 'Telegram 交流群',
+        bots: '机器人',
         telegramBot: 'Telegram 机器人',
         bindTelegram: '绑定 Telegram',
         telegramStep1: '第一步',
@@ -766,7 +767,9 @@ export default {
         safari_payment_button: '点击打开支付页面',
         continue_to_wallet: '返回充值页面',
         order_status: '订单状态',
-        return_to_previous: '返回上一页',
+        detailTitle: '订单详情',
+        detailIntro: '查看方案、金额和订单状态',
+        return_to_previous: '返回订单',
         status: {
             pending: '待支付',
             processing: '开通中',
@@ -953,6 +956,9 @@ export default {
         }
     },
     trafficLog: {
+        todayUsage: '今日用量',
+        weekUsage: '近七天用量',
+        dailyMean: '有记录日均',
         title: '流量明细',
         description: '查看您的流量使用情况明细记录',
         uploadTraffic: '上行流量',

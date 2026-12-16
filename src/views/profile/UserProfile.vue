@@ -14,7 +14,10 @@
             <div class="account-totals">
               <div v-for="i in 2" :key="i" class="content-skeleton-block"></div>
             </div>
-            <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="gift-card-form content-skeleton-block"></div>
+            <div v-if="PROFILE_CONFIG.showGiftCardRedeem" class="gift-card-form">
+              <div class="content-skeleton-block" style="flex: 1"></div>
+              <div class="content-skeleton-block" style="width: 5rem"></div>
+            </div>
           </div>
           <div class="profile-card">
             <div class="card-header">
@@ -27,12 +30,22 @@
               <div class="skeleton-toggle content-skeleton-block"></div>
             </div>
           </div>
-          <div class="profile-card"><div class="skeleton-action content-skeleton-block"></div></div>
+          <div class="profile-card bots-card">
+            <div class="skeleton-title content-skeleton-block"></div>
+            <div class="skeleton-legal content-skeleton-block"></div>
+          </div>
         </div>
         <div class="profile-column" aria-hidden="true">
           <div class="profile-card security-card">
-            <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
-            <div v-for="i in 2" :key="i" class="skeleton-binding content-skeleton-block"></div>
+            <div class="card-header">
+              <div class="skeleton-title content-skeleton-block"></div>
+              <div class="skeleton-legal content-skeleton-block"></div>
+            </div>
+            <div v-for="i in 2" :key="i" class="telegram-binding">
+              <div class="setting-icon content-skeleton-block"></div>
+              <div class="setting-info content-skeleton-block"></div>
+              <div class="skeleton-legal content-skeleton-block"></div>
+            </div>
           </div>
           <div v-if="showImportSubscription" class="profile-card">
             <div class="card-header"><div class="skeleton-title content-skeleton-block"></div></div>
@@ -132,8 +145,8 @@
             </div>
           </div>
 
-          <div class="profile-card telegram-links">
-            <h3>{{ $t('profile.telegram') }}</h3>
+          <div class="profile-card bots-card">
+            <h3>{{ $t('profile.bots') }}</h3>
             <div class="action-buttons">
               <button v-if="commConfig?.telegram_discuss_link" class="action-btn" @click="openTelegramGroup">
                 <IconBrandTelegram :size="18" />{{ $t('profile.telegramGroup') }}
@@ -169,6 +182,7 @@
                 </button>
               </div>
             </div>
+
           </div>
 
           <div v-if="showImportSubscription" class="profile-card">
@@ -1247,12 +1261,14 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
   transition: border-color var(--motion-fast) ease;
   h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 }
-.card-header, .identity-row, .setting-item, .telegram-links, .telegram-binding {
+.card-header, .identity-row, .setting-item, .bots-card, .telegram-binding {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.card-header, .telegram-links { justify-content: space-between; flex-wrap: wrap; }
+.card-header { justify-content: space-between; flex-wrap: wrap; }
+.bots-card { justify-content: space-between; flex-wrap: wrap; }
+.bots-card .action-buttons { margin-left: auto; justify-content: flex-end; }
 .card-header { margin-bottom: 14px; }
 .identity-row {
   h2 { font-size: 18px; line-height: 25px; margin: 0; }
@@ -1369,7 +1385,7 @@ onUnmounted(() => window.removeEventListener('focus', refreshTelegramBinding));
   .skeleton-toggle { width: 46px; height: 24px; border-radius: 12px; }
   .skeleton-action { height: 36px; width: 80%; }
   .skeleton-binding { height: 66px; }
-  .skeleton-binding + .skeleton-binding { height: 54px; }
+
 }
 @container (max-width: 820px) {
   .profile-content { grid-template-columns: minmax(0, 1fr); }

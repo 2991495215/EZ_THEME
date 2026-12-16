@@ -54,17 +54,17 @@
                     {{ $t('common.prevNotice') }}
                   </button>
                   <button
-                      class="btn-notice"
-                      @click="showNoticeModal">
-                    <IconEye :size="16"/>
-                    {{ $t('common.viewDetails') }}
-                  </button>
-                  <button
-                      class="btn-notice"
+                      class="btn-notice notice-next"
                       @click="nextNotice"
                       :disabled="notices.data.length < 2">
                     {{ $t('common.nextNotice') }}
                     <IconChevronRight :size="16"/>
+                  </button>
+                  <button
+                      class="btn-notice notice-details"
+                      @click="showNoticeModal">
+                    <IconEye :size="16"/>
+                    {{ $t('common.viewDetails') }}
                   </button>
                 </div>
               </div>
@@ -221,8 +221,13 @@
         <AppCard class="dashboard-card account-summary" no-padding>
           <template v-if="overviewLoading">
             <div class="content-skeleton-block" style="width: 65%; height: 34px" aria-hidden="true"></div>
-            <div class="content-skeleton-block" style="height: 56px" aria-hidden="true"></div>
-            <div class="account-shortcuts content-skeleton-block" aria-hidden="true"></div>
+            <div class="account-metrics" aria-hidden="true" style="gap: 14px; height: 54px">
+              <div class="content-skeleton-block"></div>
+              <div v-if="DASHBOARD_CONFIG.showOnlineDevicesLimit" class="content-skeleton-block"></div>
+            </div>
+            <div class="account-shortcuts" aria-hidden="true">
+              <div v-for="i in 2" :key="i" class="content-skeleton-block"></div>
+            </div>
           </template>
           <template v-else>
             <router-link class="account-identity" to="/profile">
@@ -250,7 +255,17 @@
       <AppCard v-if="hasPlan && showImportSubscription && (overviewLoading || canImport)" id="subscription-import"
                class="dashboard-card import-card" no-padding>
         <div v-if="overviewLoading" class="import-skeleton content-skeleton" aria-hidden="true">
-          <div class="content-skeleton-block"></div><div class="content-skeleton-block"></div>
+          <div class="import-source">
+            <div class="content-skeleton-block" style="width: 7em; height: 26px"></div>
+            <div class="content-skeleton-block" style="height: 38px; margin-block: 10px"></div>
+            <div class="import-actions"><div v-for="i in 3" :key="i" class="content-skeleton-block"></div></div>
+          </div>
+          <div class="import-clients">
+            <div class="content-skeleton-block" style="height: 42px; margin-bottom: 14px"></div>
+            <div class="platform-options">
+              <div v-for="i in (activeClientGuideClients.length || 3)" :key="i" class="platform-option content-skeleton-block"></div>
+            </div>
+          </div>
         </div>
         <template v-else>
           <div class="import-source">
@@ -270,35 +285,35 @@
               </button>
             </div>
             <div class="import-actions">
-              <button type="button" class="subscription-link-button copy-action" :aria-label="$t(subscriptionCopyLabel)"
-                      @click="copySubscriptionUrl(selectedSubscriptionUrl)">
-                <IconCopy :size="16"/>{{ $t(subscriptionCopyLabel === 'dashboard.copiedSubscription' ? subscriptionCopyLabel : 'dashboard.copyLink') }}
+              <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
+                      aria-haspopup="dialog" @click="showBackupSubscriptions = true">
+                <IconRefresh :size="16"/>{{ $t('dashboard.changeSubscriptionDomain') }}
               </button>
               <button ref="qrTrigger" type="button" class="subscription-link-button qrcode-action" aria-haspopup="dialog"
                       :aria-label="$t('dashboard.scanQRCode')" @click="showQrCode = true">
                 <IconQrcode :size="17"/>{{ $t('dashboard.qrCode') }}
               </button>
-              <button v-if="subscriptionEntries.length > 1" type="button" ref="domainTrigger" class="subscription-link-button"
-                      aria-haspopup="dialog" @click="showBackupSubscriptions = true">
-                <IconRefresh :size="16"/>{{ $t('dashboard.changeSubscriptionDomain') }}
+              <button type="button" class="subscription-link-button copy-action" :aria-label="$t(subscriptionCopyLabel)"
+                      @click="copySubscriptionUrl(selectedSubscriptionUrl)">
+                <IconCopy :size="16"/>{{ $t(subscriptionCopyLabel === 'dashboard.copiedSubscription' ? subscriptionCopyLabel : 'dashboard.copyLink') }}
               </button>
             </div>
           </div>
           <div class="import-clients">
-            <div class="platform-selector" role="group" :aria-label="$t('site.selectPlatform')" :style="{ '--selected': importIndex }">
+            <div class="platform-selector" role="group" :aria-label="$t('site.selectPlatform')" :style="{ '--selected': clientGuideIndex }">
               <button v-for="(platform, index) in clientGuidePlatforms" :key="platform.id" type="button" class="platform-button"
-                      :aria-pressed="importIndex === index" @click="selectImportPlatform(index)">
+                      :aria-pressed="clientGuideIndex === index" @click="selectClientPlatform(index)">
                 <component :is="platform.icon" :size="platform.iconSize"/>{{ $t(platform.label) }}
               </button>
             </div>
-            <div class="import-panels" :class="{ backwards: importBackwards }">
+            <div class="import-panels" :class="{ backwards: clientBackwards }">
               <Transition name="client-slide" @before-leave="el => el.inert = true">
-                <div :key="importIndex" class="platform-options">
-                  <button v-for="client in importClients" :key="client.name" type="button" class="platform-option"
+                <div :key="clientGuideIndex" class="platform-options">
+                  <button v-for="client in activeClientGuideClients" :key="client.name" type="button" class="platform-option"
                           :aria-label="$t('dashboard.importSubscription') + ' · ' + client.name" @click="importToClient(client.importId)">
                     <img :src="client.icon" alt="" class="client-guide-icon"/><span>{{ client.name }}</span>
                   </button>
-                  <span v-if="!importClients.length" class="no-clients-message">{{ $t('dashboard.noClientsAvailable') }}</span>
+                  <span v-if="!activeClientGuideClients.length" class="no-clients-message">{{ $t('dashboard.noClientsAvailable') }}</span>
                 </div>
               </Transition>
             </div>
@@ -362,13 +377,13 @@
           <div class="no-plan-message">
             <div class="no-plan-title">{{ $t('dashboard.noPlanPrompt') }}</div>
             <div class="no-plan-actions">
-              <button class="action-button primary" @click="goToShop">
-                <IconShoppingBag :size="18" class="btn-icon"/>
-                <span>{{ $t('dashboard.purchasePlan') }}</span>
-              </button>
               <button class="action-button secondary" @click="goToSupport">
                 <IconHeadset :size="18" class="btn-icon"/>
                 <span>{{ $t('dashboard.ticketSupport') }}</span>
+              </button>
+              <button class="action-button primary" @click="goToShop">
+                <IconShoppingBag :size="18" class="btn-icon"/>
+                <span>{{ $t('dashboard.purchasePlan') }}</span>
               </button>
             </div>
           </div>
@@ -837,15 +852,6 @@ export default {
       ]
     }));
 
-    const importIndex = ref(clientGuideIndex.value);
-    const importBackwards = ref(false);
-    const importClients = computed(() => clientGuideGroups.value[clientGuidePlatforms[importIndex.value].id].filter(client => client.visible));
-    function selectImportPlatform(index) {
-      if (importIndex.value === index) return;
-      importBackwards.value = index < importIndex.value;
-      importIndex.value = index;
-    }
-
     const activeClientGuideClients = computed(() => (clientGuideGroups.value[activeClientGuidePlatform.value] || []).filter(client => client.visible));
 
     function detectUserPlatform() {
@@ -1271,7 +1277,7 @@ export default {
       dialog.close();
       if (document.activeElement === document.body) {
         const card = document.querySelector('.dashboard-container .notice-card');
-        (card?.querySelector('.btn-notice:nth-child(2)') || card?.querySelector('.card-title'))?.focus({ preventScroll: true });
+        (card?.querySelector('.notice-details') || card?.querySelector('.card-title'))?.focus({ preventScroll: true });
       }
     };
 
@@ -1718,7 +1724,6 @@ export default {
       probeClass,
       probeLabel,
       copiedSubscriptionUrl,
-      importIndex, importClients, importBackwards, selectImportPlatform,
       ipCardState,
       clientGuidePlatforms, clientGuideIndex, clientBackwards, selectClientPlatform,
       activeClientGuidePlatform,
@@ -2363,6 +2368,7 @@ export default {
         }
 
         .notice-nav {
+          margin-inline-start: auto;
           display: flex;
           gap: 8px;
 
@@ -2374,15 +2380,18 @@ export default {
             padding: 6px 10px;
             border-radius: 6px;
             font-size: 13px;
-            background-color: rgba(var(--theme-color-rgb), 0.1);
-            color: var(--theme-color);
+            background-color: rgba(var(--text-color-rgb), .045);
+            color: var(--text-color);
             border: none;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background-color 160ms ease;
 
-            &:hover:not(:disabled) {
-              background-color: rgba(var(--theme-color-rgb), 0.2);
-              transform: translateY(-1px);
+            &:hover:not(:disabled) { background-color: rgba(var(--text-color-rgb), .09); }
+            &.notice-details {
+              background-color: var(--theme-color);
+              color: white;
+              font-weight: 500;
+              &:hover { background-color: var(--primary-color-hover, var(--theme-color)); }
             }
 
             &:disabled {
@@ -2400,9 +2409,10 @@ export default {
             width: 100%;
 
             .btn-notice {
-              flex: 1;
+              flex: 1 1 auto;
               justify-content: center;
-              padding: 8px;
+              min-height: 40px;
+              padding: 8px 4px;
             }
           }
         }
@@ -2410,7 +2420,7 @@ export default {
         @media (max-width: 470px) {
           .notice-nav {
             gap: 6px;
-            .btn-notice { padding: 6px 2px; min-height: 36px; font-size: 12px; }
+            .btn-notice { padding: 6px 2px; font-size: 12px; }
           }
         }
       }
@@ -2570,71 +2580,7 @@ export default {
     padding: 15px;
     padding-bottom: 80px;
   }
-
-  .no-plan-content {
-    flex-direction: column;
-    text-align: center;
-    align-items: center;
-    gap: 16px;
-    width: 100%;
-  }
-
-  .no-plan-icon {
-    width: 65px;
-    height: 65px;
-    margin: 0 auto;
-    transform: rotate(0deg);
-  }
-
-  .no-plan-icon .icon-cart {
-    width: 36px;
-    height: 36px;
-  }
-
-  .no-plan-message {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    text-align: center;
-  }
-
-  .no-plan-title {
-    font-size: 1.1rem;
-    margin-bottom: 12px;
-    text-align: center;
-  }
-
-  .no-plan-actions {
-    justify-content: center;
-    width: 100%;
-    gap: 10px;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .no-plan-actions .action-button {
-    padding: 8px 15px;
-    min-width: 120px;
-    justify-content: center;
-  }
-
-  .no-plan-actions .action-button span {
-    font-size: 14px;
-  }
-
-  .no-plan-actions .action-button .btn-icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .stats-card.no-plan-card {
-    padding: 15px 12px;
-  }
 }
-
-
 
 .close-btn {
   width: 36px;
@@ -2755,7 +2701,11 @@ export default {
   gap: 24px;
   border-radius: 16px;
   container-type: inline-size;
-  .import-skeleton { display: contents; > div:first-child { min-height: 122px; } > div { min-height: 134px; border-radius: 10px; } }
+  .import-skeleton {
+    display: contents;
+    .import-actions > div { flex: 1; height: 38px; }
+    .platform-option { background: var(--content-skeleton-color); }
+  }
   .import-source, .import-clients { min-width: 0; }
   .import-source { min-height: 122px; }
   .import-clients { padding-left: 24px; border-left: 1px solid var(--border-color); }
@@ -2922,82 +2872,8 @@ export default {
   min-width: 5rem;
   height: 32px;
   background: var(--content-skeleton-color);
-  @media (max-width: 576px) { min-width: 0; height: 36px; }
+  @media (max-width: 576px) { min-width: 0; height: 40px; }
 }
-
-@media (min-width: 1200px) {
-  .stats-card.no-plan-card {
-    padding: 25px 30px;
-  }
-
-  .no-plan-content {
-    gap: 30px;
-  }
-
-  .no-plan-title {
-    font-size: 1.3rem;
-  }
-
-  .no-plan-actions .action-button {
-    padding: 12px 22px;
-    font-size: 16px;
-  }
-}
-
-
-.no-plan-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.no-plan-actions .action-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-
-@media screen and (min-width: 769px) {
-  .no-plan-content {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    position: relative;
-    z-index: 1;
-    flex-direction: row;
-  }
-
-  .no-plan-message {
-    flex: 1;
-    text-align: left;
-    align-items: flex-start;
-    width: auto;
-  }
-
-  .no-plan-title {
-    text-align: left;
-    width: auto;
-  }
-
-  .no-plan-actions {
-    justify-content: flex-start;
-    width: auto;
-    flex-direction: row;
-  }
-
-  .no-plan-actions .action-button {
-    width: auto;
-    max-width: none;
-  }
-}
-
 
 .notice-modal-overlay {
   position: fixed;
@@ -3215,40 +3091,24 @@ export default {
   padding: 15px 20px;
   border-top: 1px solid var(--border-color);
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 
   .popup-action-btn {
-    padding: 8px 20px;
-    background-color: var(--theme-color);
-    color: white;
-    border: none;
-    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 16px;
+    background: var(--card-background);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.3s ease;
-    min-width: 120px;
-
-    &.adaptive-btn {
-      min-width: auto;
-      padding: 8px 20px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 10px rgba(var(--theme-color-rgb), 0.3);
-    }
-
-    &:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-      background-color: var(--secondary-text-color);
-    }
+    transition: border-color 160ms ease, color 160ms ease;
+    &:hover, &:focus-visible { border-color: currentColor; color: var(--theme-color); }
   }
 }
 

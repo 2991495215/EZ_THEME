@@ -4,6 +4,14 @@ const trafficCache = new Map();
 
 const nodeFlags = import.meta.glob('../assets/i18N/*.svg', { eager: true, query: '?url', import: 'default' });
 
+// The numeric rate has its own badge. Keep route tags, ratings and the original API name intact.
+export function nodeLabel(node, showRate = true) {
+    const name = node.name || '';
+    if (!showRate || node.rate == null || node.rate === '') return name;
+    return name.split(/[｜|]/).map(part => part.trim())
+        .filter(part => part && !/^\d+(?:\.\d+)?\s*倍$/u.test(part)).join('｜') || name;
+}
+
 export function formatNodeName(name = '') {
     const prefix = name.match(/^(?:([\u{1F1E6}-\u{1F1FF}]{2})|([A-Za-z]{2})(?=\s))/u);
     const code = prefix?.[1]

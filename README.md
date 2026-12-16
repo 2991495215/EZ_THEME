@@ -362,3 +362,10 @@ if (!handleUnauthorizedDomain()) {
 - 发布必须来自该次通过验收的完整包：先资源、后模板，同时保留并发布 release.json；再核对实际 HTTP 和资源 SHA256。没有线上目录的开发机器仍执行生产包回归，但不能代替部署主机上的线上完整性检查。
 - 本部署的模板由 /opt/xboard/storage/theme/Xboard 挂载到容器 /www/storage/theme/Xboard；实际静态资源位于 xboard-xboard-1 的 /www/public/theme/Xboard，宿主机 /opt/xboard/public/theme/Xboard 不挂载，不能只更新宿主机 public 目录。发布前重新确认挂载和实际视图解析路径。
 - 先提交源码，重新运行 release:build，确认 dirty: false 和 browserRegression: passed，再推送对应提交。先将同包资源同步到挂载目录及容器 public 目录并校验，随后切换模板和 release.json，清理 Blade 视图缓存；保留旧模板及仍被旧页面引用的资源供回滚。不调用当前 ThemeService 的通用刷新：其 getThemePath 优先选择镜像内系统主题，并非实际视图使用的 storage 主题。
+
+## 界面操作顺序
+
+- 信息靠左，操作靠右。同组按钮从左到右依次为辅助操作、主要操作，主按钮放在最右侧。例如「查看节点 → 加入共享」。
+- 手机和桌面保持相同的阅读与键盘顺序。空间不足时让整组按钮移到信息下方，保留足够的点击范围。
+- 每组只突出一个主要操作。筛选器默认采用中性色，下拉菜单沿按钮边缘向下展开，不回弹。骨架屏与加载后的布局保持一致。
+- 信息较少的提示卡可以用蓝色粗体、大图标和轻微倾斜突出主题，留足上下间距。窄屏优先按语义换行。

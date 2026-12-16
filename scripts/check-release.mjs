@@ -511,6 +511,10 @@ try {
   const planPlaceholder = page.locator('.plan-card.content-skeleton');
   await planPlaceholder.first().waitFor();
   assert.equal(await page.locator('.plan-card .price-display').count(), 0);
+  assert(await planPlaceholder.first().locator('.period-tag').first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return style.borderTopWidth === '0px' && style.backgroundColor === getComputedStyle(el.closest('.plan-card').querySelector('.skeleton-button')).backgroundColor;
+  }), 'period placeholder should use the same fill as the action placeholders');
   const planShape = () => planPlaceholder.evaluateAll(cards => cards.map(card => [
     card.querySelectorAll('.period-tag').length, card.querySelectorAll('.feature-item').length,
     card.querySelectorAll('.discount-calculation').length, card.querySelectorAll('.skeleton-button').length
@@ -561,6 +565,11 @@ try {
   assert(await page.locator('.side-page-title').isHidden());
   await toggleSidebar.click();
   await sidebar.waitFor();
+  await page.waitForFunction(() => {
+    const left = selector => document.querySelector(selector).getBoundingClientRect().left;
+    return left('#publicComplianceFooter') >= document.querySelector('#side-navigation').offsetWidth &&
+      Math.abs(left('#publicComplianceFooter') - left('.main-board > .content-area')) < 1;
+  });
   assert.deepEqual(await sidebar.locator('section:first-child a').evaluateAll(links => links.map(a => a.hash)),
     ['#/dashboard', '#/shop', '#/nodes']);
   assert.deepEqual(await sidebar.locator('h2').allTextContents(), ['常用服务', '个人中心', '帮助支持']);
@@ -656,14 +665,17 @@ try {
       return el.getBoundingClientRect().top === 0 && logo.top > 0 && tools.top > 0 &&
         !el.contains(gap) && getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)';
     }), 'floating controls stay visible and leave the gap interactive');
-    await page.waitForFunction(() => document.querySelector('#privacyLabel').getBoundingClientRect().bottom
+    await page.waitForFunction(() => document.querySelector('#termsLabel').getBoundingClientRect().bottom
       < document.querySelector('.slide-tabs-container').getBoundingClientRect().top);
     assert.equal(await page.locator('#pricingLabel').getAttribute('href'), '#/shop');
-    for (const name of ['terms', 'privacy']) {
-      await page.locator('#' + name + 'Label').click();
-      await page.locator('.legal-dialog[open]').waitFor();
-      await page.locator('.legal-dialog-close').click();
-    }
+    const legalEntry = page.locator('#publicComplianceFooter .legal-link');
+    assert.equal(await legalEntry.textContent(), '条款与隐私');
+    await legalEntry.click();
+    const legalReader = page.locator('.legal-dialog[open]');
+    await legalReader.getByRole('button', { name: '服务条款', pressed: true }).waitFor();
+    await legalReader.getByRole('button', { name: '隐私政策' }).click();
+    await legalReader.getByRole('button', { name: '隐私政策', pressed: true }).waitFor();
+    await page.locator('.legal-dialog-close').click();
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.period-tag').nth(1).click();
@@ -756,7 +768,7 @@ try {
   await page.evaluate(() => document.body.scrollTo(0, document.body.scrollHeight));
   await page.waitForFunction(() => {
     const list = document.querySelector('.nodes-content').getBoundingClientRect();
-    const footer = document.querySelector('#privacyLabel').getBoundingClientRect();
+    const footer = document.querySelector('#termsLabel').getBoundingClientRect();
     const nav = document.querySelector('.slide-tabs-container').getBoundingClientRect();
     return footer.top - list.bottom <= 48 && footer.top >= list.bottom && footer.bottom < nav.top;
   }, null, { timeout: 5000 });
@@ -793,6 +805,12 @@ try {
     assert.deepEqual((await page.locator('.node-name').allInnerTexts()).map(name => name.trim()), labels);
     await nodeFilter.click();
     const menu = page.locator('.node-plan-menu');
+    assert(await menu.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const trigger = document.querySelector('.node-filter-trigger').getBoundingClientRect();
+      const probe = document.querySelector('.node-probe-link').getBoundingClientRect();
+      return probe.right <= trigger.left && Math.abs(rect.right - trigger.right) < 1 && rect.left >= 0;
+    }), 'node filter and dropdown should align on the right');
     assert.equal(await menu.locator('[aria-checked="true"]').getAttribute('value'), id);
     assert.equal(await menu.locator('[aria-checked="true"] strong').innerText(), String(labels.length));
     await page.keyboard.press('Escape');
@@ -878,7 +896,7 @@ try {
   ]);
   assert.equal(publicNotice.headers().authorization, undefined);
   await page.locator('.notice-preview').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
-  await page.locator('.notice-item .btn-notice').nth(1).click();
+  await page.locator('.notice-item .notice-details').click();
   await page.locator('.notice-modal-overlay[open]').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
   assert.equal(await guestPrompt.count(), 0);
   assert.equal(await page.evaluate(() => window.noticeTimerCount()), 0, 'no rotation timer while reading a notice');
@@ -1073,6 +1091,7 @@ try {
   dashboardVersion = 0;
   await navigate('/dashboard');
   await page.locator('.no-plan-card').waitFor();
+  assert.equal(await page.locator('.no-plan-actions .secondary + .primary:last-child').count(), 1);
   assert.equal(await page.locator('.subscription-card').count(), 0);
   await navigate('/nodes');
   await page.locator('.node-item').first().waitFor();
@@ -1233,7 +1252,7 @@ try {
   await navigate('/dashboard');
   await changeLanguage('English');
   await page.getByText('Current exit IP check', { exact: true }).waitFor();
-  assert.equal(await page.locator('#termsLabel').textContent(), 'Terms of Service');
+  assert.equal(await page.locator('#termsLabel').textContent(), 'Terms & Privacy');
   await page.locator('#termsLabel').click();
   await page.getByRole('heading', { name: 'Terms of Service', exact: true }).waitFor();
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.legal-dialog').innerText()));
@@ -1261,7 +1280,8 @@ try {
   }
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.client-guide-section').innerText()));
   await page.getByText('服务器购买建议', { exact: true }).waitFor();
-  const noticeTrigger = page.locator('.notice-item .btn-notice').nth(1);
+  const noticeTrigger = page.locator('.notice-item .notice-details');
+  assert(await noticeTrigger.evaluate(el => el === el.parentElement.lastElementChild));
   await noticeTrigger.click();
   await page.locator('.notice-modal').getByText('节点页面可以前往探针查看服务器状态。', { exact: true }).waitFor();
   const noticeModal = page.locator('.notice-modal');
@@ -1312,6 +1332,11 @@ try {
   const noticeDialog = page.getByRole('dialog', { name: '服务器购买建议' });
   const noticeHeaderClose = noticeDialog.locator('.popup-close-btn');
   assert.equal(await noticeDialog.locator('.notice-modal-footer button').count(), 2);
+  assert(await noticeDialog.locator('.notice-modal-footer').evaluate(el => {
+    const right = el.clientWidth - parseFloat(getComputedStyle(el).paddingRight);
+    const last = el.lastElementChild;
+    return Math.abs(last.getBoundingClientRect().right - el.getBoundingClientRect().left - right) < 2;
+  }), 'notice controls should align to the right edge');
   assert(await noticeDialog.evaluate(dialog => dialog.matches(':modal')));
   await noticeHeaderClose.focus();
   await page.keyboard.press('Shift+Tab');
@@ -1320,7 +1345,7 @@ try {
   assert(await noticeHeaderClose.evaluate(button => document.activeElement === button));
   await page.keyboard.press('Escape');
   await noticeDialog.waitFor({ state: 'hidden' });
-  await page.waitForFunction(() => document.activeElement?.matches('.notice-card .btn-notice:nth-child(2)'));
+  await page.waitForFunction(() => document.activeElement?.matches('.notice-card .notice-details'));
   await page.evaluate(() => {
     window.noticeSlideDistances = [];
     document.addEventListener('transitionrun', event => {
@@ -1346,7 +1371,7 @@ try {
   await page.locator('.notice-item .btn-notice').first().click();
   await page.locator('.notice-item .notice-title').getByText('Next notice', { exact: true }).waitFor();
   await page.waitForFunction(() => window.noticeSlideDistances.length === 6);
-  await page.locator('.notice-item .btn-notice').last().click();
+  await page.locator('.notice-item .notice-next').click();
   await page.waitForFunction(() => window.noticeSlideDistances.length === 8);
   assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, -1, -1, 1, 1, -1, -1]);
   assert.notEqual(await page.evaluate(() => window.noticeRotationId), oldRotation, 'manual navigation must start a fresh interval');
@@ -1473,7 +1498,7 @@ try {
   releaseGoogleStatus();
   await googleConnect.waitFor();
   assert.equal(await telegramTop(), initialTelegramTop, 'Google status must not move the Telegram row');
-  const legalEntry = page.getByRole('button', { name: '条款与隐私' });
+  const legalEntry = page.locator('.profile-content').getByRole('button', { name: '条款与隐私' });
   const reader = page.locator('#legalDialog[open]');
   const legalContent = reader.locator('#legalDialogContent');
   await legalEntry.click();

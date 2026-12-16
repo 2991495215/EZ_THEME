@@ -12,12 +12,30 @@
       </div>
       
       <!-- 加载状态 -->
-      <div v-if="loading" class="orders-loading">
-        <LoadingSpinner />
-        <p>{{ headerTexts.loading }}</p>
+      <div v-if="loading" class="orders-content order-placeholders content-skeleton" role="status" :aria-label="headerTexts.loading">
+        <div v-if="isMobileView" class="order-cards" aria-hidden="true">
+          <div v-for="i in 3" :key="i" class="order-card">
+            <div class="order-card-header">
+              <div class="order-product">
+                <div class="content-skeleton-block" style="width: 6em; height: 1lh"></div>
+                <small class="content-skeleton-block" style="width: 11em; height: 1lh"></small>
+              </div>
+              <div class="content-skeleton-block" style="width: 4em; height: 24px"></div>
+            </div>
+            <div class="order-card-footer">
+              <div class="amount content-skeleton-block" style="width: 4em; height: 1lh"></div>
+              <div class="content-skeleton-block" style="width: 6em; height: 40px"></div>
+            </div>
+          </div>
+        </div>
+        <div v-else class="order-table-container" aria-hidden="true">
+          <table class="order-table">
+            <thead><tr><th v-for="(w, j) in [22,16,10,14,14,24]" :key="j" :style="{ width: w + '%' }"><div class="content-skeleton-block"></div></th></tr></thead>
+            <tbody><tr v-for="i in 3" :key="i"><td v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></td></tr></tbody>
+          </table>
+        </div>
       </div>
-      
-      <!-- 错误提示 -->
+
       <div v-else-if="error" class="orders-error">
         <IconAlertTriangle :size="48" class="error-icon" />
         <p>{{ error }}</p>
@@ -69,49 +87,21 @@
           <transition-group :name="slideDirection === 'right' ? 'page-switch-right' : 'page-switch'">
             <div v-for="order in paginatedOrders" :key="order.trade_no" class="order-card">
               <div class="order-card-header">
-                <div class="order-number">
-                  <span class="label">{{ headerTexts.tradeNo }}:</span>
-                  <span class="value">{{ order.trade_no }}</span>
+                <div class="order-product">
+                  <strong>{{ orderTitle(order) }}</strong>
+                  <small>{{ formatCycle(order.period) }} · {{ formatDate(order.created_at) }}</small>
                 </div>
-                <div class="status-wrapper">
-                  <span class="status-badge" :class="getStatusClass(order.status)">
-                    {{ getStatusText(order.status) }}
-                  </span>
-                </div>
+                <span class="status-badge" :class="getStatusClass(order.status)">{{ getStatusText(order.status) }}</span>
               </div>
-              
-              <div class="order-card-body">
-                <div class="info-row">
-                  <span class="label">{{ headerTexts.createdAt }}:</span>
-                  <span class="value">{{ formatDate(order.created_at) }}</span>
-                </div>
-                <div class="info-row">
-                  <span class="label">{{ headerTexts.cycle }}:</span>
-                  <span class="value">{{ formatCycle(order.period) }}</span>
-                </div>
-                <div class="info-row">
-                  <span class="label">{{ headerTexts.totalAmount }}:</span>
-                  <span class="value amount">{{ formatAmount(order) }}</span>
-                </div>
-              </div>
-              
               <div class="order-card-footer">
-                <button 
-                  class="action-button view-button" 
-                  @click="viewOrderDetail(order.trade_no)" 
-                >
-                  <IconEye :size="16" />
-                  <span>{{ headerTexts.viewDetail }}</span>
+                <strong class="amount">{{ formatAmount(order) }}</strong>
+                <button v-if="order.status === 0" class="action-button cancel-button"
+                  :disabled="!!checkoutHoldText(order)" @click="showCancelConfirm(order.trade_no)">
+                  {{ checkoutHoldText(order) || headerTexts.cancel }}
                 </button>
-                <button 
-                  class="action-button cancel-button" 
-                  @click="showCancelConfirm(order.trade_no)" 
-                  :disabled="order.status !== 0 || !!checkoutHoldText(order)"
-                  :class="{ 'disabled': order.status !== 0 || !!checkoutHoldText(order) }"
-                >
-                  <IconX :size="16" />
-                  <span v-if="checkoutHoldText(order)">{{ checkoutHoldText(order) }}</span>
-                  <span v-else>{{ headerTexts.cancel }}</span>
+                <button class="action-button view-button" :class="{ 'pay-button': order.status === 0 }" @click="viewOrderDetail(order.trade_no)">
+                  <IconEye v-if="order.status !== 0" :size="16" />
+                  {{ order.status === 0 ? $t('payment.pay_now') : headerTexts.viewDetail }}
                 </button>
               </div>
             </div>
@@ -127,7 +117,7 @@
           <table class="order-table">
             <thead>
               <tr>
-                <th width="22%">{{ headerTexts.tradeNo }}</th>
+                <th width="22%">{{ $t('dashboard.planName') }}</th>
                 <th width="16%">{{ headerTexts.createdAt }}</th>
                 <th width="10%">{{ headerTexts.cycle }}</th>
                 <th width="14%">{{ headerTexts.totalAmount }}</th>
@@ -138,7 +128,7 @@
             <tbody>
               <transition-group :name="slideDirection === 'right' ? 'page-switch-right' : 'page-switch'">
                 <tr v-for="order in paginatedOrders" :key="order.trade_no">
-                  <td class="trade-no">{{ order.trade_no }}</td>
+                  <td class="order-product"><strong>{{ orderTitle(order) }}</strong></td>
                   <td>{{ formatDate(order.created_at) }}</td>
                   <td>{{ formatCycle(order.period) }}</td>
                   <td class="amount">{{ formatAmount(order) }}</td>
@@ -148,22 +138,13 @@
                     </span>
                   </td>
                   <td class="actions">
-                    <button 
-                      class="action-button view-button" 
-                      @click="viewOrderDetail(order.trade_no)" 
-                    >
-                      <IconEye :size="16" />
-                      <span>{{ headerTexts.viewDetail }}</span>
+                    <button v-if="order.status === 0" class="action-button cancel-button"
+                      :disabled="!!checkoutHoldText(order)" @click="showCancelConfirm(order.trade_no)">
+                      {{ checkoutHoldText(order) || headerTexts.cancel }}
                     </button>
-                    <button 
-                      class="action-button cancel-button" 
-                      @click="showCancelConfirm(order.trade_no)" 
-                      :disabled="order.status !== 0 || !!checkoutHoldText(order)"
-                      :class="{ 'disabled': order.status !== 0 || !!checkoutHoldText(order) }"
-                    >
-                      <IconX :size="16" />
-                      <span v-if="checkoutHoldText(order)">{{ checkoutHoldText(order) }}</span>
-                      <span v-else>{{ headerTexts.cancel }}</span>
+                    <button class="action-button view-button" :class="{ 'pay-button': order.status === 0 }" @click="viewOrderDetail(order.trade_no)">
+                      <IconEye v-if="order.status !== 0" :size="16" />
+                      {{ order.status === 0 ? $t('payment.pay_now') : headerTexts.viewDetail }}
                     </button>
                   </td>
                 </tr>
@@ -220,7 +201,6 @@
 import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import { 
   IconAlertTriangle,
   IconShoppingCart,
@@ -399,6 +379,8 @@ const getStatusClass = (status) => {
   
   return statusClassMap[status] || 'status-unknown';
 };
+
+const orderTitle = order => order.plan?.name || order.plan_name || (headerTexts.value.tradeNo + ' ' + order.trade_no);
 
 const viewOrderDetail = (tradeNo) => {
   router.push({
@@ -1251,4 +1233,26 @@ watch(locale, () => {
   -webkit-backdrop-filter: none;
 }
 
+.order-placeholders {
+  .order-table .content-skeleton-block { width: min(80%, 7em); height: 1lh; }
+  th .content-skeleton-block { max-width: 4em; }
+  th:last-child div, td:last-child div { margin-left: auto; }
+  .order-table td:last-child div { height: 36px; }
+  .order-card { pointer-events: none; }
+}
+.orders-content {
+  .order-product { min-width: 0; overflow-wrap: anywhere; color: var(--text-color); }
+  .order-product small { display: block; margin-top: 6px; color: var(--secondary-text-color); font-size: 12px; }
+  .order-card-header { align-items: center; padding: 16px; gap: 12px; background: transparent; }
+  .order-card-header .status-badge { flex: none; }
+  .order-card-footer { align-items: center; padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  .order-card-footer .amount { margin-right: auto; font-size: 18px; }
+  .order-table .amount, .order-card-footer .amount { color: var(--text-color); font-weight: 650; }
+  .order-table .actions, .order-table th:last-child { text-align: right; }
+  .order-table .actions { white-space: normal; justify-content: flex-end; }
+  :is(.order-card-footer, .actions) .action-button { min-height: 36px; white-space: normal; }
+  :is(.order-card-footer, .actions) .cancel-button { color: var(--secondary-text-color); background: transparent; }
+  :is(.order-card-footer, .actions) .pay-button { color: white; background: var(--theme-color); }
+  .order-card-footer .action-button { min-height: 40px; }
+}
 </style> 

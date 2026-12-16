@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatNodeName, formatNodeTags } from '../src/utils/formatters';
+import { formatNodeName, formatNodeTags, nodeLabel } from '../src/utils/formatters';
 const flags = import.meta.glob('../src/assets/i18N/*.svg', { eager: true, query: '?url', import: 'default' });
 
 test('node names use local flag images without changing labels or unknown prefixes', () => {
@@ -30,4 +30,12 @@ test('historical route tags cover both protocols, preserve existing tags and ski
   for (const name of ['🇺🇸 美国S1', '🇯🇵 日本S13', '🇺🇸 美国S120', '🇺🇸 美国S160', '🇯🇵 日本动态家宽｜S16']) {
     expect(formatNodeTags({ name, tags: null })).toEqual([]);
   }
+});
+
+test('rate labels use the API value and preserve flags, stars and route descriptions', () => {
+  const node = { name: '🇺🇸 美国S11｜0倍｜⭐｜AT', rate: 0.1 };
+  expect(nodeLabel(node)).toBe('🇺🇸 美国S11｜⭐｜AT');
+  expect(nodeLabel({ name: '香港 | 0.5倍', rate: 0 })).toBe('香港');
+  expect(nodeLabel({ name: node.name })).toBe(node.name);
+  expect(nodeLabel(node, false)).toBe(node.name);
 });

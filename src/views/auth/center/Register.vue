@@ -56,7 +56,7 @@
 
         <h1 class="auth-title">{{ $t('auth.registerTitle') }}</h1>
 
-        <p class="auth-subtitle">{{ config.app_description || $t('auth.registerSubtitle') }}</p>
+        <p class="auth-subtitle">{{ config.app_description?.trim().toLowerCase() === 'hello' ? $t('auth.registerSubtitle') : config.app_description || $t('auth.registerSubtitle') }}</p>
 
       </div>
 

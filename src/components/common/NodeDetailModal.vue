@@ -9,7 +9,7 @@
               <IconServer :size="20" />
             </span>
             <div class="modal-title-copy">
-              <h3 class="modal-title">{{ translateContent(node.name) || t('site.nodeStatus') }}</h3>
+              <h3 class="modal-title">{{ translateContent(nodeLabel(node)) || t('site.nodeStatus') }}</h3>
               <p class="modal-subtitle">{{ t('site.nodeDetails') }}</p>
             </div>
           </div>
@@ -65,7 +65,7 @@
               <div class="probe-meta-grid">
                 <div class="probe-meta-item">
                   <span>{{ t('site.nodeName') }}</span>
-                  <strong>{{ translateContent(node.name) || t('site.unnamedNode') }}</strong>
+                  <strong>{{ translateContent(nodeLabel(node)) || t('site.unnamedNode') }}</strong>
                 </div>
                 <div class="probe-meta-item">
                   <span>{{ t('site.protocol') }}</span>
@@ -161,7 +161,7 @@
                     >
                       <div class="probe-related-main">
                         <span class="probe-related-dot" :class="{ warning: item.traffic_status, online: !item.traffic_status && isNodeOnline(item) }" :title="item.traffic_status ? t('site.traffic_' + item.traffic_status) : undefined"></span>
-                        <strong>{{ translateContent(item.name) || t('site.unnamedNode') }}</strong>
+                        <strong>{{ translateContent(nodeLabel(item)) || t('site.unnamedNode') }}</strong>
                         <span v-if="isCurrentNode(item)" class="probe-current-label">{{ t('site.currentNode') }}</span>
                       </div>
                       <div class="probe-related-meta">
@@ -195,6 +195,7 @@
 </template>
 
 <script setup>
+import { nodeLabel } from '@/utils/formatters';
 import { localizeText } from '@/utils/localizedContent';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import chartModuleUrl from 'virtual:node-chart-url';

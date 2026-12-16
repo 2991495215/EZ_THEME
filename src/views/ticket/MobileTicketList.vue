@@ -33,10 +33,19 @@
 
             <!-- 工单列表 -->
 
-            <div class="ticket-list" v-if="!selectedTicket">
+            <section v-if="!loading && !tickets.length && !selectedTicket" class="ticket-welcome">
+                <IconTicket :size="36" class="ticket-symbol" />
+                <h2>{{ $t(listFailed ? 'tickets.fetchError' : 'tickets.noTickets') }}</h2>
+                <div>
+                    <button v-if="listFailed" @click="fetchTickets">{{ $t('common.retry') }}</button>
+                    <router-link v-else to="/docs">{{ $t('menu.docs') }}</router-link>
+                    <button class="ticket-start" @click="showCreateTicketModal">{{ $t('tickets.newTicket') }}</button>
+                </div>
+            </section>
+            <div class="ticket-list" v-else-if="!selectedTicket">
                 <!-- 创建工单按钮 -->
 
-                <div class="create-ticket-wrapper">
+                <div class="create-ticket-wrapper" v-if="!loading">
                     <button
                         class="new-ticket-btn"
                         @click="showCreateTicketModal"
@@ -49,10 +58,17 @@
 
                 <!-- 加载状态 -->
 
-                <div v-if="loading" class="loading-state">
-                    <LoadingSpinner />
-
-                    <p>{{ $t('tickets.loadingTickets') }}</p>
+                <div v-if="loading" class="tickets-content ticket-placeholder content-skeleton" role="status" :aria-label="$t('tickets.loadingTickets')">
+                    <div v-for="n in 3" :key="n" class="ticket-item" aria-hidden="true">
+                        <div class="ticket-header">
+                            <span class="ticket-subject content-skeleton-block"></span>
+                            <span class="content-skeleton-block"></span>
+                        </div>
+                        <div class="ticket-info">
+                            <span class="content-skeleton-block"></span>
+                            <span class="content-skeleton-block"></span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 工单列表内容 -->
@@ -95,18 +111,7 @@
 
                 <!-- 空状态 -->
 
-                <div v-else class="empty-state">
-                    <IconTicket :size="48" />
 
-                    <p>{{ $t('tickets.noTickets') }}</p>
-
-                    <button
-                        class="create-ticket-btn"
-                        @click="showCreateTicketModal"
-                    >
-                        {{ $t('tickets.createNew') }}
-                    </button>
-                </div>
             </div>
 
             <!-- 工单详情 -->
@@ -536,7 +541,8 @@ const { showToast } = useToast();
 
 const router = useRouter();
 
-const loading = ref(false);
+const loading = ref(true);
+const listFailed = ref(false);
 
 const tickets = ref([]);
 
@@ -788,6 +794,7 @@ const backToList = () => {
 };
 
 const fetchTickets = async () => {
+    listFailed.value = false;
     loading.value = true;
 
     try {
@@ -795,6 +802,7 @@ const fetchTickets = async () => {
 
         tickets.value = Array.isArray(result.data) ? result.data : [];
     } catch (error) {
+        listFailed.value = true;
         console.error('Failed to fetch tickets:', error);
 
         showToast(
@@ -1003,7 +1011,6 @@ const handleTicketPopupClose = () => {
     showTicketPopup.value = false;
 };
 
-fetchTickets();
 
 // 上传相关
 const uploadedImages = ref([]);
@@ -2733,5 +2740,21 @@ const addImageToInput = (imgUrl) => {
     .upload-desc {
         color: #b0bec5;
     }
+}
+.ticket-placeholder {
+    .content-skeleton-block { display: block; width: 4em; height: 1lh; }
+    .ticket-item .ticket-subject { width: 66%; }
+    .ticket-item span:first-child { width: 55%; }
+}
+.ticket-welcome {
+    width: 100%; box-sizing: border-box; display: grid; justify-items: center;
+    align-content: center; gap: 18px; min-height: clamp(250px, 40vh, 360px);
+    border-radius: 18px; border: 1px solid var(--border-color);
+    background: linear-gradient(145deg, rgba(var(--theme-color-rgb), .065), transparent), var(--card-background);
+    .ticket-symbol { color: var(--accent-ink, var(--theme-color)); background: rgba(var(--theme-color-rgb), .1); padding: 16px; box-sizing: content-box; border-radius: 18px; transform: rotate(-6deg); }
+    h2 { margin: 0; color: var(--text-color); font-size: 19px; }
+    div { display: flex; gap: 10px; }
+    a, button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 14px; padding: 0 18px; min-height: 44px; border-radius: 10px; cursor: pointer; border: 1px solid var(--border-color); text-decoration: none; color: var(--text-color); background: var(--card-background); }
+    .ticket-start { color: white; background: var(--theme-color); border-color: transparent; }
 }
 </style>

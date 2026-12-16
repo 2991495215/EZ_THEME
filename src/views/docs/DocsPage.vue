@@ -120,7 +120,7 @@
 
           <div class="doc-items">
 
-            <div v-for="item in items" :key="item.id" class="doc-item" @click="goToDocument(item.id)">
+            <div v-for="item in items" :key="item.id" class="doc-item" role="link" tabindex="0" @keydown.enter="goToDocument(item.id)" @click="goToDocument(item.id)">
 
               <div class="doc-info">
 
@@ -1078,5 +1078,8 @@ onMounted(() => {
     .docs-title { display: none; }
     .search-wrapper { margin: 0; }
   }
+}
+@media (min-width: 769px) {
+  .docs-inner .search-wrapper { max-width: 640px; width: 100%; }
 }
 </style> 

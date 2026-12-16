@@ -12,8 +12,14 @@
     <div class="content-area">
 
       <header v-if="$route.meta.titleKey" :key="$route.name" class="side-page-heading" :data-page="$route.name">
-        <h1 class="side-page-title">{{ $t($route.name === 'DocDetail' ? 'menu.docs' : $route.meta.titleKey) }}</h1>
-        <p>{{ $t('pageIntro.' + $route.name) }}</p>
+        <template v-if="$route.name === 'Payment' && $route.query.from === 'orders'">
+          <h1 class="side-page-title">{{ $t('payment.detailTitle') }}</h1>
+          <p>{{ $t('payment.detailIntro') }}</p>
+        </template>
+        <template v-else>
+          <h1 class="side-page-title">{{ $t($route.name === 'DocDetail' ? 'menu.docs' : $route.meta.titleKey) }}</h1>
+          <p>{{ $t('pageIntro.' + $route.name) }}</p>
+        </template>
       </header>
 
       <router-view v-slot="{ Component, route }">

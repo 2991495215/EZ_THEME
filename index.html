@@ -451,7 +451,7 @@
     })();
 </script>
 <footer class="public-compliance-footer" id="publicComplianceFooter" hidden>
-    <span><a href="#/shop" id="pricingLabel">定价</a> · <button type="button" class="legal-link" data-legal-doc="terms" id="termsLabel">服务条款</button> · <button type="button" class="legal-link" data-legal-doc="privacy" id="privacyLabel">隐私政策</button> · <span id="supportLabel">联系</span>：<a href="mailto:admin@zinc.run">admin@zinc.run</a></span>
+    <span><a href="#/shop" id="pricingLabel">定价</a> · <button type="button" class="legal-link" data-legal-doc="terms" id="termsLabel" aria-haspopup="dialog" aria-controls="legalDialog">条款与隐私</button> · <span id="supportLabel">联系</span>：<a href="mailto:admin@zinc.run">admin@zinc.run</a></span>
 </footer>
 <dialog class="legal-dialog" id="legalDialog" aria-labelledby="legalDialogTitle">
     <div class="legal-dialog-header">
@@ -473,7 +473,7 @@
 
         const legalCopy = {
             'zh-CN': {
-                pricing: '定价', termsTitle: '服务条款', privacyTitle: '隐私政策', support: '联系', close: '关闭', effective: '生效日期：2026年9月23日',
+                pricing: '定价', legalLabel: '条款与隐私', termsTitle: '服务条款', privacyTitle: '隐私政策', support: '联系', close: '关闭', effective: '生效日期：2026年9月23日',
                 termsIntro: '本条款适用于您购买和使用 ZINC 数字网络连接服务。创建账户、下单或使用服务，即表示您同意本条款及隐私政策。',
                 terms: [
                     ['1. 账户与资格', '您应具备订立合同的法律能力，并提供准确的账户和账单信息。您需妥善保管账户凭据，并对账户下的活动负责；未经书面许可，不得公开分享、转售或转让订阅链接和访问凭据。'],
@@ -497,7 +497,7 @@
                 ]
             },
             'en-US': {
-                pricing: 'Pricing', termsTitle: 'Terms of Service', privacyTitle: 'Privacy Policy', support: 'Contact', close: 'Close', effective: 'Effective date: September 23, 2026',
+                pricing: 'Pricing', legalLabel: 'Terms & Privacy', termsTitle: 'Terms of Service', privacyTitle: 'Privacy Policy', support: 'Contact', close: 'Close', effective: 'Effective date: September 23, 2026',
                 termsIntro: 'These Terms govern your purchase and use of ZINC digital network connectivity services. By creating an account, placing an order, or using the service, you agree to these Terms and the Privacy Policy.',
                 terms: [
                     ['1. Accounts and eligibility', 'You must have legal capacity to contract and provide accurate account and billing information. You are responsible for your credentials and account activity. Subscription links and access credentials may not be publicly shared, resold, or transferred without written permission.'],
@@ -567,8 +567,7 @@
         const renderLabels = () => {
             const copy = getCopy();
             document.getElementById('pricingLabel').textContent = copy.pricing;
-            document.getElementById('termsLabel').textContent = copy.termsTitle;
-            document.getElementById('privacyLabel').textContent = copy.privacyTitle;
+            document.getElementById('termsLabel').textContent = copy.legalLabel;
             document.getElementById('supportLabel').textContent = copy.support;
             if (dialog.open) renderDocument();
 

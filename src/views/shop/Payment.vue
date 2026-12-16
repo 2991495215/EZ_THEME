@@ -1,8 +1,8 @@
 ﻿<template>
-  <div class="payment-container">
+  <div class="payment-container" :class="{ 'order-history': fromOrderList }">
     <div class="payment-inner">
       <!-- 标题栏 -->
-      <div class="dashboard-card title-card">
+      <div v-if="!fromOrderList" class="dashboard-card title-card">
         <div class="card-header">
           <h2 class="card-title">{{ $t('payment.title') }}</h2>
         </div>
@@ -109,7 +109,7 @@
             
             <!-- 订单信息骨架屏 -->
             <div class="order-info content-skeleton" v-else aria-hidden="true">
-              <div v-for="i in 5" :key="i" class="info-row" :class="{ 'final-row': i === 5 }">
+              <div v-for="i in 4" :key="i" class="info-row" :class="{ 'final-row': i === 4 }">
                 <div class="info-label"><div class="content-skeleton-block" style="height: 1lh; width: 5rem"></div></div>
                 <div class="info-value"><div class="content-skeleton-block" style="height: 1lh; width: 8rem"></div></div>
               </div>
@@ -123,6 +123,10 @@
           <div class="section-wrapper order-status">
             <div class="section-title">
               <span>{{ $t('payment.order_status') }}</span>
+              <button v-if="fromOrderList && !loading.order && (paymentSuccessful || orderDetail.status > 0)"
+                class="order-back" type="button" @click="goBack">
+                <IconArrowLeft :size="16" />{{ $t('payment.return_to_previous') }}
+              </button>
             </div>
             
             <div class="status-info" v-if="!loading.order">
@@ -149,8 +153,14 @@
               </div>
             </div>
             
-            <div class="skeleton-card" v-else>
-              <div class="skeleton-text content-skeleton-block" style="height: 124px"></div>
+            <div class="status-info content-skeleton" v-else aria-hidden="true">
+              <div class="order-status-notice">
+                <div class="content-skeleton-block" style="width: 48px; height: 48px; border-radius: 50%"></div>
+                <div class="status-text" style="flex: 1">
+                  <h3 class="content-skeleton-block" style="width: 5em; height: 1lh"></h3>
+                  <p class="content-skeleton-block" style="width: 76%; height: 1lh"></p>
+                </div>
+              </div>
             </div>
           </div>
           
@@ -208,18 +218,7 @@
           
           <!-- 按钮区域 -->
           <p v-if="cancellationHold">{{ cancellationHold }}</p>
-          <div class="action-buttons">
-            <!-- 从订单列表进入且订单已完成 - 显示返回上一页按钮 -->
-            <div class="btn-group pay-row" v-if="fromOrderList && (paymentSuccessful || orderDetail.status !== 0)">
-              <button 
-                class="btn-back main-action full-width" 
-                @click="goBack"
-              >
-                <IconArrowLeft :size="18" />
-                <span>{{ $t('payment.return_to_previous') }}</span>
-              </button>
-            </div>
-            
+          <div v-if="!fromOrderList || (!loading.order && orderDetail.status === 0 && !paymentSuccessful)" class="action-buttons">
             <!-- 非订单列表进入 - 支付成功后的按钮，显示前往仪表盘 -->
             <div class="btn-group pay-row" v-if="(paymentSuccessful || orderDetail.status > 0) && !fromOrderList">
               <button 
@@ -557,9 +556,11 @@ export default {
     };
     
     const fetchPaymentMethods = async () => {
+      const { trade_no, status, total_amount } = orderDetail.value;
+      if (!trade_no || status !== 0 || !(total_amount > 0)) return;
       loading.methods = true;
       try {
-        const response = await getPaymentMethods(orderDetail.value.trade_no);
+        const response = await getPaymentMethods(trade_no);
         if (response.data) {
           paymentMethods.value = response.data;
           if (!paymentMethods.value.some(method => method.id === selectedMethod.value)) selectedMethod.value = null;
@@ -1034,13 +1035,12 @@ export default {
     };
     
     const goBack = () => {
-      router.go(-1);
+      if (window.history.state?.back?.split('?')[0] === '/orders') router.back();
+      else router.replace('/orders');
     };
     
     onMounted(() => {
-      fetchOrderDetail().then(() => {
-        if (orderDetail.value.trade_no) return fetchPaymentMethods();
-      });
+      fetchOrderDetail().then(fetchPaymentMethods);
       
       if (route.query.from === 'orders') {
         fromOrderList.value = true;
@@ -1213,6 +1213,24 @@ export default {
       border-color: rgba(var(--theme-color-rgb), 0.3);
     }
     
+    .order-back {
+      order: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: -6px 0 -6px 12px;
+      padding: 0 12px;
+      min-height: 36px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--card-background);
+      color: var(--text-color);
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease;
+      &:hover, &:focus-visible { color: var(--theme-color); border-color: currentColor; }
+      @media (max-width: 768px) { min-height: 40px; }
+    }
     .section-title {
       font-size: 16px;
       font-weight: 600;
@@ -1711,10 +1729,19 @@ export default {
   
   
   @media (max-width: 768px) {
-    .content-wrapper {
-      flex-direction: column;
+    &.order-history {
+      padding: 0;
+      .content-wrapper { gap: 0; }
+      .right-column { order: -1; }
+      .section-wrapper { padding: 16px; margin-bottom: 12px; }
+      .status-info { padding: 0; }
+      .order-status-notice { padding: 14px; }
+      .status-icon { margin-right: 12px; }
+      :is(.product-info, .order-info) .info-row { flex-direction: row; align-items: center; gap: 12px; padding: 8px 0; margin: 0; }
+      :is(.product-info, .order-info) .info-row .info-label { width: auto; max-width: 45%; flex: none; }
+      .info-value { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+      .info-value .content-skeleton-block { max-width: 100%; margin-left: auto; }
     }
-    
   }
   
   @media (max-width: 768px) {
@@ -1725,7 +1752,7 @@ export default {
     padding-bottom: 120px;
     
     
-    .product-info, .order-info {
+    &:not(.order-history) :is(.product-info, .order-info) {
       .info-row {
         flex-direction: column;
         gap: 5px;

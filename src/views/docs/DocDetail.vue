@@ -444,13 +444,13 @@ const buildNoAccessCardHtml = () => {
         <div class="no-plan-message">
           <div class="no-plan-title">${title}</div>
           <div class="no-plan-actions">
-            <button class="action-button primary" data-href="/shop">
-              <span class="btn-icon"></span>
-              <span>${buyText}</span>
-            </button>
             <button class="action-button secondary" data-href="/tickets">
               <span class="btn-icon"></span>
               <span>${supportText}</span>
+            </button>
+            <button class="action-button primary" data-href="/shop">
+              <span class="btn-icon"></span>
+              <span>${buyText}</span>
             </button>
           </div>
         </div>

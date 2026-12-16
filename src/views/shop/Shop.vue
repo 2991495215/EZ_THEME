@@ -1366,7 +1366,7 @@ export default {
       .amount { width: 2.5em; height: 1lh; scale: 1 .66; }
       .period { width: 2.6em; height: 1em; margin-top: 1em; }
     }
-    .period-tag { width: 64px; height: 30px; background: var(--content-skeleton-color); }
+    .period-tag { width: 64px; height: 30px; border-radius: 6px; }
     .discount-info { justify-content: center; }
     .discount-info .content-skeleton-block { width: 10em; height: 1em; }
     .feature-item {
@@ -1782,7 +1782,7 @@ export default {
           justify-content: center;
           flex-wrap: wrap;
           gap: 6px;
-          .period-tag {
+          button.period-tag {
             font-family: inherit;
             padding: 5px 10px;
             border-radius: 6px;
@@ -1874,7 +1874,7 @@ export default {
     
 
     .plan-features {
-
+      @media (min-width: 769px) { flex-grow: 1; }
       margin: 24px 0 10px 0;
 
       padding: 0 4px;

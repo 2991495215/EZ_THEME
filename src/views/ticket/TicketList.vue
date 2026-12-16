@@ -31,7 +31,16 @@
                 </div>
             </div>
 
-            <div class="ticket-list-container">
+            <section v-if="!loadingTickets && !tickets.length && !selectedTicket" class="ticket-welcome">
+                <IconTicket :size="36" class="ticket-symbol" />
+                <h2>{{ $t(listFailed ? 'tickets.fetchError' : 'tickets.noTickets') }}</h2>
+                <div>
+                    <button v-if="listFailed" @click="fetchTickets">{{ $t('common.retry') }}</button>
+                    <router-link v-else to="/docs">{{ $t('menu.docs') }}</router-link>
+                    <button class="ticket-start" @click="showNewTicketModal">{{ $t('tickets.newTicket') }}</button>
+                </div>
+            </section>
+            <div v-else class="ticket-list-container">
                 <!-- 左侧工单列表 -->
 
                 <div class="ticket-sidebar">
@@ -104,11 +113,17 @@
 
                     <!-- 加载状态 -->
 
-                    <div v-else-if="loadingTickets" class="ticket-loading">
-                        <LoadingSpinner />
-
-                        <p>{{ $t('tickets.loadingTickets') }}</p>
-                    </div>
+                    <div v-else-if="loadingTickets" class="ticket-list ticket-placeholder content-skeleton" role="status" :aria-label="$t('tickets.loadingTickets')">
+                        <div v-for="n in 3" :key="n" class="ticket-item" aria-hidden="true">
+                            <div class="ticket-info">
+                                <div class="ticket-subject content-skeleton-block"></div>
+                                <div class="ticket-meta">
+                                    <span class="content-skeleton-block"></span>
+                                    <span class="content-skeleton-block"></span>
+                                </div>
+                            </div>
+                        </div>
+                </div>
 
                     <div v-else class="empty-state">
                         <IconTicket :size="48" class="empty-icon" />
@@ -737,7 +752,8 @@ const showCloseTicketModal = ref(false);
 
 const closingTicket = ref(false);
 
-const loadingTickets = ref(false);
+const loadingTickets = ref(true);
+const listFailed = ref(false);
 
 const refreshInterval = ref(null);
 
@@ -955,6 +971,7 @@ const filteredTickets = computed(() => {
 });
 
 const fetchTickets = async () => {
+    listFailed.value = false;
     loadingTickets.value = true;
 
     try {
@@ -962,6 +979,7 @@ const fetchTickets = async () => {
 
         tickets.value = Array.isArray(data.data) ? data.data : [];
     } catch (error) {
+        listFailed.value = true;
         console.error('Failed to fetch tickets:', error);
 
         showToast(
@@ -3245,6 +3263,22 @@ onUnmounted(() => {
     background-color: var(--card-background);
 }
 
+.ticket-placeholder {
+    .content-skeleton-block { display: block; width: 4em; height: 1lh; }
+    .ticket-item .ticket-subject { width: 66%; }
+    .ticket-item span:first-child { width: 55%; }
+}
+.ticket-welcome {
+    width: 100%; box-sizing: border-box; display: grid; justify-items: center;
+    align-content: center; gap: 18px; min-height: clamp(250px, 40vh, 360px);
+    border-radius: 18px; border: 1px solid var(--border-color);
+    background: linear-gradient(145deg, rgba(var(--theme-color-rgb), .065), transparent), var(--card-background);
+    .ticket-symbol { color: var(--accent-ink, var(--theme-color)); background: rgba(var(--theme-color-rgb), .1); padding: 16px; box-sizing: content-box; border-radius: 18px; transform: rotate(-6deg); }
+    h2 { margin: 0; color: var(--text-color); font-size: 19px; }
+    div { display: flex; gap: 10px; }
+    a, button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 14px; padding: 0 18px; min-height: 44px; border-radius: 10px; cursor: pointer; border: 1px solid var(--border-color); text-decoration: none; color: var(--text-color); background: var(--card-background); }
+    .ticket-start { color: white; background: var(--theme-color); border-color: transparent; }
+}
 </style>
 
 

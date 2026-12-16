@@ -134,7 +134,7 @@
   opacity: 1 !important;
 }
 
-:where(.card-badge.glassmorphism, .period-tag) {
+:where(.card-badge.glassmorphism, button.period-tag) {
   border: 1px solid var(--card-border-color, var(--border-color)) !important;
 }
 

@@ -87,6 +87,170 @@
         </div>
       </div>
 
+      <dialog ref="inviteDialog" class="invite-dialog" :aria-label="$t('invite.share.inviteQRCode')" @click.self="inviteDialog.close()">
+        <div><strong>{{ $t('invite.share.inviteQRCode') }}</strong>
+          <button :aria-label="$t('common.close')" @click="inviteDialog.close()"><IconX :size="20" /></button>
+        </div>
+        <img v-if="qrImage" :src="qrImage" :alt="$t('invite.share.inviteQRCode')" />
+      </dialog>
+      <div class="invite-overview">
+      <!-- 邀请链接卡片 -->
+      <div class="dashboard-card invite-share">
+        <div class="card-header">
+          <h2 class="card-title">{{ $t('invite.inviteLink.title') }}</h2>
+          <div class="card-actions">
+            <button v-if="inviteCodes.length" class="btn-action" @click="createInviteCode" :disabled="creatingCode">
+              <div v-if="creatingCode" class="loading-icon"></div>
+              <IconPlus v-else class="action-icon" />
+              {{ creatingCode ? $t('invite.inviteLink.creating') : $t('invite.inviteLink.createCode') }}
+            </button>
+          </div>
+        </div>
+        <div v-if="loading.inviteData" class="card-body content-skeleton invite-placeholder" aria-hidden="true">
+          <div class="invite-cards content-skeleton-block"></div>
+          <div class="invite-link-wrapper">
+            <div class="input-with-icon content-skeleton-block"></div>
+            <div v-for="i in 2" :key="i" class="content-skeleton-block"></div>
+          </div>
+          <div class="share-buttons"><div v-for="i in 4" :key="i" class="content-skeleton-block"></div></div>
+        </div>
+        <div v-else class="card-body">
+          <template v-if="inviteCodes.length > 0">
+            <div class="invite-codes-wrapper">
+              <div class="invite-cards-container">
+                <div class="invite-cards-nav prev" @click="prevInviteCode" v-if="inviteCodes.length > 1">
+                  <IconChevronLeft />
+                </div>
+
+                <div class="invite-cards-wrapper">
+                  <transition-group name="invite-card" tag="div" class="invite-cards">
+                    <div
+                      v-for="(code, index) in inviteCodes"
+                      :key="code.id || 'invite-code-' + index"
+                      class="invite-card"
+                      :class="{ 'active': selectedCodeIndex === index, 'prev': index < selectedCodeIndex, 'next': index > selectedCodeIndex }"
+                      @click="selectedCodeIndex = index"
+                    >
+                      <div class="invite-card-inner">
+                        <div class="invite-card-header">
+                          <div class="invite-card-title" :title="$t('invite.inviteLink.createdAt', { date: formatCodeDate(code.created_at) })">
+                            <IconTicket class="card-icon" />
+                            {{ $t('invite.inviteLink.inviteCode') }} {{ index + 1 }}
+                          </div>
+                        </div>
+
+                        <div class="invite-card-body">
+                          <div class="invite-code-display">
+                            <span v-for="(char, i) in code.code" :key="i" class="code-char">{{ char }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </transition-group>
+                </div>
+
+                <div class="invite-cards-nav next" @click="nextInviteCode" v-if="inviteCodes.length > 1">
+                  <IconChevronRight />
+                </div>
+              </div>
+
+              <!-- 添加指示器 -->
+              <div class="invite-cards-indicators" v-if="inviteCodes.length > 1">
+                <span
+                  v-for="(code, index) in inviteCodes"
+                  :key="code.id"
+                  class="indicator"
+                  :class="{ 'active': selectedCodeIndex === index }"
+                  @click="selectedCodeIndex = index"
+                ></span>
+              </div>
+
+              <div class="invite-link-wrapper">
+                <div class="input-with-icon">
+                  <IconLink class="input-icon" />
+                  <input
+                    type="text"
+                    class="invite-link"
+                    :value="inviteLink"
+                    readonly
+                    :placeholder="$t('invite.inviteLink.placeholder')"
+                  />
+                </div>
+                <button class="btn-outline invite-qr" @click="showInviteQr">
+                  <IconQrcode :size="17" />{{ $t('dashboard.qrCode') }}
+                </button>
+                <button class="btn-primary" @click="copyInviteLink">
+                  <IconCopy class="btn-icon" />
+                  {{ $t('invite.inviteLink.copyLink') }}
+                </button>
+              </div>
+            </div>
+
+            <div class="share-buttons mt-3">
+              <button class="btn-outline wechat-btn" @click="showInviteQr">
+                <IconBrandWechat class="btn-icon" /> {{ $t('invite.share.wechat') }}
+              </button>
+              <button class="btn-outline qq-btn" @click="shareToQQ">
+                <IconBrandQq class="btn-icon" /> {{ $t('invite.share.qq') }}
+              </button>
+              <button class="btn-outline twitter-btn" @click="shareToTwitter">
+                <IconBrandTwitter class="btn-icon" /> {{ $t('invite.share.twitter') }}
+              </button>
+              <button class="btn-outline telegram-btn" @click="shareToTelegram">
+                <IconBrandTelegram class="btn-icon" /> {{ $t('invite.share.telegram') }}
+              </button>
+            </div>
+          </template>
+          <div v-else class="no-invite-code">
+            <p>{{ $t('invite.inviteLink.noInviteCode') }}</p>
+            <button class="btn-primary create-code-btn" @click="createInviteCode" :disabled="creatingCode">
+              <div v-if="creatingCode" class="loading-icon"></div>
+              <span v-else class="create-btn-content">
+                <IconPlus class="btn-icon" />
+                {{ $t('invite.inviteLink.createCode') }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 佣金余额卡片 -->
+      <div class="dashboard-card balance-card" :class="{ 'zero-balance': !Number(inviteStats.availableCommission) }">
+        <div class="card-header">
+          <h2 class="card-title">{{ $t('invite.balance.title') }}</h2>
+        </div>
+        <div v-if="loading.inviteData" class="card-body content-skeleton balance-placeholder" aria-hidden="true">
+          <div class="balance-container">
+            <div class="balance-info">
+              <div class="balance-label content-skeleton-block"></div>
+              <div class="balance-value content-skeleton-block"></div>
+              <div class="balance-description content-skeleton-block"></div>
+            </div>
+            <div class="balance-actions"><div class="content-skeleton-block"></div></div>
+          </div>
+        </div>
+        <div v-else class="card-body">
+          <div class="balance-container">
+            <div class="balance-info">
+              <div class="balance-label">{{ $t('invite.balance.available') }}</div>
+              <div class="balance-value">{{ currencySymbol }}{{ inviteStats.availableCommission }}</div>
+              <div class="balance-description">{{ $t('invite.balance.description') }}</div>
+            </div>
+            <div class="balance-actions">
+              <button class="btn-primary" @click="toggleTransferCard">
+                <IconCash class="btn-icon" />
+                {{ $t('invite.balance.transferToBalance') }}
+              </button>
+              <button v-if="withdrawClose === 0" class="btn-primary withdraw-btn" @click="toggleWithdrawCard">
+                <IconReceipt class="btn-icon" />
+                {{ $t('invite.balance.withdraw') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
       <!-- 返佣统计卡片组 -->
       <div class="stats-grid">
         <template v-if="loading.inviteData">
@@ -142,36 +306,6 @@
         </template>
       </div>
 
-      <!-- 佣金余额卡片 -->
-      <div class="dashboard-card balance-card">
-        <div class="card-header">
-          <h2 class="card-title">{{ $t('invite.balance.title') }}</h2>
-        </div>
-        <div v-if="loading.inviteData" class="card-body skeleton-loading balance-placeholder">
-          <div class="skeleton-row content-skeleton-block"></div>
-          <div class="skeleton-row content-skeleton-block"></div>
-        </div>
-        <div v-else class="card-body">
-          <div class="balance-container">
-            <div class="balance-info">
-              <div class="balance-label">{{ $t('invite.balance.available') }}</div>
-              <div class="balance-value">{{ currencySymbol }}{{ inviteStats.availableCommission }}</div>
-              <div class="balance-description">{{ $t('invite.balance.description') }}</div>
-            </div>
-            <div class="balance-actions">
-              <button class="btn-primary" @click="toggleTransferCard">
-                <IconCash class="btn-icon" />
-                {{ $t('invite.balance.transferToBalance') }}
-              </button>
-              <button v-if="withdrawClose === 0" class="btn-primary withdraw-btn" @click="toggleWithdrawCard">
-                <IconReceipt class="btn-icon" />
-                {{ $t('invite.balance.withdraw') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      
       <!-- 划转到余额弹窗 -->
       <transition name="modal-fade">
         <div v-if="showTransferCardState" class="modal-overlay" @click="showTransferCardState = false">
@@ -326,127 +460,6 @@
           </div>
         </div>
       </transition>
-      
-      <!-- 邀请链接卡片 -->
-      <div class="dashboard-card">
-        <div class="card-header">
-          <h2 class="card-title">{{ $t('invite.inviteLink.title') }}</h2>
-          <div class="card-actions">
-            <button class="btn-action" @click="createInviteCode" :disabled="creatingCode">
-              <div v-if="creatingCode" class="loading-icon"></div>
-              <IconPlus v-else class="action-icon" />
-              {{ creatingCode ? $t('invite.inviteLink.creating') : $t('invite.inviteLink.createCode') }}
-            </button>
-          </div>
-        </div>
-        <div v-if="loading.inviteData" class="card-body skeleton-loading invite-placeholder">
-          <div class="skeleton-row content-skeleton-block"></div>
-          <div class="skeleton-row content-skeleton-block"></div>
-        </div>
-        <div v-else class="card-body">
-          <template v-if="inviteCodes.length > 0">
-            <div class="invite-codes-wrapper">
-              <div class="invite-cards-container">
-                <div class="invite-cards-nav prev" @click="prevInviteCode" v-if="inviteCodes.length > 1">
-                  <IconChevronLeft />
-                </div>
-                
-                <div class="invite-cards-wrapper">
-                  <transition-group name="invite-card" tag="div" class="invite-cards">
-                    <div 
-                      v-for="(code, index) in inviteCodes" 
-                      :key="code.id || 'invite-code-' + index" 
-                      class="invite-card"
-                      :class="{ 'active': selectedCodeIndex === index, 'prev': index < selectedCodeIndex, 'next': index > selectedCodeIndex }"
-                      @click="selectedCodeIndex = index"
-                    >
-                      <div class="invite-card-inner">
-                        <div class="card-shine"></div>
-                        <div class="card-decoration"></div>
-                        
-                        <div class="invite-card-header">
-                          <div class="invite-card-title">
-                            <IconTicket class="card-icon" />
-                            {{ $t('invite.inviteLink.inviteCode') }} {{ index + 1 }}
-                          </div>
-                        </div>
-                        
-                        <div class="invite-card-body">
-                          <div class="invite-code-display">
-                            <span v-for="(char, i) in code.code" :key="i" class="code-char">{{ char }}</span>
-                          </div>
-                        </div>
-                        
-                        <div class="invite-card-footer">
-                          <div class="card-label">{{ $t('invite.inviteLink.scanDescription') }}</div>
-                          <div class="invite-card-date">{{ $t('invite.inviteLink.createdAt', { date: formatCodeDate(code.created_at) }) }}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </transition-group>
-                </div>
-                
-                <div class="invite-cards-nav next" @click="nextInviteCode" v-if="inviteCodes.length > 1">
-                  <IconChevronRight />
-                </div>
-              </div>
-              
-              <!-- 添加指示器 -->
-              <div class="invite-cards-indicators" v-if="inviteCodes.length > 1">
-                <span 
-                  v-for="(code, index) in inviteCodes" 
-                  :key="code.id"
-                  class="indicator"
-                  :class="{ 'active': selectedCodeIndex === index }"
-                  @click="selectedCodeIndex = index"
-                ></span>
-              </div>
-              
-              <div class="invite-link-wrapper">
-                <div class="input-with-icon">
-                  <IconLink class="input-icon" />
-                  <input 
-                    type="text" 
-                    class="invite-link" 
-                    :value="inviteLink" 
-                    readonly
-                    :placeholder="$t('invite.inviteLink.placeholder')"
-                  />
-                </div>
-                <button class="btn-primary" @click="copyInviteLink">
-                  <IconCopy class="btn-icon" />
-                  {{ $t('invite.inviteLink.copyLink') }}
-                </button>
-              </div>
-            </div>
-            
-            <div class="share-buttons mt-3">
-              <button class="btn-outline wechat-btn" @click="shareToWechat">
-                <IconBrandWechat class="btn-icon" /> {{ $t('invite.share.wechat') }}
-              </button>
-              <button class="btn-outline qq-btn" @click="shareToQQ">
-                <IconBrandQq class="btn-icon" /> {{ $t('invite.share.qq') }}
-              </button>
-              <button class="btn-outline twitter-btn" @click="shareToTwitter">
-                <IconBrandTwitter class="btn-icon" /> {{ $t('invite.share.twitter') }}
-              </button>
-              <button class="btn-outline telegram-btn" @click="shareToTelegram">
-                <IconBrandTelegram class="btn-icon" /> {{ $t('invite.share.telegram') }}
-              </button>
-            </div>
-          </template>
-          <div v-else class="no-invite-code">
-            <p>{{ $t('invite.inviteLink.noInviteCode') }}</p>
-            <button class="btn-primary create-code-btn" @click="createInviteCode" :disabled="creatingCode">
-              <div v-if="creatingCode" class="loading-icon"></div>
-              <span v-else class="create-btn-content">
-                <IconPlus class="btn-icon" />
-                {{ $t('invite.inviteLink.createCode') }}
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
       
       <!-- 邀请记录卡片 -->
       <div class="dashboard-card">
@@ -624,7 +637,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronDown,
-  IconTicket,
+  IconTicket, IconQrcode,
   IconAlertTriangle,
   IconReceipt,
 } from '@tabler/icons-vue';
@@ -652,7 +665,7 @@ export default {
     IconChevronLeft,
     IconChevronRight,
     IconChevronDown,
-    IconTicket,
+    IconTicket, IconQrcode,
     IconAlertTriangle,
     IconReceipt,
   },
@@ -815,35 +828,23 @@ export default {
       pendingAction.value = null;
     };
     
-    const shareToWechat = () => {
-      if (!inviteLink.value) {
-        showToast(t('invite.share.noLinkAvailable'), 'error');
-        return;
+    const inviteDialog = ref(null);
+    const qrImage = ref('');
+    const showInviteQr = async () => {
+      const link = inviteLink.value;
+      if (!link) return showToast(t('invite.share.noLinkAvailable'), 'error');
+      try {
+        const qr = await import('qrcode');
+        const data = await qr.default.toDataURL(link, { width: 280, margin: 2 });
+        if (inviteDialog.value && inviteLink.value === link) {
+          qrImage.value = data;
+          inviteDialog.value.showModal();
+        }
+      } catch {
+        showToast(t('dashboard.qrCodeGenerationFailed'), 'error');
       }
-      
-      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(inviteLink.value)}`;
-      
-      const win = window.open('', '_blank', 'width=600,height=400');
-      win.document.write(`
-        <html>
-          <head>
-            <title>${t('invite.share.scanTitle')}</title>
-            <style>
-              body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
-              img { max-width: 100%; height: auto; margin-bottom: 20px; }
-              h2 { color: #333; }
-              p { color: #666; }
-            </style>
-          </head>
-          <body>
-            <h2>${t('invite.share.scanQRCode')}</h2>
-            <img src="${qrCodeUrl}" alt="${t('invite.share.inviteQRCode')}" />
-            <p>${t('invite.share.orCopyLink')}: ${inviteLink.value}</p>
-          </body>
-        </html>
-      `);
     };
-    
+
     const shareToTwitter = () => {
       if (!inviteLink.value) {
         showToast(t('invite.share.noLinkAvailable'), 'error');
@@ -1270,7 +1271,7 @@ export default {
       currencySymbol,
       copyInviteLink,
       createInviteCode,
-      shareToWechat,
+      showInviteQr, inviteDialog, qrImage,
       shareToTwitter,
       shareToTelegram,
       shareToQQ,
@@ -2118,11 +2119,17 @@ export default {
 
 
 .balance-placeholder {
-  min-height: 105px;
-  @media (max-width: 768px) { min-height: 145px; }
+  .balance-info > div { height: 1lh; width: 7em; }
+  .balance-info .balance-value { width: 4em; }
+  .balance-info .balance-description { width: 80%; }
+  .balance-actions > div { width: 8rem; height: 40px; }
 }
-
-.invite-placeholder { min-height: 140px; }
+.invite-placeholder {
+  .invite-cards { margin-bottom: 12px; }
+  .invite-link-wrapper > div { height: 44px; }
+  .invite-link-wrapper > div:not(:first-child) { min-width: 86px; }
+  .share-buttons > div { height: 36px; }
+}
 
 .skeleton-loading {
   overflow: hidden;
@@ -4004,6 +4011,56 @@ export default {
   .select-option:hover, .select-option.selected {
     background-color: rgba(var(--theme-color-rgb), 0.1);
     color: var(--theme-color);
+  }
+}
+/* Keep sharing above the statistics, directly after the referral rules. */
+.invite-dialog {
+  margin: auto; border: 0; border-radius: 18px; padding: 18px;
+  color: var(--text-color); background: var(--card-background); max-width: 90vw;
+  &::backdrop { background: rgba(15, 23, 42, .45); }
+  div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  button { display: grid; place-items: center; width: 36px; height: 36px; color: inherit; cursor: pointer; border: 0; background: transparent; }
+  img { display: block; width: min(260px, 76vw); border-radius: 10px; }
+}
+.invite-overview {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px;
+  > .dashboard-card { min-width: 0; }
+  .invite-cards-container { margin: 0 0 12px; padding: 0; }
+  .invite-cards-wrapper { max-width: none; }
+  .invite-cards { height: 82px; }
+  .invite-card { width: 100%; }
+  .invite-card:not(.active) { opacity: 0; }
+  .invite-card-inner {
+    color: var(--accent-ink, var(--theme-color)); background: rgba(var(--theme-color-rgb), .075);
+    box-shadow: none; padding: 10px 42px; align-items: center; justify-content: center;
+    &::before, &::after { display: none; }
+  }
+  .invite-card-header { margin: 0; align-items: center; }
+  .invite-card-title { font-size: 13px; color: inherit; line-height: 20px; }
+  .invite-card-title .card-icon { width: 18px; height: 18px; transform: rotate(-6deg); }
+  .invite-card-body { flex: none; }
+  .invite-code-display { background: none; font-size: 21px; padding: 4px; line-height: 1.25; font-weight: 650; }
+  .invite-cards-nav { z-index: 5; }
+  .invite-cards-nav.prev { left: 4px; }
+  .invite-cards-nav.next { right: 4px; }
+  .invite-link-wrapper {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; margin: 0;
+    .input-with-icon { min-width: 0; }
+    button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; margin: 0; padding: 6px 12px; }
+    .btn-primary, .invite-qr { box-sizing: border-box; margin: 0; height: 44px; }
+    .invite-qr { border: 1px solid var(--border-color); border-radius: 9px; background: var(--card-background); color: var(--text-color); cursor: pointer; }
+  }
+  .share-buttons { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-top: 12px; }
+  .share-buttons .btn-outline { min-width: 0; width: 100%; padding: 6px 2px; }
+  .balance-container { flex-direction: column; align-items: stretch; gap: 18px; }
+  .balance-actions { justify-content: flex-end; }
+  .zero-balance .balance-actions .btn-primary { color: var(--accent-ink, var(--theme-color)); background: rgba(var(--theme-color-rgb), .085); box-shadow: none; }
+  @media (max-width: 1000px) { grid-template-columns: 1fr; gap: 0; }
+  @media (max-width: 600px) {
+    .invite-link-wrapper { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .input-with-icon { grid-column: 1 / -1; }
+    .share-buttons { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .balance-container { gap: 10px; }
   }
 }
 </style> 

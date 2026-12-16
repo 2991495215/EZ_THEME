@@ -571,6 +571,7 @@ export default {
         unknownBrowser: 'Unknown Browser',
         sessionError: 'Failed to retrieve login records',
         telegramGroup: 'Telegram Group',
+        bots: 'Bots',
         telegramBot: 'Telegram Bot',
         bindTelegram: 'Link Telegram',
         telegramStep1: 'Step 1',
@@ -766,7 +767,9 @@ export default {
         safari_payment_button: 'Open Payment Page',
         continue_to_wallet: 'Return to Deposit Page',
         order_status: 'Order Status',
-        return_to_previous: 'Return to Previous Page',
+        detailTitle: 'Order details',
+        detailIntro: 'Review your plan, amount and order status',
+        return_to_previous: 'Back to orders',
         status: {
             pending: 'Pending Payment',
             processing: 'Processing',
@@ -953,6 +956,9 @@ export default {
         }
     },
     trafficLog: {
+        todayUsage: 'Today',
+        weekUsage: 'Last 7 days',
+        dailyMean: 'Avg. per logged day',
         title: 'Traffic Details',
         description: 'View detailed records of your traffic usage',
         uploadTraffic: 'Upload Traffic',
