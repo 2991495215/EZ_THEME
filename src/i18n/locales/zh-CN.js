@@ -15,7 +15,7 @@ export default {
         "windows": "Windows",
         "macos": "macOS",
         "download": "客户端下载",
-        "onlineDevicesHint": "近 5 分钟全站上报，同一账号下相同 IP 只计一次。≥ 表示部分账号缺少设备上报。",
+        "onlineDevicesHint": "仅统计近 5 分钟已上报的设备，同一账号下相同 IP 只计一次。",
         "probeShort": "探针",
         "openProbe": "前往探针",
         "viewStatus": "查看服务器状态",

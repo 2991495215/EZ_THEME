@@ -22,8 +22,7 @@ export function useOnlineDevices(scope) {
     // Only older account responses have a device count under a different name.
     const raw = supported ? data.online_devices : personal ? data.online_count ?? data.alive_ip : null;
     const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
-    count.value = Number.isSafeInteger(value) && value >= 0
-      ? (data.online_devices_partial ? '≥' + value : value) : null;
+    count.value = Number.isSafeInteger(value) && value >= 0 ? value : null;
     updated.value = supported ? Date.now() : 0;
   }
 

@@ -15,7 +15,7 @@ export default {
         "windows": "Windows",
         "macos": "macOS",
         "download": "Client downloads",
-        "onlineDevicesHint": "Unique IPs per account reported in the last 5 minutes. ≥ means some accounts have no device reports.",
+        "onlineDevicesHint": "Only devices reported in the last 5 minutes are counted. Each IP counts once per account.",
         "probeShort": "Monitor",
         "openProbe": "Open server monitor",
         "viewStatus": "View server status",

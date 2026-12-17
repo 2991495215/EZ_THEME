@@ -243,7 +243,7 @@ try {
         orderCurrency = 'USD';
         return route.fulfill({ status: 409, json: { message: 'Price changed' } });
       }
-      else if (endpoint.endsWith('/server/fetch')) return route.fulfill({ json: { data: nodes, online_total: 3, online_devices: 7 } });
+      else if (endpoint.endsWith('/server/fetch')) return route.fulfill({ json: { data: nodes, online_total: 3, online_devices: 7, online_devices_partial: true } });
       else if (endpoint.endsWith('/server/machine')) data = machineAccess ? machine : null;
       else if (endpoint.endsWith('/knowledge/fetch')) {
         if (url.searchParams.get('language') === 'en-US') {
