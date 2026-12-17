@@ -34,8 +34,10 @@ test('historical route tags cover both protocols, preserve existing tags and ski
 
 test('rate labels use the API value and preserve flags, stars and route descriptions', () => {
   const node = { name: '🇺🇸 美国S11｜0倍｜⭐｜AT', rate: 0.1 };
-  expect(nodeLabel(node)).toBe('🇺🇸 美国S11｜⭐｜AT');
-  expect(nodeLabel({ name: '香港 | 0.5倍', rate: 0 })).toBe('香港');
+  expect(nodeLabel(node)).toBe('🇺🇸 美国S11｜0.1倍｜⭐｜AT');
+  expect(nodeLabel({ name: '香港 | 0.5倍', rate: 0 })).toBe('香港｜0倍');
+  expect(nodeLabel({ name: '美国S12｜AT', rate: '10.00' })).toBe('美国S12｜10倍｜AT');
+  expect(nodeLabel({ name: '美国S12｜10倍｜⭐⭐⭐', rate: 10 })).toBe('美国S12｜10倍｜⭐⭐⭐');
   expect(nodeLabel({ name: node.name })).toBe(node.name);
   expect(nodeLabel(node, false)).toBe(node.name);
 });

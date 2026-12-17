@@ -82,10 +82,10 @@
       <div v-else-if="nodes.length > 0" class="nodes-content" :class="{ returning }">
 
         <div class="node-summary-bar" aria-live="polite">
-          <span class="node-summary-tag" :title="$t('site.onlineDevicesHint')">
-            <IconDevices :size="16" />
-            <span class="summary-label">{{ $t('dashboard.deviceLimit') }}</span>
-            <span class="node-summary-count">{{ onlineDevices ?? '—' }}</span>
+          <span class="node-summary-tag" :title="$t('site.onlineAccountsHint')">
+            <IconUsers :size="16" />
+            <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
+            <span class="node-summary-count">{{ onlineAccounts ?? '—' }}</span>
           </span>
           <a
             class="node-probe-link"
@@ -152,7 +152,8 @@
               </div>
 
               <div v-if="canOpenNodeDetail" class="node-actions">
-                <button class="more-btn" @click="openNodeDetail(node)" :aria-label="$t('site.viewStatus')">
+                <button class="more-btn" @pointerenter="prepareDetail(node, $event)" @pointerleave="cancelPreparation"
+                        @click="openNodeDetail(node)" :aria-label="$t('site.viewStatus')">
                   <IconDotsVertical :size="18" />
                 </button>
               </div>
@@ -231,7 +232,7 @@ import {
 
   IconServer,
 
-  IconDevices,
+  IconUsers,
   IconChevronDown,
   IconCheck,
 
@@ -402,7 +403,7 @@ function measureNodeLines() {
 watch([nodeGrid, displayNodes, compactCards], measureNodeLines, { flush: 'post' });
 onActivated(() => document.fonts.ready.then(measureNodeLines));
 
-const { count: onlineDevices, update: updateDevices } = useOnlineDevices('site');
+const { count: onlineAccounts, update: updateAccounts } = useOnlineDevices('site');
 
 const showDetailModal = ref(false);
 
@@ -435,15 +436,41 @@ const selectedRelatedNodes = computed(() => {
 
 
 
+let prepareTimer;
+let preparedId;
+let preparedAt;
+function cancelPreparation() {
+  clearTimeout(prepareTimer);
+  if (!showDetailModal.value && preparedId != null) {
+    preparedId = null;
+    detailController?.abort();
+    selectedMachineDetail.value = null;
+  }
+}
+function prepareDetail(node, event) {
+  if (event.pointerType !== 'mouse' || !auth.isLoggedIn || !node.id || showDetailModal.value) return;
+  cancelPreparation();
+  prepareTimer = setTimeout(() => {
+    if (!auth.isLoggedIn || showDetailModal.value) return;
+    preparedId = node.id;
+    preparedAt = Date.now();
+    fetchNodeMachineDetail(node);
+  }, 150);
+}
+
 const openNodeDetail = (node) => {
   if (!canOpenNodeDetail) return;
 
+  clearTimeout(prepareTimer);
+  const reuse = auth.isLoggedIn && preparedId === node.id && Date.now() - preparedAt < 5000 &&
+    (machineDetailLoading.value || selectedMachineDetail.value?.machine);
+  preparedId = null;
   selectedNode.value = node;
-  selectedMachineDetail.value = null;
+  if (!reuse) selectedMachineDetail.value = null;
   machineDetailError.value = '';
 
   showDetailModal.value = true;
-  if (auth.isLoggedIn) fetchNodeMachineDetail(node);
+  if (auth.isLoggedIn && !reuse) fetchNodeMachineDetail(node);
 
 };
 
@@ -452,6 +479,9 @@ const openNodeDetail = (node) => {
 let detailController;
 let detailSequence = 0;
 const closeNodeDetail = () => {
+  clearTimeout(prepareTimer);
+  preparedId = null;
+  selectedMachineDetail.value = null;
   detailSequence += 1;
   detailController?.abort();
   showDetailModal.value = false;
@@ -467,9 +497,9 @@ const fetchNodeMachineDetail = async node => {
   machineDetailLoading.value = true;
   try {
     const result = await fetchNodeMachine(node.id, { signal: controller.signal });
-    if (sequence === detailSequence && showDetailModal.value) selectedMachineDetail.value = result?.data || null;
+    if (sequence === detailSequence && !controller.signal.aborted) selectedMachineDetail.value = result?.data || null;
   } catch (err) {
-    if (sequence === detailSequence && !controller.signal.aborted && err.code !== 'ERR_CANCELED') {
+    if (showDetailModal.value && sequence === detailSequence && !controller.signal.aborted && err.code !== 'ERR_CANCELED') {
       machineDetailError.value = err.response?.message || err.message || t('site.statusError');
     }
   } finally {
@@ -494,16 +524,16 @@ const fetchNodes = async () => {
   const snapshot = guestSnapshot('nodes');
   if (!freshUntil && Array.isArray(snapshot.value?.data)) {
     nodes.value = snapshot.value.data;
-    updateDevices(snapshot.value);
+    updateAccounts(snapshot.value);
   }
   loading.value = !freshUntil && !nodes.value.length;
   error.value = '';
   try {
     const result = await fetchServerNodes();
     if (!Array.isArray(result?.data)) throw new Error(t('common.networkError'));
-    snapshot.save({ data: result.data, online_devices: result.online_devices });
+    snapshot.save({ data: result.data, online_total: result.online_total });
     nodes.value = result.data;
-    updateDevices(result);
+    updateAccounts(result);
     freshUntil = Date.now() + guestCacheTTL['/guest/server/fetch'];
   } catch (err) {
     const message = err.response?.message || err.message || t('common.networkError');
@@ -1525,7 +1555,7 @@ onDeactivated(() => {
   flex: 1;
   align-items: flex-start;
   min-width: 0;
-  gap: 8px;
+  gap: 5px;
 }
 
 .nodes-container .node-status {
@@ -1631,7 +1661,7 @@ onDeactivated(() => {
   justify-content: center;
   width: 32px;
   height: 32px;
-  margin: 0 !important;
+  margin: 0 -8px 0 0 !important;
 }
 
 .nodes-container .more-btn {
@@ -1668,7 +1698,8 @@ onDeactivated(() => {
   display: block;
   margin: 0;
   color: var(--heading-color, var(--text-color));
-  font-size: 16px;
+  font-size: 14px;
+  letter-spacing: -0.45px;
   font-weight: 650;
   line-height: 1.45;
   white-space: nowrap;
@@ -1677,9 +1708,9 @@ onDeactivated(() => {
 }
 
 .nodes-container .node-flag {
-  width: 24px;
-  height: 16px;
-  margin-inline-end: 6px;
+  width: 20px;
+  height: 14px;
+  margin-inline-end: 2px;
   vertical-align: -2px;
   object-fit: cover;
   border-radius: 2px;
@@ -1730,12 +1761,11 @@ onDeactivated(() => {
 
   .nodes-container .node-card-top {
     align-items: center;
-    gap: 6px;
+    gap: 0;
   }
 
   .nodes-container .node-meta {
     align-items: center;
-    gap: 7px;
   }
 
   .nodes-container .node-status {
@@ -1744,18 +1774,14 @@ onDeactivated(() => {
     flex-basis: 22px;
   }
 
-  .nodes-container .node-item .node-name {
-    font-size: 14px;
-  }
 
   .nodes-container .node-tags { gap: 4px; }
   .nodes-container .node-tag { padding-inline: 5px; }
 
-  .nodes-container .node-flag {
-    width: 20px;
-    height: 14px;
-    margin-inline-end: 4px;
-  }
+}
+
+@media (width < 350px) {
+  .nodes-container .node-item .node-name { font-size: 13px; }
 }
 
 </style> 

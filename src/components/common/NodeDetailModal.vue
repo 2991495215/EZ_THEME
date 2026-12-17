@@ -34,13 +34,44 @@
         </div>
 
         <div class="node-detail-modal-body">
-          <div v-if="machineLoading" class="probe-inline-state">
-            {{ t('site.syncing') }}
-          </div>
+          <div v-if="machineError" class="probe-inline-state is-error">{{ machineError }}</div>
+          <section v-if="machine || machineLoading" class="probe-summary" :aria-busy="machineLoading">
+            <div v-if="machineLoading" class="probe-server-head content-skeleton" role="status" :aria-label="t('site.syncing')">
+              <div class="content-skeleton-block"></div>
+              <div class="content-skeleton-block"></div>
+            </div>
+            <div v-else class="probe-server-head">
+              <div class="probe-server-identity">
+                <span class="probe-server-label">{{ t('site.hostServer') }}</span>
+                <div class="probe-server-name">
+                  <IconServer2 :size="18" />
+                  <span>{{ translateContent(machine.name) || t('site.unnamedServer') }}</span>
+                </div>
+              </div>
+              <span class="probe-status-badge" :class="statusClass">
+                {{ statusText }}
+              </span>
+            </div>
 
-          <div v-else-if="machineError" class="probe-inline-state is-error">
-            {{ machineError }}
-          </div>
+            <div class="probe-meta-grid">
+              <div class="probe-meta-item">
+                <span>{{ t('site.nodeName') }}</span>
+                <strong>{{ translateContent(nodeLabel(node)) || t('site.unnamedNode') }}</strong>
+              </div>
+              <div class="probe-meta-item">
+                <span>{{ t('site.protocol') }}</span>
+                <strong>{{ node.type || '-' }}</strong>
+              </div>
+              <div class="probe-meta-item">
+                <span>{{ t('site.rate') }}</span>
+                <strong>{{ rateText }}</strong>
+              </div>
+              <div class="probe-meta-item">
+                <span>{{ t('site.heartbeat') }}</span>
+                <strong>{{ machineLoading ? '—' : heartbeatText }}</strong>
+              </div>
+            </div>
+          </section>
 
           <template v-if="machine">
             <div v-if="chartLoading" class="probe-inline-state" role="status">{{ t('site.chartLoading') }}</div>
@@ -48,40 +79,6 @@
               {{ t('site.chartError') }}
               <button type="button" @click="renderCharts">{{ t('common.retry') }}</button>
             </div>
-            <section class="probe-summary">
-              <div class="probe-server-head">
-                <div class="probe-server-identity">
-                  <span class="probe-server-label">{{ t('site.hostServer') }}</span>
-                  <div class="probe-server-name">
-                    <IconServer2 :size="18" />
-                    <span>{{ translateContent(machine.name) || t('site.unnamedServer') }}</span>
-                  </div>
-                </div>
-                <span class="probe-status-badge" :class="statusClass">
-                  {{ statusText }}
-                </span>
-              </div>
-
-              <div class="probe-meta-grid">
-                <div class="probe-meta-item">
-                  <span>{{ t('site.nodeName') }}</span>
-                  <strong>{{ translateContent(nodeLabel(node)) || t('site.unnamedNode') }}</strong>
-                </div>
-                <div class="probe-meta-item">
-                  <span>{{ t('site.protocol') }}</span>
-                  <strong>{{ node.type || '-' }}</strong>
-                </div>
-                <div class="probe-meta-item">
-                  <span>{{ t('site.rate') }}</span>
-                  <strong>{{ rateText }}</strong>
-                </div>
-                <div class="probe-meta-item">
-                  <span>{{ t('site.heartbeat') }}</span>
-                  <strong>{{ heartbeatText }}</strong>
-                </div>
-              </div>
-            </section>
-
             <div class="probe-dashboard-grid">
               <section class="probe-panel probe-trend-panel">
                 <div class="probe-panel-head">
@@ -1033,6 +1030,12 @@ onBeforeUnmount(() => {
   border-color: rgba(var(--theme-color-rgb), 0.28);
   background-color: rgba(var(--theme-color-rgb), 0.12);
   color: var(--theme-color);
+}
+
+.probe-server-head.content-skeleton {
+  min-height: 46px;
+  .content-skeleton-block { width: 30%; height: 20px; }
+  .content-skeleton-block:last-child { width: 68px; height: 28px; }
 }
 
 .probe-server-head {

@@ -2,10 +2,11 @@ import { onActivated, onDeactivated, ref, watch } from 'vue';
 import { useDocumentVisibility } from '@vueuse/core';
 import request from '@/api/request';
 
-const refreshMs = 60000;
+const refreshMs = 15000;
 
 export function useOnlineDevices(scope) {
   const personal = scope === 'account';
+  const field = personal ? 'online_devices' : 'online_total';
   const active = ref(false);
   const visibility = useDocumentVisibility();
   const count = ref(null);
@@ -18,9 +19,9 @@ export function useOnlineDevices(scope) {
   onDeactivated(() => { active.value = false; });
 
   function update(data) {
-    const supported = Object.hasOwn(data, 'online_devices');
+    const supported = Object.hasOwn(data, field);
     // Only older account responses have a device count under a different name.
-    const raw = supported ? data.online_devices : personal ? data.online_count ?? data.alive_ip : null;
+    const raw = supported ? data[field] : personal ? data.online_count ?? data.alive_ip : null;
     const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
     count.value = Number.isSafeInteger(value) && value >= 0 ? value : null;
     updated.value = supported ? Date.now() : 0;

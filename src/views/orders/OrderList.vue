@@ -11,27 +11,21 @@
         </div>
       </div>
       
-      <!-- 加载状态 -->
-      <div v-if="loading" class="orders-content order-placeholders content-skeleton" role="status" :aria-label="headerTexts.loading">
-        <div class="order-table-container" aria-hidden="true">
-          <table class="order-table">
-            <thead><tr><th v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></th></tr></thead>
-            <tbody><tr v-for="i in 3" :key="i"><td v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></td></tr></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div v-else-if="error" class="orders-error">
+      <div v-if="error" class="orders-error">
         <IconAlertTriangle :size="48" class="error-icon" />
         <p>{{ error }}</p>
         <button class="retry-button" @click="fetchOrders">{{ $t('common.retry') || '重试' }}</button>
       </div>
       
       <!-- 订单列表 -->
-      <div v-else-if="orders.length > 0" class="orders-content">
+      <div v-else-if="loading || orders.length" class="orders-content" :aria-busy="loading"
+           :class="{ 'order-placeholders content-skeleton': loading }">
         <!-- 分页控制 -->
-        <div class="pagination-container" v-if="totalPages > 1">
-          <div class="pagination">
+        <div class="pagination-container" v-if="loading || totalPages > 1">
+          <div v-if="loading" class="pagination" role="status" :aria-label="headerTexts.loading">
+            <div class="content-skeleton-block"></div>
+          </div>
+          <div v-else class="pagination">
             <button 
               class="page-button prev" 
               @click="prevPage" 
@@ -56,7 +50,7 @@
           </div>
         </div>
 
-        <div class="swipe-hint" v-if="totalPages > 1">
+        <div class="swipe-hint" v-if="loading || totalPages > 1">
           <IconArrowLeft :size="16" class="swipe-icon" />
           <span>{{ $t('common.swipeHint') || '左右滑动切换' }}</span>
           <IconArrowRight :size="16" class="swipe-icon" />
@@ -75,7 +69,12 @@
                 <th scope="col">{{ headerTexts.actions }}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody v-if="loading" aria-hidden="true">
+              <tr v-for="i in pageSize" :key="i">
+                <td v-for="j in 6" :key="j"><div class="content-skeleton-block"></div></td>
+              </tr>
+            </tbody>
+            <tbody v-else>
               <transition-group :name="slideDirection === 'right' ? 'page-switch-right' : 'page-switch'">
                 <tr v-for="order in paginatedOrders" :key="order.trade_no">
                   <td class="order-product">
@@ -995,9 +994,11 @@ watch(locale, () => {
 
 .order-placeholders {
   .order-table .content-skeleton-block { width: min(80%, 7em); height: 1lh; }
-  th .content-skeleton-block { max-width: 4em; }
-  th:last-child div, td:last-child div { margin-left: auto; }
-  .order-table td:last-child div { height: 36px; }
+  .pagination .content-skeleton-block { width: 144px; height: 32px; }
+  .swipe-hint { visibility: hidden; }
+  td:last-child div { margin-left: auto; }
+  .order-table td:nth-child(5) div { width: min(100%, 64px); height: 31px; }
+  .order-table td:last-child div { width: min(100%, 99px); height: 36px; }
 }
 
 .orders-content { container: orders / inline-size; }
@@ -1006,6 +1007,7 @@ watch(locale, () => {
   .swipe-hint { display: none; }
 }
 @container orders (width < 900px) {
+  .order-placeholders .order-table td:last-child div { height: 40px; }
   .order-table {
     th, td { padding: 12px 8px; font-size: 14px; }
     th:first-child, td:first-child { padding-left: 14px; }
@@ -1021,7 +1023,7 @@ watch(locale, () => {
     th:nth-child(4) { width: 18%; }
     th:nth-child(5) { width: 80px; }
     th:last-child { width: 112px; }
-    td { height: 78px; }
+    td { height: 80px; }
     tbody tr + tr td { border-top: 1px solid var(--border-color); }
   }
 }

@@ -771,9 +771,9 @@ try {
     assert(await page.locator('.node-summary-tag').evaluate(tag => {
       const label = tag.querySelector('.summary-label');
       const probe = document.querySelector('.node-probe-link');
-      return label.innerText === '在线设备' && tag.querySelector('.node-summary-count').innerText === '7' && label.offsetWidth > 0 &&
+      return label.innerText === '在线账号' && tag.querySelector('.node-summary-count').innerText === '3' && label.offsetWidth > 0 &&
         tag.getBoundingClientRect().right <= probe.getBoundingClientRect().left;
-    }), 'online device total should match the device field and fit: ' + width);
+    }), 'online account total should match online_total and fit: ' + width);
     const guestLogin = page.getByRole('button', { name: '登录', exact: true });
     assert.equal(await guestLogin.innerText(), '');
     assert(await guestLogin.locator('svg').isVisible());
@@ -814,7 +814,7 @@ try {
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert.equal(requests.filter(url => url.includes('/guest/plan/fetch')).length, 1);
   const nodeFilter = page.locator('.node-filter-trigger');
-  for (const [filter, id, labels] of [[filters.first(), '1', ['美国S12', '美国S16']], [filters.last(), '908', ['美国S16', '香港S1']]]) {
+  for (const [filter, id, labels] of [[filters.first(), '1', ['美国S12｜10倍', '美国S16｜10倍']], [filters.last(), '908', ['美国S16｜10倍', '香港S1｜10倍']]]) {
     await filter.click();
     await page.locator('.plan-nodes-btn').click();
     await page.waitForURL('**/#/nodes?plan=' + id);
@@ -1175,6 +1175,27 @@ try {
   await payButton.waitFor({ state: 'hidden' });
   assert(checkoutCancelled);
   checkoutCancelled = false;
+  const sampleOrders = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, status: 2, trade_no: 'sample' + i,
+    total_amount: 1000, currency_symbol: '¥', created_at: now, period: 'month_price', plan: { name: 'Lite' } }));
+  const releaseOrders = holdSkeletonRequest(url => url.pathname.endsWith('/user/order/fetch'), sampleOrders);
+  await navigate('/orders');
+  await page.locator('.order-placeholders .pagination').waitFor();
+  const orderLayout = async () => {
+    const positions = [];
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      positions.push(await page.locator('.order-table').evaluate(table => [table.offsetTop, table.rows[1].offsetTop, table.rows.length, table.rows[1].offsetHeight]));
+    }
+    return positions;
+  };
+  const beforeOrders = await orderLayout();
+  releaseOrders();
+  await page.locator('.orders-content .page-info').waitFor();
+  const afterOrders = await orderLayout();
+  console.log('Order geometry', JSON.stringify({ beforeOrders, afterOrders }));
+  assert.deepEqual(beforeOrders, afterOrders);
+  await navigate('/more');
+  await page.locator('.order-table').waitFor({ state: 'hidden' });
   emptyOrders = true;
   await page.setViewportSize({ width: 360, height: 662 });
   await navigate('/orders');
@@ -1271,7 +1292,16 @@ try {
   await page.locator('.modal-close-btn').click();
   machineAccess = true;
   failCharts = true;
-  await page.locator('.more-btn').first().click();
+  const releaseMachine = holdSkeletonRequest(url => url.pathname.endsWith('/server/machine'));
+  const detailButton = page.locator('.more-btn').first();
+  const pendingMachine = page.waitForRequest('**/server/machine*');
+  await detailButton.hover();
+  await pendingMachine;
+  await detailButton.click();
+  await page.locator('.probe-summary[aria-busy=true]').waitFor();
+  assert.match(await page.locator('.probe-meta-grid').innerText(), /hysteria/i);
+  assert.equal(machineRequests(), beforeMachineRequests + 2);
+  releaseMachine();
   const retry = page.locator('.node-detail-modal-overlay [role=alert] button');
   await retry.waitFor();
   await retry.click();
@@ -1497,7 +1527,7 @@ try {
   await navigate('/dashboard');
   await page.getByText('Current exit IP check', { exact: true }).waitFor();
   await navigate('/nodes');
-  await page.getByText('United States S12', { exact: true }).waitFor();
+  await page.getByText('United States S12｜10x', { exact: true }).waitFor();
   const monitorLink = page.getByRole('link', { name: 'Open server monitor', exact: true });
   await monitorLink.waitFor();
   assert.equal(await monitorLink.innerText(), page.viewportSize().width <= 520 ? 'Monitor' : 'Open server monitor');
@@ -1506,14 +1536,14 @@ try {
   assert(!/[\u3400-\u9fff]/u.test(await page.locator('.node-detail-modal-container').innerText()));
   await page.locator('.modal-close-btn').click();
   await changeLanguage('简体中文');
-  await page.getByText('美国S12', { exact: true }).waitFor();
+  await page.getByText('美国S12｜10倍', { exact: true }).waitFor();
   for (const previous of ['zh-TW', 'ja-JP', 'ko-KR', 'ru-RU', 'fa-IR', 'vi-VN', 'invalid']) {
     const expected = previous.startsWith('zh') ? 'zh-CN' : 'en-US';
     await page.evaluate(previous => localStorage.setItem('language', previous), previous);
     await page.reload();
     await page.waitForFunction(expected => localStorage.getItem('language') === expected
       && document.documentElement.lang === expected, expected);
-    await page.getByText(expected === 'zh-CN' ? '美国S12' : 'United States S12', { exact: true }).waitFor();
+    await page.getByText(expected === 'zh-CN' ? '美国S12｜10倍' : 'United States S12｜10x', { exact: true }).waitFor();
   }
   assert(!requests.some(url => /\/(?:vi-VN|zh-TW|ja-JP|ko-KR|ru-RU|fa-IR)-/.test(url)));
   await page.evaluate(() => {
