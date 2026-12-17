@@ -262,7 +262,7 @@ export default {
       });
       
       if (otherServiceContainer.value) {
-        otherServiceContainer.value.innerHTML = '';
+        otherServiceContainer.value.replaceChildren();
       }
       
       if (window.ZohoDeskAsap) {

@@ -9,7 +9,7 @@
 
     <!-- 内容区域 - 路由视图 -->
 
-    <div class="content-area">
+    <main class="content-area">
 
       <header v-if="$route.meta.titleKey" :key="$route.name" class="side-page-heading">
         <template v-if="$route.name === 'Payment' && $route.query.from === 'orders'">
@@ -29,8 +29,7 @@
           </keep-alive>
         </div>
       </router-view>
-
-    </div>
+    </main>
 
   </div>
 
@@ -53,6 +52,7 @@ const authScope = computed(() => auth.token || 'guest');
 .main-board {
 
   min-height: 100vh;
+  min-height: 100svh;
 
   position: relative;
 

@@ -172,7 +172,7 @@ export default {
   .shop-popup-container {
     width: 100%;
     max-width: 500px;
-    background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+    background-color: var(--card-background);
     border-radius: 16px;
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
     border: 1px solid rgba(var(--theme-color-rgb), 0.15);
@@ -181,10 +181,6 @@ export default {
     flex-direction: column;
     max-height: 80vh;
     animation: modal-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    
-    @media (prefers-color-scheme: dark) {
-      background-color: rgba(var(--card-background-rgb, 30, 30, 30), 1);
-    }
     
     .shop-popup-header {
       padding: 20px;

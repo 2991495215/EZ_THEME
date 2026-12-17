@@ -1,3 +1,6 @@
+import { getApiBaseUrl, SITE_CONFIG, CUSTOM_HEADERS_CONFIG } from '@/utils/baseConfig';
+import { getAuthSession } from './authToken';
+
 // Recovered from the live frontend-performance.js; private/payment data never enter this cache.
 const entries = new Map();
 export const guestCacheTTL = {
@@ -32,5 +35,38 @@ export function applyGuestCache(config, path, authenticated) {
     }
     const response = await entry.promise;
     return { ...response, config: request, data: structuredClone(response.data) };
+  };
+}
+
+// Paint public data while the normal request validates it. No request headers,
+// account records, order quotes or auth settings belong in session storage.
+const snapshotTTL = { plans: 300000, nodes: 60000, notices: 300000, docs: 300000, article: 300000 };
+export function guestSnapshot(kind, id = '') {
+  const ttl = Object.hasOwn(snapshotTTL, kind) && snapshotTTL[kind];
+  const scope = () => {
+    if (!ttl || CUSTOM_HEADERS_CONFIG?.enabled || localStorage.getItem('token') ||
+        localStorage.getItem('auth_data') || localStorage.getItem('cookie_auth_data') ||
+        window.authDataInStorage || /(?:^|;\s*)(?:auth_data|token)=.+/.test(document.cookie)) return null;
+    return JSON.stringify([SITE_CONFIG.siteName, getApiBaseUrl(), document.documentElement?.lang, id]);
+  };
+  const key = 'zinc.guest.v1.' + kind;
+  const session = getAuthSession();
+  const owner = scope();
+  let value;
+  try {
+    const saved = owner && JSON.parse(sessionStorage.getItem(key));
+    const age = Date.now() - saved?.at;
+    if (saved?.owner === owner && age >= 0 && age < ttl) value = saved.value;
+  } catch { /* Storage may be blocked or evicted. */ }
+  return {
+    value,
+    save(data) {
+      if (!owner || session !== getAuthSession() || owner !== scope()) return;
+      try {
+        const record = JSON.stringify({ owner, at: Date.now(), value: data });
+        if (record.length <= 200000) sessionStorage.setItem(key, record);
+        else sessionStorage.removeItem(key);
+      } catch { /* Storage failures must not fail a live read. */ }
+    }
   };
 }

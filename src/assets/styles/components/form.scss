@@ -82,7 +82,9 @@
   font-size: $font-size-base;
   line-height: 1.5;
   border-radius: $border-radius;
-  transition: all 0.3s ease;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+              color var(--motion-fast), opacity var(--motion-fast), scale var(--motion-fast);
+  &:enabled:active { scale: .97; transition-duration: var(--motion-press); }
   cursor: pointer;
   
   &:disabled {
@@ -92,6 +94,11 @@
 }
 
 // 主要按钮
+:where(button, a[href], input, select, textarea):focus-visible {
+  outline: 2px solid var(--theme-color);
+  outline-offset: 3px;
+}
+
 .btn-primary {
   color: var(--btn-text-color, #fff);
   background-color: var(--theme-color);
@@ -193,4 +200,26 @@
   100% {
     background-position: 0% 50%;
   }
-} 
+}
+
+.checkbox-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+
+  input[type="checkbox"] {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    accent-color: var(--theme-color);
+    cursor: inherit;
+  }
+}
+
+.agreement-checkbox .checkbox-container {
+  align-items: flex-start;
+  input { margin-block-start: 2px; }
+}

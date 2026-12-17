@@ -568,7 +568,7 @@ body:has(#side-navigation[open]) { overflow-y: hidden; }
   }
   
   
-  main, .main-content, .content-container {
+  .content-container {
     padding-bottom: 70px !important;
     margin-bottom: 10px !important;
   }
@@ -783,6 +783,9 @@ body.dark-theme {
   border-radius: 4px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  // Keep placeholder geometry from the first frame but skip flashes on fast reads.
+  .content-skeleton-block { animation: placeholder-in 90ms ease-out 100ms backwards; }
+  @keyframes placeholder-in { from { opacity: 0; } }
   .content-skeleton-block::after {
     content: '';
     position: absolute;

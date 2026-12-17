@@ -1,7 +1,7 @@
 ﻿
 
 import { ref } from 'vue';
-import { createRouter, createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHashHistory, START_LOCATION } from 'vue-router';
 
 import { SITE_CONFIG, DEFAULT_CONFIG, isBrowserRestricted, TRAFFICLOG_CONFIG, isXiaoV2board, AUTH_LAYOUT_CONFIG, NAVIGATION_CONFIG } from '@/utils/baseConfig';
 
@@ -642,6 +642,7 @@ const routes = [
 
 export const loginPromptOpen = ref(false);
 
+let initialHash = window.location.hash;
 const router = createRouter({
 
   history: createWebHashHistory(),
@@ -657,6 +658,15 @@ const router = createRouter({
 });
 
 
+
+// Vue Router starts listening after the first lazy component resolves. A new
+// hash during that interval must win over the original navigation.
+router.beforeResolve((to, from) => {
+  const hash = window.location.hash;
+  if (from !== START_LOCATION || hash === initialHash) return;
+  initialHash = hash;
+  if (hash.startsWith('#/') && hash.slice(1) !== to.fullPath) return hash.slice(1);
+});
 
 router.beforeEach(async (to, from, next) => {
 

@@ -717,7 +717,7 @@ watch(locale, () => {
 }
 
 .modal-content {
-  background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+  background-color: var(--card-background);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   width: 90%;
@@ -725,10 +725,6 @@ watch(locale, () => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  
-  @media (prefers-color-scheme: dark) {
-    background-color: rgba(var(--card-background-rgb, 30, 30, 30), 1);
-  }
 }
 
 .modal-header {

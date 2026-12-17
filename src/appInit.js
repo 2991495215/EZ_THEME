@@ -2,6 +2,7 @@
 window.__VUE_PROD_DEVTOOLS__ = false;
 window.__VUE_PROD_HYDRATION_MISMATCH_DETAILS__ = false;
 
+import './assets/styles/index.scss';
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
@@ -20,8 +21,6 @@ if (!handleUnauthorizedDomain()) {
 const initApp = async () => {
   try {
     initPageTitle();
-
-    await import('./assets/styles/index.scss');
 
     const app = createApp(App);
 

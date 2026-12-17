@@ -413,7 +413,7 @@
 
               @click="submitOrder"
 
-              :disabled="!currencySymbol || !selectedPriceType || loading.submitting || loading.plan"
+              :disabled="soldOut || loading.userInfo || !currencySymbol || !selectedPriceType || loading.submitting || loading.plan"
 
             >
 
@@ -421,7 +421,7 @@
 
               <span v-else class="loader"></span>
 
-              <span>{{ $t('order.place_order') }}</span>
+              <span>{{ soldOut ? $t('shop.plan.sold_out_btn') : $t('order.place_order') }}</span>
 
             </button>
 
@@ -548,6 +548,7 @@ export default {
 
     
 
+    const soldOut = computed(() => plan.value?.capacity_limit === 0 && Number(userInfo.value?.plan_id) !== Number(plan.value.id));
     const selectedPriceType = ref('');
 
     
@@ -979,6 +980,7 @@ export default {
     // 实际的订单提交逻辑
 
     const executeOrderSubmission = async () => {
+      if (soldOut.value || loading.submitting || loading.plan || loading.userInfo || !currencySymbol.value || plan.value?.[selectedPriceType.value] == null) return;
 
       loading.submitting = true;
 
@@ -1112,7 +1114,7 @@ export default {
 
           
 
-          if (route.query.period && plan.value[route.query.period] !== null) {
+          if (route.query.period && plan.value[route.query.period] != null) {
 
             selectedPriceType.value = route.query.period;
 
@@ -1229,7 +1231,7 @@ export default {
 
       plan,
 
-      userInfo,
+      userInfo, soldOut,
 
       loading,
 
@@ -2880,7 +2882,7 @@ export default {
 
 
 
-@media (prefers-color-scheme: dark) {
+body.dark-theme {
 
   .skeleton-header,
 

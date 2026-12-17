@@ -722,7 +722,7 @@ export default {
 
             if (modalContainer) {
 
-              modalContainer.innerHTML = '';
+              modalContainer.replaceChildren();
 
 
 
@@ -777,7 +777,7 @@ export default {
 
           if (recaptchaContainer) {
 
-            recaptchaContainer.innerHTML = '';
+            recaptchaContainer.replaceChildren();
 
           }
 
@@ -787,7 +787,7 @@ export default {
 
           if (turnstileContainer) {
 
-            turnstileContainer.innerHTML = '';
+            turnstileContainer.replaceChildren();
 
           }
 
@@ -882,7 +882,7 @@ export default {
 
               if (container && !isGoogleModalRecaptchaRendered) {
 
-                container.innerHTML = '';
+                container.replaceChildren();
 
 
 
@@ -924,7 +924,7 @@ export default {
 
               if (container) {
 
-                container.innerHTML = '';
+                container.replaceChildren();
 
 
 
@@ -1058,7 +1058,7 @@ export default {
 
           if (recaptchaContainer) {
 
-            recaptchaContainer.innerHTML = '';
+            recaptchaContainer.replaceChildren();
 
           }
 
@@ -1521,7 +1521,7 @@ export default {
 
               if (container && window.turnstile.render) {
 
-                container.innerHTML = '';
+                container.replaceChildren();
 
 
 
@@ -1586,7 +1586,7 @@ export default {
 
       if (turnstileContainer) {
 
-        turnstileContainer.innerHTML = '';
+        turnstileContainer.replaceChildren();
 
       }
 

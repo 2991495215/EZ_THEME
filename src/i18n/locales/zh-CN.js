@@ -663,6 +663,7 @@ export default {
             devices: '多设备支持',
             devices_desc: '同时支持多台设备使用'
         },
+        refresh_error: '价格和库存更新失败，请重试',
         config_error: '获取共享方案配置失败',
         popup: {
             close_btn: '我知道了',

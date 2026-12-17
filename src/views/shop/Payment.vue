@@ -1802,7 +1802,7 @@ export default {
     
     .modal-card {
       position: relative;
-      background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+      background-color: var(--card-background);
       border-radius: 20px;
       box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
       border: 1px solid rgba(var(--theme-color-rgb), 0.1);
@@ -2041,15 +2041,11 @@ export default {
   }
   
   .cancel-modal-content {
-    background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+    background-color: var(--card-background);
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     transform: translateZ(0);
-    
-    @media (prefers-color-scheme: dark) {
-      background-color: rgba(var(--card-background-rgb, 40, 40, 40), 1);
-    }
   }
   
   .cancel-modal-icon {

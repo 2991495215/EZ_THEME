@@ -182,3 +182,35 @@ test('guest cache does not retain invalid responses or cross a login change', as
   finish();
   await assertion;
 });
+
+test('public snapshots survive reloads but expire and never cross identity, language or document', async () => {
+  const data = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) });
+  document.documentElement = { lang: 'zh-CN' };
+  const { guestSnapshot } = await import('../src/api/client/guestCache');
+  const article = () => guestSnapshot('article', 12);
+  article().save({ title: 'hello' });
+  expect(article().value.title).toBe('hello');
+  expect(guestSnapshot('article', 13).value).toBeUndefined();
+  document.documentElement.lang = 'en-US';
+  expect(article().value).toBeUndefined();
+  document.documentElement.lang = 'zh-CN';
+  document.cookie = 'auth_data=mock';
+  expect(article().value).toBeUndefined();
+  document.cookie = '';
+  const pending = article();
+  login();
+  pending.save({ title: 'private' });
+  article().save({ title: 'private' });
+  expect(article().value).toBeUndefined();
+  expect([...data.values()].join('')).not.toContain('private');
+  localStorage.clear();
+  window.authDataInStorage = null;
+  vi.useFakeTimers();
+  try {
+    vi.advanceTimersByTime(301000);
+    expect(article().value).toBeUndefined();
+  } finally { vi.useRealTimers(); }
+  sessionStorage.getItem = () => { throw new Error('storage disabled'); };
+  expect(article().value).toBeUndefined();
+});

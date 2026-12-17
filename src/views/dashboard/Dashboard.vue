@@ -565,6 +565,7 @@
 </template>
 
 <script>
+import { guestSnapshot } from '@/api/client/guestCache';
 import {
   computed,
   inject,
@@ -626,7 +627,7 @@ import {getNotices, getSubscribe, getUserConfig, getUserInfo, getUserStats, setN
 import {useToast} from '@/composables/useToast';
 import {fetchPlanById, submitOrder} from '@/api/shop';
 import {fetchOrderList} from '@/api/orderlist';
-import MarkdownIt from 'markdown-it';
+import { shallowRef } from 'vue';
 import shadowrocketIconImg from '@/assets/images/client-img-ios/shadowrocket.png';
 import surgeIconImg from '@/assets/images/client-img-ios/Surge.png';
 import stashIconImg from '@/assets/images/client-img-ios/stash.png';
@@ -663,41 +664,44 @@ import {
   isTrafficEmpty
 } from './composables/dashboardMetrics';
 
-const md = new MarkdownIt({
-  html: true,
-  breaks: true,
-  linkify: true,
-  typographer: true,
-});
+function createMarkdown(MarkdownIt) {
+  const md = new MarkdownIt({
+    html: true,
+    breaks: true,
+    linkify: true,
+    typographer: true,
+  });
 
-md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
-  const token = tokens[idx];
-  const hrefIndex = token.attrIndex('href');
-  let href = '';
+  md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
+    const token = tokens[idx];
+    const hrefIndex = token.attrIndex('href');
+    let href = '';
 
-  if (hrefIndex >= 0) {
-    href = token.attrs[hrefIndex][1];
-  }
+    if (hrefIndex >= 0) {
+      href = token.attrs[hrefIndex][1];
+    }
 
-  if (href.includes('#eztheme-btn') || href.includes('class=eztheme-btn') || href.includes('?eztheme-btn')) {
-    token.attrs[hrefIndex][1] = href
-        .replace('#eztheme-btn', '')
-        .replace('class=eztheme-btn', '')
-        .replace('?eztheme-btn', '');
+    if (href.includes('#eztheme-btn') || href.includes('class=eztheme-btn') || href.includes('?eztheme-btn')) {
+      token.attrs[hrefIndex][1] = href
+          .replace('#eztheme-btn', '')
+          .replace('class=eztheme-btn', '')
+          .replace('?eztheme-btn', '');
 
-    const classIndex = token.attrIndex('class');
-    if (classIndex < 0) {
-      token.attrPush(['class', 'eztheme-btn']);
-    } else {
-      const classes = token.attrs[classIndex][1];
-      if (!classes.includes('eztheme-btn')) {
-        token.attrs[classIndex][1] = classes + ' eztheme-btn';
+      const classIndex = token.attrIndex('class');
+      if (classIndex < 0) {
+        token.attrPush(['class', 'eztheme-btn']);
+      } else {
+        const classes = token.attrs[classIndex][1];
+        if (!classes.includes('eztheme-btn')) {
+          token.attrs[classIndex][1] = classes + ' eztheme-btn';
+        }
       }
     }
-  }
 
-  return self.renderToken(tokens, idx, options);
-};
+    return self.renderToken(tokens, idx, options);
+  };
+  return md;
+}
 
 export default {
   name: 'UserDashboard',
@@ -1197,10 +1201,13 @@ export default {
       if (pendingReads.has('notices')) return;
       pendingReads.add('notices');
       errors.notices = '';
-      loading.notices = !loadedReads.notices;
+      const snapshot = guestSnapshot('notices');
+      if (!loadedReads.notices && Array.isArray(snapshot.value)) notices.value = { data: snapshot.value };
+      loading.notices = !loadedReads.notices && !notices.value?.data?.length;
       try {
         const response = await getNotices();
         if (response && response.data) {
+          snapshot.save(response.data);
           notices.value = response;
           currentNoticeIndex.value = Math.min(currentNoticeIndex.value, Math.max(0, response.data.length - 1));
         }
@@ -1504,6 +1511,8 @@ export default {
 
     const fetchUserConfig = async () => {
       if (pendingReads.has('config')) return;
+      // Only an account balance needs the currency symbol.
+      if (!localStorage.getItem('token')) return;
       pendingReads.add('config');
       errors.config = '';
       try {
@@ -1565,6 +1574,15 @@ export default {
       }
     });
 
+    const markdown = shallowRef(null);
+    const hasMarkup = text => /<[a-z][\s\S]*>/i.test(text);
+    watch(() => notices.value?.data?.[currentNoticeIndex.value]?.content, async content => {
+      if (!content || hasMarkup(content) || markdown.value) return;
+      try {
+        const { default: MarkdownIt } = await import('markdown-it');
+        markdown.value ||= createMarkdown(MarkdownIt);
+      } catch { /* Keep the plain text preview available offline. */ }
+    }, { immediate: true });
     const previewByNotice = new WeakMap();
     const noticePreview = computed(() => {
       const notice = notices.value?.data?.[currentNoticeIndex.value];
@@ -1572,7 +1590,8 @@ export default {
       if (previewByNotice.has(notice)) return previewByNotice.get(notice);
       // Keep embedded media inert and show plain text only in the carousel.
       const template = document.createElement('template');
-      template.innerHTML = /<[a-z][\s\S]*>/i.test(notice.content) ? notice.content : md.render(notice.content);
+      if (!hasMarkup(notice.content) && !markdown.value) return notice.content.slice(0, 240);
+      template.innerHTML = hasMarkup(notice.content) ? notice.content : markdown.value.render(notice.content);
       const fragment = template.content;
       fragment.querySelectorAll('script,style,iframe,svg,button,[hidden]').forEach(el => el.remove());
       const heading = fragment.firstElementChild;
@@ -1625,7 +1644,10 @@ export default {
 
         return tempDiv.innerHTML;
       } else {
-        return md.render(content);
+        if (markdown.value) return markdown.value.render(content);
+        const plain = document.createElement('div');
+        plain.textContent = content;
+        return plain.innerHTML;
       }
     });
 
@@ -2663,7 +2685,7 @@ export default {
 }
 
 .qrcode-modal {
-  background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+  background-color: var(--card-background);
   border-radius: 16px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
   border: 1px solid rgba(var(--theme-color-rgb), 0.15);
@@ -2671,10 +2693,6 @@ export default {
   max-width: 360px;
   overflow: hidden;
   animation: modal-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-
-  @media (prefers-color-scheme: dark) {
-    background-color: rgba(var(--card-background-rgb, 30, 30, 30), 1);
-  }
 }
 
 @keyframes modal-in {
@@ -2894,7 +2912,7 @@ export default {
 .notice-modal {
   width: 100%;
   max-width: 500px;
-  background-color: rgba(var(--card-background-rgb, 255, 255, 255), 1);
+  background-color: var(--card-background);
   border-radius: 16px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
   border: 1px solid rgba(var(--theme-color-rgb), 0.15);
@@ -2904,10 +2922,6 @@ export default {
   box-sizing: border-box;
   height: min(620px, 80dvh, 100%);
   animation: modal-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-
-  @media (prefers-color-scheme: dark) {
-    background-color: rgba(var(--card-background-rgb, 30, 30, 30), 1);
-  }
 }
 
 .notice-modal-header {

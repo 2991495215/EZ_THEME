@@ -855,9 +855,14 @@ try {
   await page.locator('.node-item').first().waitFor();
   assert.equal(await nodeFilter.getAttribute('value'), '');
   assert.equal(requests.filter(url => url.includes('/guest/server/fetch')).length, 1);
-  planVersion = 2;
+  await page.route(url => url.pathname === guestPlanPath, route => route.fulfill({status: 503, json: {message: 'offline'}}), {times: 1});
   await page.evaluate(() => { window.testNow += 31000; });
   await navigate('/shop');
+  const retryPlans = page.locator('.no-plans-message[role=alert] button');
+  await retryPlans.waitFor();
+  assert(await page.locator('.btn-purchase').first().isDisabled());
+  planVersion = 2;
+  await retryPlans.click();
   await page.getByText('Test plan 2', { exact: true }).waitFor();
   assert.equal(await page.locator('.period-tag.active').innerText(), selectedPeriod);
   assert(await page.evaluate(() => document.querySelector('.main-board') === window.testLayout && !document.body.classList.contains('page-transitioning')));

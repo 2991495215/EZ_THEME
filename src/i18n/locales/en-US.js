@@ -664,6 +664,7 @@ export default {
             devices: 'Multi-Device Support',
             devices_desc: 'Supports multiple devices simultaneously'
         },
+        refresh_error: 'Could not update prices and availability. Please retry.',
         config_error: 'Failed to fetch shop configuration',
         popup: {
             close_btn: 'Got It',

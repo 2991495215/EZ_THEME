@@ -420,8 +420,6 @@
 
                 <input type="checkbox" v-model="formData.agreeTerms" />
 
-                <span class="checkmark"></span>
-
                 <span class="checkbox-label">
 
                   {{ $t('auth.agreeToTerms') }}
@@ -1103,7 +1101,7 @@ export default {
 
             if (container) {
 
-              container.innerHTML = '';
+              container.replaceChildren();
 
 
 
@@ -1125,7 +1123,7 @@ export default {
 
             if (container) {
 
-              container.innerHTML = '';
+              container.replaceChildren();
 
 
 
@@ -1641,7 +1639,7 @@ export default {
 
       const urlParams = new URLSearchParams(window.location.search);
 
-      const hashParams = new URLSearchParams(window.location.hash.replace('#', '?'));
+      const hashParams = new URLSearchParams(window.location.hash.slice(1).replace(/^[^?]*\?/, ''));
 
 
 
@@ -1705,34 +1703,11 @@ export default {
 
 
 
-        if (urlParams.has('code')) {
-
-          formData.inviteCode = urlParams.get('code');
-
+        const code = urlParams.get('code') || hashParams.get('code');
+        if (code) {
+          formData.inviteCode = code;
           inviteCodeFromUrl.value = true;
-
-        } else if (hashParams.has('code')) {
-
-          formData.inviteCode = hashParams.get('code');
-
-          inviteCodeFromUrl.value = true;
-
-        } else {
-
-          const fullUrl = window.location.href;
-
-          const codeMatch = fullUrl.match(/[?&]code=([^&]+)/);
-
-          if (codeMatch && codeMatch[1]) {
-
-            formData.inviteCode = codeMatch[1];
-
-            inviteCodeFromUrl.value = true;
-
-          }
-
         }
-
       } catch (error) {
 
       }
@@ -1798,7 +1773,7 @@ export default {
 
               if (formContainer && window.turnstile.render) {
 
-                formContainer.innerHTML = '';
+                formContainer.replaceChildren();
 
 
 
@@ -1901,7 +1876,7 @@ export default {
 
       if (formTurnstileContainer) {
 
-        formTurnstileContainer.innerHTML = '';
+        formTurnstileContainer.replaceChildren();
 
       }
 
@@ -1911,7 +1886,7 @@ export default {
 
       if (modalTurnstileContainer) {
 
-        modalTurnstileContainer.innerHTML = '';
+        modalTurnstileContainer.replaceChildren();
 
       }
 
@@ -1989,7 +1964,7 @@ export default {
 
           if (container && !isGoogleRecaptchaRendered) {
 
-            container.innerHTML = '';
+            container.replaceChildren();
 
 
 
@@ -2039,7 +2014,7 @@ export default {
 
           if (container) {
 
-            container.innerHTML = '';
+            container.replaceChildren();
 
 
 
@@ -2118,7 +2093,7 @@ export default {
 
             if (formContainer) {
 
-              formContainer.innerHTML = '';
+              formContainer.replaceChildren();
 
 
 
@@ -2162,7 +2137,7 @@ export default {
 
           if (recaptchaContainer) {
 
-            recaptchaContainer.innerHTML = '';
+            recaptchaContainer.replaceChildren();
 
           }
 
@@ -2172,7 +2147,7 @@ export default {
 
           if (turnstileContainer) {
 
-            turnstileContainer.innerHTML = '';
+            turnstileContainer.replaceChildren();
 
           }
 
@@ -2182,7 +2157,7 @@ export default {
 
           if (modalRecaptchaContainer) {
 
-            modalRecaptchaContainer.innerHTML = '';
+            modalRecaptchaContainer.replaceChildren();
 
           }
 
@@ -2192,7 +2167,7 @@ export default {
 
           if (modalTurnstileContainer) {
 
-            modalTurnstileContainer.innerHTML = '';
+            modalTurnstileContainer.replaceChildren();
 
           }
 
@@ -3060,43 +3035,7 @@ export default {
 
 
 
-      &::-webkit-scrollbar {
-
-        width: 6px;
-
-        height: 6px;
-
-      }
-
-
-
-      &::-webkit-scrollbar-track {
-
-        background: transparent;
-
-        border-radius: 3px;
-
-      }
-
-
-
-      &::-webkit-scrollbar-thumb {
-
-        background-color: var(--scrollbar-thumb-color, rgba(0, 0, 0, 0.2));
-
-        border-radius: 3px;
-
-
-
-        &:hover {
-
-          background-color: var(--scrollbar-thumb-hover-color, rgba(0, 0, 0, 0.3));
-
-        }
-
-      }
-
-
+      scrollbar-width: thin;
 
       .suffix-option {
 
@@ -3517,107 +3456,6 @@ export default {
 
 
   .checkbox-container {
-
-    display: flex;
-
-    align-items: flex-start;
-
-    position: relative;
-
-    padding-left: 30px;
-
-    cursor: pointer;
-
-    font-size: 0.9rem;
-
-    user-select: none;
-
-
-
-    input {
-
-      position: absolute;
-
-      opacity: 0;
-
-      cursor: pointer;
-
-      height: 0;
-
-      width: 0;
-
-
-
-      &:checked ~ .checkmark {
-
-        background-color: var(--theme-color);
-
-        border-color: var(--theme-color);
-
-
-
-        &:after {
-
-          display: block;
-
-        }
-
-      }
-
-    }
-
-
-
-    .checkmark {
-
-      position: absolute;
-
-      top: 0;
-
-      left: 0;
-
-      height: 20px;
-
-      width: 20px;
-
-      background-color: transparent;
-
-      border: 2px solid var(--border-color);
-
-      border-radius: 4px;
-
-      transition: all 0.2s ease;
-
-
-
-      &:after {
-
-        content: "";
-
-        position: absolute;
-
-        display: none;
-
-        left: 5px;
-
-        top: 0.5px;
-
-        width: 5px;
-
-        height: 10px;
-
-        border: solid white;
-
-        border-width: 0 2px 2px 0;
-
-        transform: rotate(45deg);
-
-      }
-
-    }
-
-
-
     .checkbox-label {
 
       color: var(--secondary-text-color);
@@ -3934,25 +3772,7 @@ export default {
 
 
 
-  .checkbox-container {
 
-    .checkbox-label {
-
-      color: var(--secondary-text-color);
-
-    }
-
-
-
-    .checkmark {
-
-      background-color: transparent;
-
-      border-color: var(--border-color, #555);
-
-    }
-
-  }
 
 
 

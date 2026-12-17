@@ -98,6 +98,7 @@
 
 
 <script setup>
+import { guestSnapshot } from '@/api/client/guestCache';
 
 import { ref, computed, inject, onUnmounted, watch } from 'vue';
 
@@ -504,13 +505,16 @@ const fetchDocDetail = async () => {
   const sequence = ++docSequence;
   const docId = route.params.id;
   if (!docId) { error.value = t('docs.invalidDocId'); loading.value = false; return; }
-  loading.value = true;
+  const snapshot = guestSnapshot('article', [locale.value, docId]);
+  if (snapshot.value) docData.value = snapshot.value;
+  loading.value = !snapshot.value;
   error.value = '';
   try {
     const result = await fetchKnowledgeDetail(docId, locale.value, { signal: controller.signal });
     if (sequence !== docSequence) return;
     if (!result?.data) throw new Error(t('docs.docNotFound'));
     docData.value = { ...result.data, body: result.data.body || result.data.content };
+    snapshot.save(docData.value);
   } catch (err) {
     if (sequence !== docSequence || controller.signal.aborted || err.code === 'ERR_CANCELED') return;
     error.value = err.message || t('docs.unknownError');

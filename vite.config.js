@@ -91,6 +91,71 @@ export default defineConfig(({ mode }) => {
     plugins: [
       vue(),
       {
+        name: 'zinc-startup-preload',
+        apply: 'build',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html, { bundle }) {
+            if (!isProd || !bundle) return html;
+            // Fetch modules in parallel without executing them before runtime config is ready.
+            const chunks = Object.values(bundle).filter(item => item.type === 'chunk');
+            const files = names => {
+              const seen = new Set();
+              const visit = chunk => {
+                if (!chunk || seen.has(chunk.fileName)) return;
+                seen.add(chunk.fileName);
+                for (const file of chunk.imports) visit(bundle[file]);
+                for (const file of chunk.viteMetadata?.importedCss || []) seen.add(file);
+              };
+              for (const chunk of chunks) if (names.includes(chunk.name)) visit(chunk);
+              return [...seen].filter(file => !html.includes('/theme/Xboard/' + file));
+            };
+            const common = files(['appInit', 'en-US']);
+            const config = chunks.find(c => c.facadeModuleId?.endsWith('/src/config/index.js'));
+            if (config && !enableConfigJS) common.push(config.fileName);
+            const routes = {};
+            for (const [route, name] of Object.entries({ dashboard: 'Dashboard', shop: 'Shop', nodes: 'NodeList', docs: 'DocsPage' })) {
+              routes[route] = files(['MainBoard', name]).filter(file => !common.includes(file));
+            }
+            const boot = (shared, pages, chinese) => {
+              const route = location.hash.slice(2).split('?')[0];
+              const files = new Set([...shared, ...(Object.hasOwn(pages, route) ? pages[route] : [])]);
+              let language = navigator.language;
+              try { language = localStorage.getItem('language') || language; } catch {}
+              if (language?.startsWith('zh')) chinese.forEach(file => files.add(file));
+              const connection = navigator.connection;
+              if (!connection?.saveData && !/2g/.test(connection?.effectiveType || '') && Object.hasOwn(pages, route)) {
+                const warm = () => {
+                  if (document.hidden) return;
+                  for (const file of new Set([...pages.dashboard, ...pages.shop, ...pages.nodes])) {
+                    if (files.has(file)) continue;
+                    const link = document.createElement('link');
+                    link.rel = 'prefetch';
+                    link.as = file.endsWith('.css') ? 'style' : 'script';
+                    link.href = '/theme/Xboard/' + file;
+                    document.head.append(link);
+                  }
+                };
+                window.addEventListener('load', () => {
+                  if (window.requestIdleCallback) window.requestIdleCallback(warm);
+                  else setTimeout(warm, 1500);
+                }, { once: true });
+              }
+              for (const file of files) {
+                const link = document.createElement('link');
+                const css = file.endsWith('.css');
+                link.rel = css ? 'preload' : 'modulepreload';
+                if (css) link.as = 'style';
+                link.crossOrigin = '';
+                link.href = '/theme/Xboard/' + file;
+                document.head.append(link);
+              }
+            };
+            return [{ tag: 'script', injectTo: 'head', children: '(' + boot.toString() + ')(...' + JSON.stringify([common, routes, files(['zh-CN'])]) + ')' }];
+          }
+        }
+      },
+      {
         name: 'node-chart-url',
         resolveId(id) { if (id === 'virtual:node-chart-url') return '\0node-chart-url'; },
         load(id) {

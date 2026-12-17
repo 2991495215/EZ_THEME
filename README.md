@@ -385,3 +385,9 @@ if (!handleUnauthorizedDomain()) {
 - 遮罩同时覆盖正文、侧边栏和顶部按钮。自定义遮罩用 `<Teleport to="body">` 挂载。原生 `<dialog>` 参考公告，等淡出结束再关闭。动效遵循系统的「减少动态效果」偏好。
 
 验收时，在桌面和窄屏下分别检查侧边栏展开与收起的效果。连续开关弹窗、切换页面和调整窗口宽度，检查有无闪烁、跳位或遮罩残留。
+
+### 静态缓存与预览验收
+
+- 预览使用 `node node_modules/vite/bin/vite.js preview --config vite.preview.config.js --outDir build/<构建目录>`。公开接口只读，浏览器访问根路径。
+- 正式发布时，在源站和 CDN 对 `/theme/Xboard/static/` 下含构建哈希的 JS、CSS、字体与图片成功响应设置 `Cache-Control: public, max-age=31536000, immutable`。不要缓存 404、入口 HTML、动态配置、接口或登录态响应。保留上一版文件，避免已打开的页面在切换时丢失依赖。
+- 在同一标签页普通刷新，核对带哈希的脚本不再传输正文、页面显示最近的公开数据并后台更新。更换语言、登录和退出后检查数据隔离。首次打开或会话存储不可用时应正常联网加载。

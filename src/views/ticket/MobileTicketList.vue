@@ -2690,7 +2690,7 @@ const addImageToInput = (imgUrl) => {
     border-color: #2196f3;
 }
 
-@media (prefers-color-scheme: dark) {
+body.dark-theme {
     .image-upload-area {
         background: rgba(33, 150, 243, 0.09);
 

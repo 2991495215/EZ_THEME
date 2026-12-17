@@ -19,58 +19,16 @@
   .node-item,
   .ticket-item,
   .reply-form,
-  .discount-calculation,
   .order-summary
 ) {
   background-color: var(--card-background) !important;
   border: 1px solid var(--card-border-color, var(--border-color)) !important;
   box-shadow: none !important;
-}
-
-:where(
-  .dashboard-card,
-  .stats-card,
-  .plan-card,
-  .profile-card,
-  .period-card,
-  .formula-card,
-  .chart-card,
-  .alert-card,
-  .balance-card,
-  .deposit-card,
-  .doc-card,
-  .doc-item,
-  .node-item,
-  .ticket-item,
-  .reply-form,
-  .discount-calculation,
-  .order-summary
-):hover {
-  border-color: var(--card-hover-border-color, var(--theme-color)) !important;
-  box-shadow: none !important;
   transform: none !important;
-}
 
-:where(
-  .dashboard-card,
-  .stats-card,
-  .plan-card,
-  .profile-card,
-  .period-card,
-  .formula-card,
-  .chart-card,
-  .alert-card,
-  .balance-card,
-  .deposit-card,
-  .doc-card,
-  .doc-item,
-  .node-item,
-  .ticket-item,
-  .reply-form,
-  .discount-calculation,
-  .order-summary
-) {
-  transform: none !important;
+  &:hover {
+    border-color: var(--card-hover-border-color, var(--theme-color)) !important;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -1,10 +1,11 @@
 ﻿import request from './request';
 
 
-export function fetchPlans() {
+export function fetchPlans({ skipGuestCache = false } = {}) {
   return request({
     url: `/${localStorage.getItem('token') ? 'user' : 'guest'}/plan/fetch?pricing_quote=1`,
-    method: 'get'
+    skipGuestCache,
+    method: 'get'
   });
 }
 

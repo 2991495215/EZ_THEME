@@ -150,16 +150,16 @@
 
       <!-- 套餐列表 -->
 
-      <div v-if="!currencyLoading && !currencySymbol && plans.length" class="no-plans-message" role="alert">
-        <p>{{ $t('shop.config_error') }}</p>
-        <button class="btn-reset-filter" type="button" @click="fetchCurrency">{{ $t('common.retry') }}</button>
+      <div v-if="refreshFailed" class="no-plans-message" role="alert">
+        <p>{{ $t('shop.refresh_error') }}</p>
+        <button class="btn-reset-filter" type="button" @click="refreshShop">{{ $t('common.retry') }}</button>
       </div>
 
       <div class="plans-wrapper">
 
         <!-- 无结果提示 -->
 
-        <div class="no-plans-message" v-if="!loading.plans && filteredPlans.length === 0">
+        <div class="no-plans-message" v-if="!refreshFailed && !loading.plans && filteredPlans.length === 0">
 
           <IconInfoCircle :size="48" class="info-icon" />
 
@@ -283,13 +283,13 @@
 
             <!-- 周期折扣计算 -->
 
-            <div class="discount-calculation" v-if="currencySymbol && SHOP_CONFIG.enableDiscountCalculation && calculateDiscount(plan).showDiscount">
+            <div class="discount-calculation" v-if="currencySymbol && SHOP_CONFIG.enableDiscountCalculation && plan.discount.showDiscount">
 
-              <div v-if="currentLanguage === 'zh-CN' && calculateDiscount(plan).twoMonthsFree" class="discount-info">🎁 年付享 2 个月免费</div>
+              <div v-if="currentLanguage === 'zh-CN' && plan.discount.twoMonthsFree" class="discount-info">🎁 年付享 2 个月免费</div>
               <i18n-t v-else keypath="shop.plan.discount.summary" tag="div" class="discount-info">
-                <template #period><span class="period-name">{{ calculateDiscount(plan).periodName }}</span></template>
-                <template #percent><span class="discount-value">{{ calculateDiscount(plan).discountPercentage }}%</span></template>
-                <template #amount><span class="saving-amount">{{ currencySymbol }}{{ calculateDiscount(plan).savingsAmount }}</span></template>
+                <template #period><span class="period-name">{{ plan.discount.periodName }}</span></template>
+                <template #percent><span class="discount-value">{{ plan.discount.discountPercentage }}%</span></template>
+                <template #amount><span class="saving-amount">{{ currencySymbol }}{{ plan.discount.savingsAmount }}</span></template>
               </i18n-t>
 
             </div>
@@ -302,13 +302,13 @@
 
               <!-- JSON格式内容 -->
 
-              <template v-if="isJsonContent(plan.content)">
+              <template v-if="plan.features">
 
                 <div 
 
                   class="feature-item" 
 
-                  v-for="(feature, index) in parseJsonContent(plan.content)" 
+                  v-for="(feature, index) in plan.features"
 
                   :key="index"
 
@@ -342,7 +342,7 @@
                 class="btn-purchase glassmorphism"
                 :class="{ 'btn-disabled': plan.capacity_limit === 0 }"
                 @click="purchasePlan(plan)"
-                :disabled="!currencySymbol || plan.capacity_limit === 0"
+                :disabled="refreshing || refreshFailed || !currencySymbol || plan.capacity_limit === 0"
                 >
                 <IconShoppingCart class="btn-icon" />
                 <span class="btn-text">{{ plan.capacity_limit === 0 ? $t('shop.plan.sold_out_btn') : $t('shop.plan.purchase') }}</span>
@@ -384,6 +384,7 @@
 
 
 <script>
+import { guestSnapshot } from '@/api/client/guestCache';
 
 import { ref, reactive, onMounted, onActivated, computed, watch, nextTick } from 'vue';
 
@@ -480,7 +481,7 @@ export default {
     const plans = ref([]);
     const currencySymbol = computed(() => plans.value[0]?.currency_symbol || '');
     const currencyLoading = computed(() => loading.plans);
-    const fetchCurrency = () => fetchPlanData();
+    const refreshFailed = ref(false);
 
     
 
@@ -668,73 +669,69 @@ export default {
 
     const fetchPlanData = async () => {
 
+      const snapshot = guestSnapshot('plans');
+      if (!plans.value.length && Array.isArray(snapshot.value)) plans.value = snapshot.value;
       loading.plans = plans.value.length === 0;
 
       try {
 
-        const response = await fetchPlans();
+        const response = await fetchPlans({ skipGuestCache: refreshFailed.value });
 
-        if (response.data) {
+        if (!Array.isArray(response.data) || response.data.some(p => !p?.id || !p.currency_symbol)) throw new Error('Invalid plan data');
+        refreshFailed.value = false;
+        snapshot.save(response.data);
+        plans.value = response.data;
 
-          plans.value = response.data;
 
-          
 
-          Object.keys(selectedPriceType).forEach(key => {
+        Object.keys(selectedPriceType).forEach(key => {
 
-            const plan = plans.value.find(plan => String(plan.id) === key);
-            if (!plan || plan[selectedPriceType[key]] == null) delete selectedPriceType[key];
+          const plan = plans.value.find(plan => String(plan.id) === key);
+          if (!plan || plan[selectedPriceType[key]] == null) delete selectedPriceType[key];
 
-          });
+        });
 
-          
 
-          
 
-          if (SHOP_CONFIG.autoSelectMaxPeriod) {
 
-            nextTick(() => {
 
-              plans.value.forEach(plan => {
-                if (selectedPriceType[plan.id]) return;
+        if (SHOP_CONFIG.autoSelectMaxPeriod) {
 
-                const priceTypes = SHOP_CONFIG.periodOrder || ['three_year_price', 'two_year_price', 'year_price', 'half_year_price', 'quarter_price', 'month_price', 'onetime_price'];
+          nextTick(() => {
 
-                
+            plans.value.forEach(plan => {
+              if (selectedPriceType[plan.id]) return;
 
-                const recurringTypes = priceTypes.filter(type => type !== 'onetime_price');
+              const priceTypes = SHOP_CONFIG.periodOrder || ['three_year_price', 'two_year_price', 'year_price', 'half_year_price', 'quarter_price', 'month_price', 'onetime_price'];
 
-                const defaultRecurring = recurringTypes.find(type => plan[type] !== null);
 
-                
 
-                if (defaultRecurring) {
+              const recurringTypes = priceTypes.filter(type => type !== 'onetime_price');
 
-                  selectedPriceType[plan.id] = defaultRecurring;
+              const defaultRecurring = recurringTypes.find(type => plan[type] != null);
 
-                } else if (plan.onetime_price !== null) {
 
-                  selectedPriceType[plan.id] = 'onetime_price';
 
-                } else {
+              if (defaultRecurring) {
 
-                  selectedPriceType[plan.id] = priceTypes.find(type => plan[type] !== null) || priceTypes[0];
+                selectedPriceType[plan.id] = defaultRecurring;
 
-                }
+              } else if (plan.onetime_price != null) {
 
-              });
+                selectedPriceType[plan.id] = 'onetime_price';
+
+              } else {
+
+                selectedPriceType[plan.id] = priceTypes.find(type => plan[type] != null) || priceTypes[0];
+
+              }
 
             });
 
-          } else {
-
-          }
-
+          });
         }
-
-      } catch (error) {
-
-        showToast('获取共享方案数据失败', 'error');
+      } catch {
+        refreshFailed.value = true;
 
       } finally {
 
@@ -853,43 +850,17 @@ export default {
 
     
 
-    const isJsonContent = (content) => {
-
-      if (!content) return false;
-
+    const parseFeatures = content => {
       try {
-
-        const parsed = JSON.parse(content);
-
-        return Array.isArray(parsed) && parsed.length > 0 && Object.prototype.hasOwnProperty.call(parsed[0], 'feature');
-
-      } catch (e) {
-
-        return false;
-
+        const items = JSON.parse(content);
+        return Array.isArray(items) && Object.hasOwn(items[0] ?? {}, 'feature') ? items : null;
+      } catch {
+        return null;
       }
-
     };
-
-    
-
-    const parseJsonContent = (content) => {
-
-      try {
-
-        return JSON.parse(content);
-
-      } catch (e) {
-
-        return [];
-
-      }
-
-    };
-
-    
 
     const purchasePlan = (plan) => {
+      if (refreshing.value || refreshFailed.value || !currencySymbol.value) return;
 
       if (plan.capacity_limit === 0) {
 
@@ -925,11 +896,15 @@ export default {
 
     
 
-    const filteredPlans = computed(() =>
-      selectedFilter.value === 'onetime'
-        ? plans.value.filter(plan => plan.onetime_price !== null)
-        : plans.value.filter(hasRecurringPrice)
-    );
+    const filteredPlans = computed(() => {
+      const matches = selectedFilter.value === 'onetime'
+        ? plan => plan.onetime_price !== null : hasRecurringPrice;
+      return plans.value.filter(matches).map(plan => ({
+        ...plan,
+        features: parseFeatures(plan.content),
+        discount: SHOP_CONFIG.enableDiscountCalculation ? calculateDiscount(plan) : null
+      }));
+    });
 
     const hasRecurringPrice = (plan) => {
 
@@ -981,15 +956,15 @@ export default {
     
 
     let lastLoad = 0;
-    let refreshing = false;
+    const refreshing = ref(false);
     const refreshShop = async () => {
-      if (refreshing) return;
-      refreshing = true;
+      if (refreshing.value) return;
+      refreshing.value = true;
       try {
         await fetchPlanData();
-        lastLoad = Date.now();
+        lastLoad = refreshFailed.value ? 0 : Date.now();
       } finally {
-        refreshing = false;
+        refreshing.value = false;
       }
     };
     onActivated(() => {
@@ -1104,7 +1079,7 @@ export default {
 
       currencySymbol,
       currencyLoading,
-      fetchCurrency,
+      refreshShop, refreshFailed, refreshing,
 
       paymentMethods,
 
@@ -1126,9 +1101,7 @@ export default {
 
       getSelectedPrice,
 
-      isJsonContent,
 
-      parseJsonContent,
 
       purchasePlan,
 
@@ -1156,10 +1129,7 @@ export default {
 
       initPopup,
 
-      SHOP_CONFIG,
-
-      calculateDiscount
-
+      SHOP_CONFIG
     };
 
   }
@@ -1365,7 +1335,6 @@ export default {
       .amount { width: 2.5em; height: 1lh; scale: 1 .66; }
       .period { width: 2.6em; height: 1em; margin-top: 1em; }
     }
-    .period-tag { width: 64px; height: 30px; border-radius: 6px; }
     .discount-info { justify-content: center; }
     .discount-info .content-skeleton-block { width: 10em; height: 1em; }
     .feature-item {
@@ -1519,22 +1488,10 @@ export default {
 
     display: grid;
 
-    grid-template-columns: repeat(3, 1fr);
-
-    gap: 24px;
-
+    // Each plan needs 320px for the price and billing options.
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: clamp(14px, 2.4cqi, 24px);
     margin-bottom: 24px;
-
-    
-
-    // Leave enough space for names and benefits when the sidebar is open.
-    @container shop (width < 1008px) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    @container shop (width < 664px) {
-      grid-template-columns: 1fr;
-    }
 
     .dashboard-card {
 
@@ -1548,16 +1505,8 @@ export default {
 
     .plan-card {
 
-      background-color: var(--card-bg-color);
-
       border-radius: 16px;
-
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-
-      padding: 24px;
-
-      border: 1px solid var(--border-color);
-
+      padding: clamp(18px, 3cqi, 24px);
       position: relative;
 
       display: flex;
@@ -1711,7 +1660,8 @@ export default {
 
     .plan-price {
 
-      margin: 24px 0;
+      margin: 0 0 14px;
+      font-variant-numeric: tabular-nums;
 
       padding: 0 4px;
 
@@ -1728,7 +1678,7 @@ export default {
 
         .currency {
 
-          font-size: 40px;
+          font-size: 32px;
 
           font-weight: 700;
 
@@ -1740,7 +1690,7 @@ export default {
 
         .amount {
 
-          font-size: 48px;
+          font-size: 42px;
 
           font-weight: 700;
 
@@ -1763,42 +1713,34 @@ export default {
       
 
       .supported-periods {
-        margin-top: 15px;
+        margin-top: 10px;
         .period-labels {
           display: flex;
           justify-content: center;
           flex-wrap: wrap;
           gap: 6px;
+          .period-tag {
+            min-width: 76px;
+            min-height: 34px;
+            border-radius: 9px;
+          }
           button.period-tag {
-            font-family: inherit;
-            padding: 5px 10px;
-            border-radius: 6px;
-            font-size: 12px;
-            background-color: rgba(var(--border-color-rgb), 0.1);
-            color: var(--secondary-text-color);
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: 1px solid transparent;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            .tag-icon {
-              margin-right: 4px;
-              width: 14px;
-              height: 14px;
-              &.check {
-                color: #4caf50;
-              }
-            }
-            &:hover {
-              background-color: rgba(var(--theme-color-rgb), 0.08);
-              color: var(--text-color);
-            }
-            &.active {
-              background-color: rgba(var(--theme-color-rgb), 0.1);
-              color: var(--text-color);
-              border-color: rgba(var(--theme-color-rgb), 0.2);
-            }
+            justify-content: center;
+            gap: 4px;
+            padding: 4px 12px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            background: transparent;
+            color: var(--secondary-text-color);
+            cursor: pointer;
+
+            .tag-icon { width: 14px; height: 14px; }
+            &:not(.active) .tag-icon { display: none; }
+            &:hover { background: rgba(var(--theme-color-rgb), .06); }
+            &:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
           }
         }
       }
@@ -1806,7 +1748,7 @@ export default {
 
     .discount-calculation {
 
-      margin: 5px 0 15px 0;
+      margin: 0 0 16px;
 
       padding: 8px 12px;
 
@@ -1862,7 +1804,7 @@ export default {
 
     .plan-features {
       @media (min-width: 769px) { flex-grow: 1; }
-      margin: 24px 0 10px 0;
+      margin: 0 0 6px;
 
       padding: 0 4px;
 
@@ -2106,7 +2048,7 @@ export default {
 
   .filter-toggle-container {
 
-    margin-bottom: 30px;
+    margin-bottom: 18px;
 
     display: flex;
 
@@ -2598,7 +2540,6 @@ export default {
             .period { font-size: 14px; }
           }
           .supported-periods { margin-top: 8px; }
-          .period-tag { min-height: 34px; }
         }
         .discount-calculation { margin: 0 0 12px; padding: 6px 8px; }
         .discount-info { font-size: 13px; }

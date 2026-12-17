@@ -241,7 +241,7 @@ import {
 
 } from '@tabler/icons-vue';
 
-import { guestCacheTTL } from '@/api/client/guestCache';
+import { guestCacheTTL, guestSnapshot } from '@/api/client/guestCache';
 import { useOnlineDevices } from '@/composables/useOnlineDevices';
 import { fetchNodeMachine, fetchServerNodes } from '@/api/servers';
 
@@ -351,10 +351,13 @@ let plansFreshUntil = 0;
 const fetchPlanOptions = async () => {
   if (fetchingPlans || Date.now() < plansFreshUntil) return;
   fetchingPlans = true;
+  const snapshot = guestSnapshot('plans');
+  if (!plans.value.length && Array.isArray(snapshot.value)) plans.value = snapshot.value;
   plansFailed.value = false;
   try {
     const { data } = await fetchPlans();
     if (!Array.isArray(data)) throw new Error();
+    snapshot.save(data);
     plans.value = data;
     plansFreshUntil = Date.now() + guestCacheTTL['/guest/plan/fetch?pricing_quote=1'];
   } catch {
@@ -488,17 +491,23 @@ let freshUntil = 0;
 const fetchNodes = async () => {
   if (fetching || Date.now() < freshUntil) return;
   fetching = true;
-  loading.value = !freshUntil;
+  const snapshot = guestSnapshot('nodes');
+  if (!freshUntil && Array.isArray(snapshot.value?.data)) {
+    nodes.value = snapshot.value.data;
+    updateDevices(snapshot.value);
+  }
+  loading.value = !freshUntil && !nodes.value.length;
   error.value = '';
   try {
     const result = await fetchServerNodes();
     if (!Array.isArray(result?.data)) throw new Error(t('common.networkError'));
+    snapshot.save({ data: result.data, online_devices: result.online_devices });
     nodes.value = result.data;
     updateDevices(result);
     freshUntil = Date.now() + guestCacheTTL['/guest/server/fetch'];
   } catch (err) {
     const message = err.response?.message || err.message || t('common.networkError');
-    if (!freshUntil) error.value = message;
+    if (!nodes.value.length) error.value = message;
     if (active) $toast?.showToast.error(message);
   } finally {
     fetching = false;
@@ -533,7 +542,7 @@ onDeactivated(() => {
     border-radius: 10px;
     &:first-child { width: 136px; }
     &:nth-child(2) { width: 7rem; }
-    @media (max-width: 700px) {
+    @container nodes (max-width: 672px) {
       &:first-child { width: 98px; }
       &:nth-child(2) { width: 3.5rem; }
     }
@@ -586,6 +595,7 @@ onDeactivated(() => {
 @keyframes nodes-in { from { opacity: .35; } }
 
 .nodes-container {
+  container: nodes / inline-size;
 
   --node-page-muted: #64748b;
   --text-muted: var(--node-page-muted);
@@ -1688,7 +1698,7 @@ onDeactivated(() => {
 }
 
 .probe-short { display: none; }
-@media (max-width: 700px) {
+@container nodes (max-width: 672px) {
   .node-summary-bar {
     gap: 6px;
     grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 180px);
@@ -1698,15 +1708,15 @@ onDeactivated(() => {
   .node-probe-link span:not(.probe-short) { display: none; }
   .node-probe-link .probe-short { display: inline; }
 }
-@media (max-width: 410px) {
+@container nodes (max-width: 382px) {
   .node-probe-link svg { display: none; }
 }
-@media (max-width: 375px) {
+@container nodes (max-width: 347px) {
   .node-filter-trigger svg:first-child { display: none; }
   .node-summary-bar .node-filter-trigger { padding-inline: 5px; }
   .node-summary-bar .node-summary-tag { padding: 0 5px; }
 }
-@media (max-width: 350px) {
+@container nodes (max-width: 322px) {
   .node-summary-tag svg { display: none; }
   .content-skeleton .node-summary-bar > div:first-child { width: 76px; }
 }

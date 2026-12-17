@@ -84,7 +84,6 @@
               <div class="remember-me">
                 <label class="checkbox-container">
                   <input type="checkbox" v-model="formData.rememberMe" />
-                  <span class="checkmark"></span>
                   <span class="checkbox-label">{{ $t('common.rememberMe') }}</span>
                 </label>
               </div>
@@ -694,56 +693,7 @@ export default {
   align-items: center;
   margin-bottom: 1.5rem;
 
-  .remember-me .checkbox-container {
-    display: flex;
-    align-items: center;
-    position: relative;
-    padding-left: 30px;
-    cursor: pointer;
-    user-select: none;
-
-    input {
-      position: absolute;
-      opacity: 0;
-      cursor: pointer;
-      height: 0;
-      width: 0;
-
-      &:checked ~ .checkmark {
-        background-color: var(--theme-color);
-        border-color: var(--theme-color);
-
-        &:after {
-          display: block;
-        }
-      }
-    }
-
-    .checkmark {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 20px;
-      width: 20px;
-      background-color: transparent;
-      border: 2px solid var(--border-color);
-      border-radius: 4px;
-      transition: all 0.2s ease;
-
-      &:after {
-        content: "";
-        position: absolute;
-        display: none;
-        left: 5px;
-        top: 0.5px;
-        width: 5px;
-        height: 10px;
-        border: solid white;
-        border-width: 0 2px 2px 0;
-        transform: rotate(45deg);
-      }
-    }
-
+  .checkbox-container {
     .checkbox-label {
       color: var(--secondary-text-color);
       font-size: 0.875rem;
@@ -856,16 +806,7 @@ export default {
     }
   }
 
-  .checkbox-container {
-    .checkbox-label {
-      color: var(--secondary-text-color);
-    }
 
-    .checkmark {
-      background-color: transparent;
-      border-color: var(--border-color, #555);
-    }
-  }
 }
 
 .auth-footer {

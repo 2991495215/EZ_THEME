@@ -193,6 +193,7 @@
 
 
 <script setup name="DocsPage">
+import { guestSnapshot } from '@/api/client/guestCache';
 
 import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue';
 
@@ -371,7 +372,9 @@ const fetchKnowledge = async () => {
   const controller = new AbortController();
   listController = controller;
   const sequence = ++listSequence;
-  loading.value = true;
+  const snapshot = guestSnapshot('docs', locale.value);
+  if (snapshot.value) documents.value = snapshot.value;
+  loading.value = !snapshot.value;
 
   error.value = '';
 
@@ -386,6 +389,7 @@ const fetchKnowledge = async () => {
 
     if (result && result.data) {
 
+      snapshot.save(result.data);
       documents.value = result.data;
 
     } else {

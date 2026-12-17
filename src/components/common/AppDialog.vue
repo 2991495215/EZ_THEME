@@ -1,7 +1,10 @@
 <template>
   <Teleport to="body">
-  <transition name="overlay-fade">
-    <div
+  <transition name="overlay-fade" appear @after-leave="el => el.close()">
+    <dialog
+      @vue:mounted="({ el }) => el.showModal()"
+      @cancel.prevent="!keyboardDismissDisabled && close()"
+      :aria-label="ariaLabel || title"
       v-if="open"
       class="app-dialog__backdrop"
       :class="`app-dialog__backdrop--${backdrop}`"
@@ -9,6 +12,7 @@
     >
       <div
         class="app-dialog__container"
+        @click.self="handleBackdropClick"
         :class="[
           `app-dialog__container--${placement}`,
           `app-dialog__container--${size}`,
@@ -21,10 +25,6 @@
             `app-dialog__dialog--${size}`,
             `app-dialog__dialog--scroll-${scroll}`
           ]"
-          role="dialog"
-          aria-modal="true"
-          :aria-label="ariaLabel || title"
-          tabindex="-1"
           @click.stop
         >
           <button
@@ -46,24 +46,24 @@
             </slot>
           </header>
 
-          <main class="app-dialog__body">
+          <div class="app-dialog__body">
             <slot>
               <div v-if="content" v-html="content"></div>
             </slot>
-          </main>
+          </div>
 
           <footer v-if="$slots.footer" class="app-dialog__footer">
             <slot name="footer" :close="close" />
           </footer>
         </section>
       </div>
-    </div>
+    </dialog>
   </transition>
   </Teleport>
 </template>
 
 <script>
-import { onBeforeUnmount, watch } from 'vue';
+import { watch } from 'vue';
 import { IconX } from '@tabler/icons-vue';
 
 export default {
@@ -129,7 +129,6 @@ export default {
   setup(props, { emit }) {
     const close = () => {
       emit('update:open', false);
-      emit('open-change', false);
       emit('close');
     };
 
@@ -139,27 +138,7 @@ export default {
       }
     };
 
-    const handleKeydown = event => {
-      if (event.key === 'Escape' && props.open && !props.keyboardDismissDisabled) {
-        close();
-      }
-    };
-
-    watch(
-      () => props.open,
-      value => {
-        emit('open-change', value);
-        document.body.style.overflow = value ? 'hidden' : '';
-      },
-      { immediate: true }
-    );
-
-    document.addEventListener('keydown', handleKeydown);
-
-    onBeforeUnmount(() => {
-      document.removeEventListener('keydown', handleKeydown);
-      document.body.style.overflow = '';
-    });
+    watch(() => props.open, value => emit('open-change', value), { immediate: true });
 
     return {
       close,
@@ -170,11 +149,20 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+:global(body:has(dialog.app-dialog__backdrop[open])) { overflow: hidden; }
+.app-dialog__backdrop::backdrop { background: transparent; }
+.app-dialog__backdrop[open] { display: flex; }
 .app-dialog__backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  box-sizing: border-box;
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  display: flex;
   padding: 16px;
   background-color: var(--overlay-color);
 }
