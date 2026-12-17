@@ -1180,6 +1180,8 @@ try {
   const releaseOrders = holdSkeletonRequest(url => url.pathname.endsWith('/user/order/fetch'), sampleOrders);
   await navigate('/orders');
   await page.locator('.order-placeholders .pagination').waitFor();
+  // The route entrance animation temporarily changes the table's offsetParent.
+  await page.waitForFunction(() => document.querySelector('.orders-container')?.getAnimations().length === 0);
   const orderLayout = async () => {
     const positions = [];
     for (const width of [1440, 375]) {
