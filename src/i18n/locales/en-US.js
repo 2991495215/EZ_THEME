@@ -809,7 +809,7 @@ export default {
             },
             commission: {
                 title: '4. Commission',
-                desc: 'Earn {rate}% commission'
+                desc: 'Earn {rate}% on the first paid order'
             }
         },
         balance: {

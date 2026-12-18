@@ -248,10 +248,6 @@
                 <IconCash class="btn-icon" />
                 {{ $t('invite.balance.transferToBalance') }}
               </button>
-              <button v-if="withdrawClose === 0" class="btn-primary withdraw-btn" @click="toggleWithdrawCard">
-                <IconReceipt class="btn-icon" />
-                {{ $t('invite.balance.withdraw') }}
-              </button>
             </div>
           </div>
         </div>
@@ -650,7 +646,6 @@ import {
   IconChevronDown,
   IconTicket, IconQrcode,
   IconAlertTriangle,
-  IconReceipt,
 } from '@tabler/icons-vue';
 
 export default {
@@ -678,7 +673,6 @@ export default {
     IconChevronDown,
     IconTicket, IconQrcode,
     IconAlertTriangle,
-    IconReceipt,
   },
   setup() {
     const { showToast } = useToast();
@@ -970,7 +964,6 @@ export default {
           currency.value = res.data.currency || 'USD';
           currencySymbol.value = res.data.currency_symbol || '$';
           
-          withdrawClose.value = Number(res.data.withdraw_close);
           
           withdrawMethods.value = res.data.withdraw_methods || []; 
           
@@ -1058,24 +1051,6 @@ export default {
         transferError.value = error.response?.message || t('invite.transfer.failure');
       } finally {
         transferLoading.value = false;
-      }
-    };
-    
-    const toggleWithdrawCard = () => {
-      if (showTransferCardState.value) {
-        pendingCardAction.value = 'withdraw';
-        showTransferCardState.value = false;
-      } else {
-        showWithdrawCard.value = true;
-        withdrawAccount.value = '';
-        withdrawAmount.value = '';
-        withdrawError.value = '';
-        
-        if (withdrawMethods.value.length > 0) {
-          selectedWithdrawMethod.value = withdrawMethods.value[0];
-        } else {
-          selectedWithdrawMethod.value = '';
-        }
       }
     };
     
@@ -1209,7 +1184,6 @@ export default {
       window.removeEventListener('resize', handleResize);
     });
     
-    const withdrawClose = ref(1); 
     const withdrawMethods = ref([]); 
     const showWithdrawCard = ref(false); 
     const withdrawAccount = ref(''); 
@@ -1302,7 +1276,6 @@ export default {
       isTransferDisabled,
       toggleTransferCard,
       confirmTransfer,
-      withdrawClose,
       withdrawMethods,
       showWithdrawCard,
       withdrawAccount,
@@ -1312,7 +1285,6 @@ export default {
       withdrawError,
       withdrawLoading,
       minWithdrawAmount,
-      toggleWithdrawCard,
       closeWithdrawCard,
       toggleMethodDropdown,
       selectWithdrawMethod,
@@ -3650,22 +3622,6 @@ export default {
     color: var(--theme-color);
   }
 
-
-.withdraw-btn {
-  background: transparent !important;
-  border: 1.5px solid var(--theme-color) !important;
-  color: var(--theme-color) !important;
-  transition: all 0.3s ease !important;
-  
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  }
-  
-  .btn-icon {
-    color: var(--theme-color);
-  }
-}
 
 
 .withdraw-methods {

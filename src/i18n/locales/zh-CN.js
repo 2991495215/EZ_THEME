@@ -809,7 +809,7 @@ export default {
             },
             commission: {
                 title: '4. 返佣',
-                desc: '获得{rate}%返佣'
+                desc: '好友首单实付金额的 {rate}%'
             }
         },
         balance: {
