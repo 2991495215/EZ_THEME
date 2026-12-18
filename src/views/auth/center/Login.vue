@@ -1,8 +1,8 @@
 <template>
 
-  <div class="auth-container login-page" :class="{ 'can-return': fromLanding }"
+  <div class="auth-container login-page" :class="{ 'can-return': landingEnabled }"
     @wheel="returnWheel" @touchstart.passive="startReturn" @touchend.passive="finishReturn">
-    <div v-if="fromLanding" class="page-transition-mask" :class="{ active: returning }" aria-hidden="true"></div>
+    <div v-if="landingEnabled" class="page-transition-mask" :class="{ active: returning }" aria-hidden="true"></div>
 
     <!-- 域名授权验证提示 -->
 
@@ -277,7 +277,7 @@ import DomainAuthAlert from '@/components/common/DomainAuthAlert.vue';
 
 import { handleTokenLogin, hasVerifyToken } from '@/utils/tokenLogin';
 
-import { SITE_CONFIG, AUTH_CONFIG } from '@/utils/baseConfig';
+import { SITE_CONFIG, AUTH_CONFIG, DEFAULT_CONFIG } from '@/utils/baseConfig';
 
 import AuthPopup from '@/components/auth/AuthPopup.vue';
 
@@ -376,14 +376,14 @@ export default {
 
 
     const showAuthPopup = ref(false);
-    const fromLanding = window.history.state?.back?.split(/[?#]/)[0] === '/landing';
+    const landingEnabled = DEFAULT_CONFIG.enableLandingPage;
     const returning = ref(false);
     let returnTimer, touchStart, lastWheel;
     let distance = 0;
     let scrolling = false;
 
     function canReturn(event) {
-      return fromLanding && !returning.value && !loading.value && !showAuthPopup.value &&
+      return landingEnabled && !returning.value && !loading.value && !showAuthPopup.value &&
         !googleStep.value && !telegramStep.value && !formData.password &&
         !document.activeElement?.matches('input, textarea, select') &&
         !event.target.closest('.top-toolbar, input, textarea, select, [role="dialog"]');
@@ -391,7 +391,10 @@ export default {
     function returnHome() {
       returning.value = true;
       const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600;
-      returnTimer = setTimeout(() => router.back(), delay);
+      returnTimer = setTimeout(() => {
+        if (window.history.state?.back?.split(/[?#]/)[0] === '/landing') router.back();
+        else router.replace('/landing');
+      }, delay);
     }
     onBeforeUnmount(() => clearTimeout(returnTimer));
 
@@ -669,7 +672,7 @@ export default {
     };
 
     return {
-      fromLanding, returning, returnWheel, startReturn, finishReturn,
+      landingEnabled, returning, returnWheel, startReturn, finishReturn,
 
       ...captcha,
       googleStep,

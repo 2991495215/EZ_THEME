@@ -379,6 +379,7 @@ html:has(.login-page.can-return) { overscroll-behavior-y: contain; }
     height: auto;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior-y: contain;
     scroll-padding-top: 66px;
   }

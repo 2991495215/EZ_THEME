@@ -18,10 +18,10 @@
       </div>
       
       <!-- 订单列表 -->
-      <div v-else-if="loading || orders.length" class="orders-content" :aria-busy="loading"
+      <div v-else class="orders-content" :aria-busy="loading"
            :class="{ 'order-placeholders content-skeleton': loading }">
         <!-- 分页控制 -->
-        <div class="pagination-container" v-if="loading || totalPages > 1">
+        <div class="pagination-container">
           <div v-if="loading" class="pagination" role="status" :aria-label="headerTexts.loading">
             <div class="content-skeleton-block"></div>
           </div>
@@ -55,7 +55,7 @@
           <span>{{ $t('common.swipeHint') || '左右滑动切换' }}</span>
           <IconArrowRight :size="16" class="swipe-icon" />
         </div>
-        <div class="order-table-container"
+        <div v-if="loading || orders.length" class="order-table-container"
              @touchstart.passive="handleTouchStart"
              @touchend.passive="handleTouchEnd">
           <table class="order-table">
@@ -107,16 +107,16 @@
             </tbody>
           </table>
         </div>
-      </div>
-      
-      <!-- 空状态 -->
-      <div v-else class="orders-empty">
-        <IconShoppingCart :size="48" class="empty-icon" />
-        <p>{{ headerTexts.noOrders }}</p>
-        <button class="shop-button" @click="$router.push('/shop')">
-          <IconShoppingCart :size="16" />
-          <span>{{ headerTexts.goShopping }}</span>
-        </button>
+
+        <!-- 空状态 -->
+        <div v-else class="orders-empty">
+          <IconShoppingCart :size="48" class="empty-icon" />
+          <p>{{ headerTexts.noOrders }}</p>
+          <button class="shop-button" @click="$router.push('/shop')">
+            <IconShoppingCart :size="16" />
+            <span>{{ headerTexts.goShopping }}</span>
+          </button>
+        </div>
       </div>
       
       <!-- 取消订单确认弹窗 -->
@@ -188,7 +188,7 @@ const currentPage = ref(1);
 const pageSize = 10; 
 
 const totalPages = computed(() => {
-  return Math.ceil(orders.value.length / pageSize);
+  return Math.max(1, Math.ceil(orders.value.length / pageSize));
 });
 
 const paginatedOrders = computed(() => {
@@ -235,10 +235,10 @@ const fetchOrders = async () => {
     if (result && result.data) {
       result.data.forEach(order => syncCheckoutHold(order));
       orders.value = result.data;
-      currentPage.value = 1;
     } else {
       orders.value = [];
-    }
+    }
+    currentPage.value = 1;
   } catch (err) {
     console.error('Failed to fetch orders:', err);
     error.value = err && err.message ? err.message : t('common.networkError') || '网络错误';
