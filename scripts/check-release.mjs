@@ -142,6 +142,7 @@ try {
     window.noticeTimerCount = () => noticeTimers.size;
     window.tickNoticeRotation = (id = window.noticeRotationId) => noticeTimers.get(id)?.();
   });
+  let failNextGuestPlans = false;
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
     requests.push(url.href);
@@ -217,6 +218,10 @@ try {
         return route.abort();
       }
       if (endpoint.endsWith('/plan/fetch')) {
+        if (failNextGuestPlans && endpoint === '/guest/plan/fetch') {
+          failNextGuestPlans = false;
+          return route.fulfill({ status: 503, json: { message: 'offline' } });
+        }
         const single = url.searchParams.has('id');
         await (single ? orderCurrencyGate : shopCurrencyGate)?.wait;
         const currency = url.searchParams.has('pricing_quote') ? orderCurrency : 'USD';
@@ -863,7 +868,7 @@ try {
   await page.locator('.node-item').first().waitFor();
   assert.equal(await nodeFilter.getAttribute('value'), '');
   assert.equal(requests.filter(url => url.includes('/guest/server/fetch')).length, 1);
-  await page.route(url => url.pathname === guestPlanPath, route => route.fulfill({status: 503, json: {message: 'offline'}}), {times: 1});
+  failNextGuestPlans = true;
   await page.evaluate(() => { window.testNow += 31000; });
   await navigate('/shop');
   const retryPlans = page.locator('.no-plans-message[role=alert] button');
