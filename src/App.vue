@@ -25,6 +25,7 @@
       
       <!-- 顶部工具栏：语言选择器、主题切换和用户头像 -->
       <div class="top-toolbar">
+        <LineSwitch />
         <ThemeToggle />
         <LanguageSelector />
         <button v-if="isGuest" class="btn btn-secondary guest-login-btn" :aria-label="$t('common.login')" @click="$router.push('/login')">
@@ -92,6 +93,7 @@ import Toast from '@/components/common/Toast.vue';
 import IconDefinitions from '@/components/icons/IconDefinitions.vue';
 import SlideTabsNav from '@/components/common/SlideTabsNav.vue';
 import ThemeToggle from '@/components/common/ThemeToggle.vue';
+import LineSwitch from '@/components/common/LineSwitch.vue';
 import LanguageSelector from '@/components/common/LanguageSelector.vue';
 import UserAvatar from '@/components/common/UserAvatar.vue';
 import BackToTop from '@/components/common/BackToTop.vue';
@@ -117,6 +119,7 @@ export default {
     IconDefinitions,
     SlideTabsNav,
     ThemeToggle,
+    LineSwitch,
     LanguageSelector,
     UserAvatar,
     BackToTop,
@@ -549,6 +552,9 @@ body:has(#side-navigation[open]) { overflow-y: hidden; }
     flex: none;
   }
 
+  @media (max-width: 380px) {
+    .site-logo .site-logo-name { display: none; }
+  }
   @media (max-width: 355px) {
     .static-layout { padding-inline: 10px; }
     .site-logo { font-size: 14px; padding-inline: 4px; gap: 3px; }

@@ -92,35 +92,46 @@ button, .menu-item {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 100;
+  z-index: 200;
+  box-sizing: border-box;
   width: 154px;
-  border-radius: 14px;
-  background: var(--card-background);
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(var(--card-background-rgb), .9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-color);
-  box-shadow: 0 8px 26px rgba(20, 35, 65, .09);
+  display: grid;
+  gap: 4px;
   overflow: hidden;
   :focus-visible { outline-offset: -3px; }
 }
 .menu-item {
   width: 100%;
-  min-height: 44px;
-  gap: 10px;
-  padding: 0 16px;
+  box-sizing: border-box;
+  min-height: 42px;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
   font-size: 14px;
   text-decoration: none;
 }
-.menu-item:hover, .avatar-choices button:hover { background: rgba(var(--theme-color-rgb), .08); }
+.avatar-wrapper[aria-expanded=true] { border-color: var(--theme-color); }
+.menu-item:hover, .avatar-choices button:hover { background: rgba(var(--theme-color-rgb), .1); }
+.menu-item[aria-current=page], .avatar-choices button[aria-pressed=true] {
+  background: rgba(var(--theme-color-rgb), .2);
+  color: var(--accent-ink, var(--theme-color));
+  font-weight: 500;
+}
 .logout-item {
-  color: #ed5757;
-  border-top: 1px solid var(--border-color);
-  background: rgba(245, 108, 108, .06);
-  &:hover { background: rgba(245, 108, 108, .13); }
+  color: var(--danger-color, #ed5757);
+  &:hover, &:focus-visible { background: rgba(245, 108, 108, .12); }
 }
 .avatar-choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   justify-items: center;
   row-gap: 4px;
-  padding: 0 7px 8px;
+  padding-block: 0 4px;
 }
 </style>

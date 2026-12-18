@@ -642,6 +642,14 @@ try {
   assert.equal(await page.locator('.plan-card').count(), 1);
   assert.equal(await page.locator('.plan-card .period-tag').count(), 1);
   assert.equal(await page.locator('.plan-card .period-tag.active .tag-icon.check').count(), 1);
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    assert.equal(await page.locator('.plan-card :is(.period, .supported-periods):visible').count(), 0);
+    assert(await page.locator('.plan-card .amount').isVisible());
+    assert.equal(await page.locator('.plan-actions button:visible').count(), 2);
+    assert(await page.locator('.plan-card').evaluate(card => card.scrollWidth <= card.clientWidth));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await filters.first().click();
   await page.locator('.plan-card').filter({ hasText: 'Test plan' }).waitFor();
   for (const width of [320, 390]) {
@@ -1647,6 +1655,17 @@ try {
   await page.locator('.avatar-wrapper').click();
   const avatarMenu = page.locator('.user-avatar-container .dropdown-menu');
   assert.deepEqual(await avatarMenu.locator('.menu-item').allInnerTexts(), ['账号', '头像', '退出']);
+  const avatarViewport = page.viewportSize();
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.waitForFunction(() => {
+      const menu = document.querySelector('.user-avatar-container .dropdown-menu');
+      const rect = menu?.getBoundingClientRect();
+      return rect && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight &&
+        [...menu.querySelectorAll('.menu-item')].every(item => item.offsetLeft >= 6 && item.offsetWidth <= menu.clientWidth - 12);
+    });
+  }
+  await page.setViewportSize(avatarViewport);
   await avatarMenu.getByRole('button', { name: '头像' }).click();
   await avatarMenu.getByRole('button', { name: '猫咪' }).click();
   await page.locator('.identity-avatar .tabler-icon-cat, .identity-avatar .icon-tabler-cat').first().waitFor();

@@ -92,6 +92,7 @@ export default {
         error: '错误',
         warning: '警告',
         info: '信息',
+        switchLine: '切换线路',
         toggleTheme: '切换主题',
         themeSystem: "跟随系统",
         themeLight: "浅色",

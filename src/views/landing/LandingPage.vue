@@ -10,6 +10,7 @@
 
     <div class="top-toolbar">
 
+      <LineSwitch />
       <ThemeToggle />
 
       <LanguageSelector />
@@ -76,6 +77,7 @@ import { SITE_CONFIG, DEFAULT_CONFIG } from '@/utils/baseConfig';
 
 
 import ThemeToggle from '@/components/common/ThemeToggle.vue';
+import LineSwitch from '@/components/common/LineSwitch.vue';
 
 import LanguageSelector from '@/components/common/LanguageSelector.vue';
 
@@ -92,6 +94,7 @@ export default {
   components: {
 
     ThemeToggle,
+    LineSwitch,
 
     LanguageSelector,
 

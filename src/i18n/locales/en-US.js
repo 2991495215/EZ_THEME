@@ -92,6 +92,7 @@ export default {
         error: 'Error',
         warning: 'Warning',
         info: 'Info',
+        switchLine: 'Switch line',
         toggleTheme: 'Toggle Theme',
         themeSystem: "Follow system",
         themeLight: "Light",

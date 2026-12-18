@@ -155,7 +155,7 @@
         <button class="btn-reset-filter" type="button" @click="refreshShop">{{ $t('common.retry') }}</button>
       </div>
 
-      <div class="plans-wrapper">
+      <div class="plans-wrapper" :class="{ 'one-time': selectedFilter === 'onetime' }">
 
         <!-- 无结果提示 -->
 
@@ -2511,6 +2511,16 @@ export default {
     .filter-toggle-container .filter-toggle-wrapper { padding: 4px; }
     .plans-wrapper {
       gap: 20px;
+      &.one-time .plan-card {
+        min-height: auto;
+        .card-body { justify-content: flex-start; }
+        .plan-price { margin-bottom: 20px; }
+        .plan-price:not(:has(.period-tag:nth-child(2))) :is(.period, .supported-periods) { display: none; }
+        .plan-features:has(> .feature-item) { width: min(100%, 19em); padding: 0; }
+        .plan-features .feature-item span { text-wrap: wrap; word-break: keep-all; }
+        .plan-features .feature-item + .feature-item { margin-top: 10px; }
+        .plan-actions { margin-top: 22px; }
+      }
       .plan-card {
         @container shop (width < 664px) {
           // Keep the single-plan view between the header and bottom navigation.
