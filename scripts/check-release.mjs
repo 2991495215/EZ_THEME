@@ -1155,9 +1155,13 @@ try {
   await page.mouse.move(0, 0);
   await page.locator('.toast-content').filter({ hasText: '订阅链接已复制到剪贴板' }).first().waitFor({ state: 'hidden' });
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-  for (let attempt = 0; attempt < 3 && !(await page.locator('body.dark-theme').count()); attempt++) {
-    await page.locator('.theme-toggle').click();
-  }
+  await page.locator('.theme-toggle').click();
+  const themeOptions = page.locator('.theme-dropdown button');
+  assert.deepEqual(await themeOptions.allInnerTexts(), ['跟随系统', '浅色', '深色']);
+  await page.locator('.theme-dropdown button[value="dark"]').click();
+  await page.locator('.theme-toggle').click();
+  assert.equal(await page.locator('.theme-dropdown [aria-pressed=true]').getAttribute('value'), 'dark');
+  await page.locator('.theme-dropdown button[value="system"]').click();
   await page.locator('body.dark-theme').waitFor();
   assert(await page.evaluate(() => document.querySelector('.dashboard-container').getAnimations({ subtree: true }).length === 0));
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
@@ -1454,8 +1458,9 @@ try {
   await page.waitForFunction(() => document.activeElement?.matches('.notice-card .notice-details'));
   await page.evaluate(() => {
     window.noticeSlideDistances = [];
+    window.noticeNav = document.querySelector('.notice-item .notice-nav');
     document.addEventListener('transitionrun', event => {
-      if (event.propertyName !== 'transform' || !event.target.matches('.notice-item')) return;
+      if (event.propertyName !== 'transform' || !event.target.matches('.notice-slide')) return;
       const animation = event.target.getAnimations().find(animation => animation.transitionProperty === 'transform');
       if (!animation) return;
       const [start, end] = animation.effect.getKeyframes();
@@ -1479,6 +1484,7 @@ try {
   await page.waitForFunction(() => window.noticeSlideDistances.length === 6);
   await page.locator('.notice-item .notice-next').click();
   await page.waitForFunction(() => window.noticeSlideDistances.length === 8);
+  assert(await page.evaluate(() => window.noticeNav === document.querySelector('.notice-item .notice-nav')), 'keep the announcement controls mounted');
   assert.deepEqual(await page.evaluate(() => window.noticeSlideDistances.map(Math.sign)), [-1, -1, -1, -1, 1, 1, -1, -1]);
   assert.notEqual(await page.evaluate(() => window.noticeRotationId), oldRotation, 'manual navigation must start a fresh interval');
   await page.evaluate(id => window.tickNoticeRotation(id), oldRotation);

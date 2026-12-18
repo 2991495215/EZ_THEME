@@ -16,7 +16,8 @@
 
     <button
 
-      class="language-btn"
+      class="language-btn toolbar-menu-trigger"
+      :aria-expanded="isOpen"
 
       @click="toggleDropdown"
 
@@ -26,7 +27,7 @@
 
       <span class="flag-icon">
 
-        <transition name="flag-fade" mode="out-in">
+        <transition name="toolbar-icon" mode="out-in">
 
           <span :key="currentLanguage" class="flag-container" v-html="getCurrentLanguageFlag()"></span>
 
@@ -40,7 +41,7 @@
 
     <transition name="dropdown-fade">
 
-      <div class="language-dropdown" v-if="isOpen" ref="dropdown">
+      <div class="language-dropdown toolbar-menu-panel" v-if="isOpen" ref="dropdown">
 
         <div
 
@@ -48,7 +49,7 @@
 
           :key="lang.code"
 
-          class="language-item"
+          class="language-item toolbar-menu-item"
 
           :class="{ 'active': currentLanguage === lang.code }"
 
@@ -298,51 +299,6 @@ export default {
 
 
 .language-btn {
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  width: 40px;
-
-  height: 40px;
-
-  border-radius: 50%;
-
-  background-color: var(--card-background);
-
-  border: 1px solid var(--border-color);
-
-  color: var(--text-color);
-
-  cursor: pointer;
-
-  transition: all 0.3s ease;
-
-  padding: 6px;
-
-  overflow: hidden;
-
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-
-
-
-  &:hover {
-
-    background-color: rgba(var(--theme-color-rgb), 0.1);
-
-    border-color: var(--theme-color);
-
-    transform: translateY(-2px);
-
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-
-  }
-
-
-
   .flag-icon {
 
     width: 100%;
@@ -413,68 +369,7 @@ export default {
 
 
 
-.language-dropdown {
-
-  position: absolute;
-
-  top: calc(100% + 8px);
-
-  right: 0;
-
-  min-width: 130px;
-
-  background: rgba(var(--card-background-rgb), 0.9);
-
-  backdrop-filter: blur(10px);
-
-  -webkit-backdrop-filter: blur(10px);
-
-  border-radius: 12px;
-
-  box-shadow: none;
-
-  border: 1px solid var(--border-color);
-
-  z-index: 200;
-
-  overflow: hidden;
-
-  padding: 6px;
-
-}
-
-
-
 .language-item {
-
-  padding: 10px 12px;
-
-  border-radius: 8px;
-
-  cursor: pointer;
-
-  transition: all 0.2s ease;
-
-  white-space: nowrap;
-
-  font-size: 14px;
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 12px;
-
-  margin-bottom: 4px;
-
-  &:last-child {
-
-    margin-bottom: 0;
-
-  }
-
-
-
   .flag-icon {
 
     width: 24px;
@@ -524,62 +419,6 @@ export default {
   }
 
 
-
-  &:hover {
-
-    background-color: rgba(var(--theme-color-rgb), 0.1);
-
-    transform: none;
-
-  }
-
-
-
-  &.active {
-
-    background-color: rgba(var(--theme-color-rgb), 0.2);
-
-    color: var(--theme-color);
-
-    font-weight: 500;
-
-  }
-
-}
-
-
-
-.flag-fade-enter-active,
-
-.flag-fade-leave-active {
-
-  transition: opacity 0.3s ease, transform 0.3s ease;
-
-}
-
-
-
-.flag-fade-enter-from {
-
-  opacity: 0;
-
-  transform: scale(0.8);
-
-}
-
-
-
-.flag-fade-leave-to {
-
-  opacity: 0;
-
-  transform: scale(1.2);
-
-}
-
-
-
-@media (max-width: 576px) {
 
 }
 

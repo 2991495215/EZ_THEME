@@ -39,37 +39,44 @@
           </div>
         </div>
         <div v-else-if="notices?.data?.length" class="card-body">
-          <transition :name="noticeSlide" mode="out-in">
-            <div class="notice-item" v-if="notices.data[currentNoticeIndex]" :key="currentNoticeIndex">
-              <div class="notice-title">{{ notices.data[currentNoticeIndex].title }}</div>
-              <p class="notice-preview">{{ noticePreview }}</p>
-              <div class="notice-footer">
-                <div class="notice-date">{{ formatDate(notices.data[currentNoticeIndex].created_at) }}</div>
-                <div class="notice-nav">
-                  <button
-                      class="btn-notice"
-                      @click="prevNotice"
-                      :disabled="notices.data.length < 2">
-                    <IconChevronLeft :size="16"/>
-                    {{ $t('common.prevNotice') }}
-                  </button>
-                  <button
-                      class="btn-notice notice-next"
-                      @click="nextNotice"
-                      :disabled="notices.data.length < 2">
-                    {{ $t('common.nextNotice') }}
-                    <IconChevronRight :size="16"/>
-                  </button>
-                  <button
-                      class="btn-notice notice-details"
-                      @click="showNoticeModal">
-                    <IconEye :size="16"/>
-                    {{ $t('common.viewDetails') }}
-                  </button>
+          <div class="notice-item" v-if="notices.data[currentNoticeIndex]">
+            <div class="notice-viewport">
+              <div class="notice-sizing" aria-hidden="true">
+                <span v-for="(notice, index) in notices.data" :key="index" :data-title="notice.title"></span>
+              </div>
+              <transition :name="noticeSlide" mode="out-in">
+                <div class="notice-slide" :key="currentNoticeIndex">
+                  <div class="notice-title">{{ notices.data[currentNoticeIndex].title }}</div>
+                  <p class="notice-preview">{{ noticePreview }}</p>
                 </div>
+              </transition>
+            </div>
+            <div class="notice-footer">
+              <div class="notice-date">{{ formatDate(notices.data[currentNoticeIndex].created_at) }}</div>
+              <div class="notice-nav">
+                <button
+                    class="btn-notice"
+                    @click="prevNotice"
+                    :disabled="notices.data.length < 2">
+                  <IconChevronLeft :size="16"/>
+                  {{ $t('common.prevNotice') }}
+                </button>
+                <button
+                    class="btn-notice notice-next"
+                    @click="nextNotice"
+                    :disabled="notices.data.length < 2">
+                  {{ $t('common.nextNotice') }}
+                  <IconChevronRight :size="16"/>
+                </button>
+                <button
+                    class="btn-notice notice-details"
+                    @click="showNoticeModal">
+                  <IconEye :size="16"/>
+                  {{ $t('common.viewDetails') }}
+                </button>
               </div>
             </div>
-          </transition>
+          </div>
         </div>
       </AppCard>
 
@@ -2374,7 +2381,21 @@ export default {
         overflow-wrap: anywhere;
       }
 
-      .notice-title {
+      .notice-viewport, .notice-sizing {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: hidden;
+        > * { grid-area: 1 / 1; }
+      }
+
+      // Reserve the tallest wrapped title and the two-line preview during transitions.
+      .notice-sizing {
+        visibility: hidden;
+        padding-bottom: 48px;
+        span::before { content: attr(data-title); }
+      }
+
+      .notice-title, .notice-sizing span {
         font-size: clamp(16px, 2.5vw, 18px);
         line-height: 1.4;
         overflow-wrap: anywhere;

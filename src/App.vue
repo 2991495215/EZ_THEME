@@ -494,6 +494,86 @@ body:has(#side-navigation[open]) { overflow-y: hidden; }
 }
 
 
+.toolbar-menu-trigger {
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  > * { grid-area: 1 / 1; }
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--card-background);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  &:hover, &[aria-expanded=true] {
+    background-color: rgba(var(--theme-color-rgb), 0.1);
+    border-color: var(--theme-color);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar-icon-enter-active, .toolbar-icon-leave-active {
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .toolbar-icon-enter-from { opacity: 0; transform: scale(.8); }
+  .toolbar-icon-leave-to { opacity: 0; transform: scale(1.2); }
+}
+
+.toolbar-menu-panel {
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  box-sizing: border-box;
+  :focus-visible { outline-offset: -3px; }
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 130px;
+  background: rgba(var(--card-background-rgb), 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid var(--border-color);
+  z-index: 200;
+  overflow: hidden;
+  padding: 6px;
+}
+
+.toolbar-menu-item {
+  background: transparent;
+  border: 0;
+  color: var(--text-color);
+  text-decoration: none;
+  font: inherit;
+  line-height: 22px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  &:hover {
+    background-color: rgba(var(--theme-color-rgb), 0.1);
+    transform: none;
+  }
+  &.active, &[aria-current=page], &[aria-pressed=true] {
+    background-color: rgba(var(--theme-color-rgb), 0.2);
+    color: var(--theme-color);
+    font-weight: 500;
+  }
+}
+
 .top-toolbar {
   position: fixed;
   top: 20px;
@@ -564,7 +644,6 @@ body:has(#side-navigation[open]) { overflow-y: hidden; }
     position: static;
     flex: none;
     gap: 8px;
-    .avatar-wrapper { background: color-mix(in srgb, var(--theme-color) 10%, var(--card-background)); }
   }
 
   .top-toolbar {

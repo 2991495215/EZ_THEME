@@ -1,12 +1,12 @@
 <template>
   <a class="line-switch" href="https://auto-net.zinc.run/?manual" referrerpolicy="no-referrer"
     :title="$t('common.switchLine')" :aria-label="$t('common.switchLine')">
-    <IconArrowsExchange :size="22" aria-hidden="true" />
+    <IconRoute :size="22" aria-hidden="true" />
   </a>
 </template>
 
 <script setup>
-import { IconArrowsExchange } from '@tabler/icons-vue';
+import { IconRoute } from '@tabler/icons-vue';
 </script>
 
 <style scoped>
