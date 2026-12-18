@@ -1,586 +1,206 @@
 <template>
-
-  <div class="landing-page" :class="{ 'dark-theme': isDarkTheme }" @wheel="handleWheel" @scroll="handleScroll" ref="landingPageRef">
-
-
-
-    
-
+  <div class="landing-page" :class="{ 'dark-theme': theme === 'dark' }"
+    @wheel.passive="onWheel" @touchstart.passive="startSwipe"
+    @touchend.passive="onSwipe">
     <!-- 顶部工具栏 -->
-
     <div class="top-toolbar">
-
       <LineSwitch />
       <ThemeToggle />
-
       <LanguageSelector />
-
     </div>
-
-    
-
-    <!-- 中央内容区 -->
-
-    <div class="content-container">
-
-      <div class="site-title">
-
-        <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="Logo" class="site-logo-img" />
-
+    <div class="world-map" aria-hidden="true"></div>
+    <main class="intro">
+      <h1 class="site-title">
+        <img v-if="siteConfig.showLogo" :src="siteConfig.logoPath" alt="" />
         {{ siteConfig.siteName }}
-
-      </div>
-
-      <div class="landing-text">{{ $t('landing.mainText') }}</div>
-
-    </div>
-
-    
-
-    <!-- 底部箭头 -->
-
-    <div class="scroll-arrow-container" @click="navigateToLogin">
-
-      <div class="scroll-arrow">
-
-        <IconChevronDown :size="32" :stroke-width="1.5" />
-
-      </div>
-
-      <div class="scroll-text">{{ $t('landing.scrollText') }}</div>
-
-    </div>
-
-    
-
-    <!-- 页面过渡遮罩 -->
-
-    <div class="page-transition-mask" :class="{ 'active': isTransitioning }"></div>
-
+      </h1>
+      <p>{{ $t('landing.mainText') }}</p>
+    </main>
+    <button type="button" class="enter" @click="openLogin">
+      <IconChevronDown :size="32" :stroke-width="1.5" aria-hidden="true" />
+      {{ $t('landing.scrollText') }}
+    </button>
+    <div class="page-transition-mask" :class="{ active: leaving }" aria-hidden="true"></div>
   </div>
-
 </template>
 
-
-
-<script>
-
-import { ref, onMounted, onUnmounted, computed } from 'vue';
-
+<script setup>
+import { ref, onBeforeUnmount } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useThemeStore } from '@/stores';
 import { useRouter } from 'vue-router';
-
-import { useStore } from '@/store/useLegacyStore';
-
-import { useI18n } from 'vue-i18n';
-
-import { SITE_CONFIG, DEFAULT_CONFIG } from '@/utils/baseConfig';
-
-
+import { IconChevronDown } from '@tabler/icons-vue';
+import { SITE_CONFIG as siteConfig } from '@/utils/baseConfig';
 import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import LineSwitch from '@/components/common/LineSwitch.vue';
-
 import LanguageSelector from '@/components/common/LanguageSelector.vue';
 
-import { IconChevronDown } from '@tabler/icons-vue';
-
-import DomainAuthAlert from '@/components/common/DomainAuthAlert.vue';
-
-
-
-export default {
-
-  name: 'LandingPage',
-
-  components: {
-
-    ThemeToggle,
-    LineSwitch,
-
-    LanguageSelector,
-
-    IconChevronDown,
-
-    DomainAuthAlert
-
-  },
-
-  setup() {
-
-    const router = useRouter();
-
-    const store = useStore();
-
-    const { t } = useI18n();
-
-    const landingPageRef = ref(null);
-
-    
-
-    const isDarkTheme = computed(() => store.getters.currentTheme === 'dark');
-
-    
-
-    const siteConfig = ref(SITE_CONFIG);
-
-    const defaultConfig = ref(DEFAULT_CONFIG);
-
-    
-
-    const isTransitioning = ref(false);
-
-    
-
-
-    
-
-    const handleScroll = (e) => {
-
-      if (e.currentTarget === landingPageRef.value && window.scrollY > 100) {
-
-        navigateToLogin();
-
-      }
-
-    };
-
-    
-
-    const handleWheel = (e) => {
-
-      if (e.currentTarget === landingPageRef.value && e.deltaY > 0) {
-
-        navigateToLogin();
-
-      }
-
-    };
-
-    
-
-    const navigateToLogin = () => {
-
-      if (isTransitioning.value) {
-
-        return;
-
-      }
-
-
-
-      isTransitioning.value = true;
-
-      
-
-      document.body.classList.add('page-transitioning');
-
-      
-
-      console.log(t('landing.navigatingToLogin', 'Navigating to login page'));
-
-      
-
-      setTimeout(() => {
-
-        router.push('/login');
-
-      }, 600); 
-    };
-
-    
-
-    let touchStartY = 0;
-
-    let handleTouchStart, handleTouchMove;
-
-    
-
-    onMounted(() => {
-
-
-
-      
-
-      handleTouchStart = (e) => {
-
-        if (e.currentTarget === landingPageRef.value || landingPageRef.value.contains(e.target)) {
-
-          touchStartY = e.touches[0].clientY;
-
-        }
-
-      };
-
-      
-
-      handleTouchMove = (e) => {
-
-        if (e.currentTarget === landingPageRef.value || landingPageRef.value.contains(e.target)) {
-
-          const touchY = e.touches[0].clientY;
-
-          if (touchStartY - touchY > 50) { 
-            navigateToLogin();
-
-          }
-
-        }
-
-      };
-
-      
-
-      if (landingPageRef.value) {
-
-        landingPageRef.value.addEventListener('touchstart', handleTouchStart, { passive: true });
-
-        landingPageRef.value.addEventListener('touchmove', handleTouchMove, { passive: true });
-
-      }
-
-    });
-
-    
-
-    onUnmounted(() => {
-
-      if (landingPageRef.value) {
-
-        landingPageRef.value.removeEventListener('touchstart', handleTouchStart);
-
-        landingPageRef.value.removeEventListener('touchmove', handleTouchMove);
-
-      }
-
-    });
-
-    
-
-    return {
-
-      landingPageRef,
-
-      siteConfig,
-
-      defaultConfig,
-
-      isDarkTheme,
-
-      isTransitioning,
-
-      navigateToLogin,
-
-      handleScroll,
-
-      handleWheel,
-
-
-    };
-
-  }
-
-};
-
+const { theme } = storeToRefs(useThemeStore());
+const router = useRouter();
+const leaving = ref(false);
+let timer;
+let start;
+function startSwipe(event) {
+  start = event.touches.length === 1 ? event.touches[0] : null;
+}
+function onWheel(event) {
+  if (!event.ctrlKey && event.deltaY > 0 && !event.target.closest('.top-toolbar')) openLogin();
+}
+function onSwipe(event) {
+  if (!start || event.touches.length || event.target.closest('.top-toolbar')) return;
+  const end = event.changedTouches[0];
+  const distance = start.clientY - end.clientY;
+  if (distance > 50 && distance > Math.abs(start.clientX - end.clientX)) openLogin();
+  start = null;
+}
+function openLogin() {
+  if (leaving.value) return;
+  leaving.value = true;
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600;
+  timer = setTimeout(async () => {
+    try {
+      await router.push('/login');
+    } finally {
+      leaving.value = false;
+    }
+  }, delay);
+}
+onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
-
-
-<style lang="scss" scoped>
-
+<style scoped lang="scss">
 .landing-page {
-
   position: relative;
-
-  width: 100%;
-
   height: 100vh;
-
+  height: 100dvh;
   overflow: hidden;
-
-  display: flex;
-
-  flex-direction: column;
-
-  justify-content: center;
-
-  align-items: center;
-
-  background-color: var(--background-color);
-  background:
-    linear-gradient(180deg, rgba(var(--theme-color-rgb), 0.035), transparent 240px),
-    var(--background-color);
-
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, rgba(var(--theme-color-rgb), .035), transparent 240px), var(--background-color);
   color: var(--text-color);
-
-  transition: background-color 0.3s ease, color 0.3s ease;
-
+  transition: background-color .4s ease, color .4s ease;
 }
-
-.landing-page.dark-theme {
-  background:
-    linear-gradient(180deg, rgba(var(--theme-color-rgb), 0.06), transparent 260px),
-    #171A1D;
-}
-
-
-
-
-
-.top-toolbar {
-
-  position: fixed;
-
-  top: 20px;
-
-  right: 25px;
-
-  display: flex;
-
-  gap: 12px;
-
-  z-index: 100;
-
-}
-
-
-
-
-
-.content-container {
-
-  position: relative;
-
-  z-index: 10;
-
-  text-align: center;
-
-  padding: 0 20px;
-
-  max-width: 800px;
-
-}
-
-
-
-.site-title {
-
-  font-size: 48px;
-
-  font-weight: 700;
-
-  margin-bottom: 20px;
-
-  background: linear-gradient(to right, var(--theme-color), #a78bfa);
-
-  -webkit-background-clip: text;
-
-  background-clip: text;
-
-  color: transparent;
-
-  text-align: center;
-
-  letter-spacing: -0.5px;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  gap: 15px;
-
-  
-
-  .site-logo-img {
-
-    height: 40px;
-
-    width: 40px;
-
-    border-radius: 10px;
-
-    object-fit: cover;
-
-  }
-
-}
-
-
-
-.landing-text {
-
-  font-size: 1.5rem;
-
-  font-weight: 400;
-
-  line-height: 1.5;
-
-  margin-bottom: 2rem;
-
-  color: var(--text-color);
-
-  opacity: 0.9;
-
-  
-
-  @media (max-width: 768px) {
-
-    font-size: 1.25rem;
-
-  }
-
-  
-
-  @media (max-width: 480px) {
-
-    font-size: 1rem;
-
-  }
-
-}
-
-
-
-
-
-.scroll-arrow-container {
-
-  position: fixed;
-
-  bottom: 40px;
-
-  left: 50%;
-
-  transform: translateX(-50%);
-
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: center;
-
-  cursor: pointer;
-
-  z-index: 10;
-
-  transition: transform 0.3s ease;
-
-  
-
-  &:hover {
-
-    transform: translateX(-50%) translateY(5px);
-
-    
-
-    .scroll-arrow {
-
-      animation-play-state: paused;
-
-    }
-
-  }
-
-}
-
-
-
-.scroll-arrow {
-
-  color: var(--theme-color);
-
-  animation: bounce 2s infinite;
-
-  margin-bottom: 8px;
-
-}
-
-
-
-.scroll-text {
-
-  font-size: 0.875rem;
-
-  color: var(--secondary-text-color);
-
-  opacity: 0.8;
-
-}
-
-
-
-@keyframes bounce {
-
-  0%, 20%, 50%, 80%, 100% {
-
-    transform: translateY(0);
-
-  }
-
-  40% {
-
-    transform: translateY(-20px);
-
-  }
-
-  60% {
-
-    transform: translateY(-10px);
-
-  }
-
-}
-
-
-
-
-
-.page-transition-mask {
-
-  position: fixed;
-
-  top: 0;
-
-  left: 0;
-
-  width: 100%;
-
-  height: 100%;
-
-  background-color: var(--background-color);
-
-  z-index: 1000;
-
-  opacity: 0;
-
+.world-map {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-
-  transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-
-  
-
-  &.active {
-
-    opacity: 1;
-
-    pointer-events: all;
-
+  color: #5578bb;
+  opacity: .16;
+  transition: color .4s ease, opacity .4s ease;
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
-
+  &::before {
+    opacity: .32;
+    background: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
+    background-size: 72px 72px;
+    background-position: center;
+  }
+  &::after {
+    /* 两张相同的地图首尾相接，每次移动一张的宽度。 */
+    left: 50%;
+    right: auto;
+    width: max(216vw, 250vh);
+    transform: translateX(-25%);
+    background: currentColor;
+    mask: url('@/assets/images/world.svg') left center / 50% auto repeat-x;
+    mask-mode: luminance;
+  }
+}
+.dark-theme {
+  background-color: #171a1d;
+  --brand-shadow: #02071380;
+  --caption-shadow: #050913cc;
+  .world-map { color: #8fa8d7; opacity: .15; }
+  .site-title { background-image: linear-gradient(to right, #8daaff, #bca5ff); }
+}
+.intro {
+  position: relative;
+  text-align: center;
+  padding: 0 20px;
+  p {
+    margin: 0 0 2rem;
+    font-size: 1.5rem;
+    line-height: 1.5;
+    opacity: .9;
+    text-shadow: 0 1px 2px var(--caption-shadow, #fff);
+  }
+}
+.site-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin: 0 0 20px;
+  font-size: clamp(32px, 9vw, 48px);
+  font-weight: 700;
+  letter-spacing: -.5px;
+  filter: drop-shadow(0 2px 3px var(--brand-shadow, #34488a33));
+  background: linear-gradient(to right, var(--theme-color), #a78bfa);
+  background-clip: text;
+  color: transparent;
+  img { width: .833em; height: .833em; object-fit: contain; }
+}
+.enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 99px;
+  border: 0;
+  &:focus-visible { outline: 3px solid #689aff; outline-offset: 4px; }
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(16px, 5vh, 40px));
+  flex-direction: column;
+  gap: 8px;
+  font: inherit;
+  font-size: .875rem;
+  background: transparent;
+  color: var(--secondary-text-color);
+  svg { color: var(--theme-color); animation: bounce 2s infinite; }
+  &:hover svg { animation-play-state: paused; }
+}
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-20px); }
+  60% { transform: translateY(-10px); }
 }
 
-
-
-
-
-@media (max-width: 768px) {
-
-  .scroll-arrow-container {
-
-    bottom: 30px;
-
+@media (max-width: 768px), (max-height: 500px) {
+  .landing-page { flex: 1 0 auto; height: auto; min-height: 265px; }
+  .top-toolbar {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    gap: 8px;
   }
-
+  .intro { padding: 0 16px; }
+  .site-title { gap: .26em; margin-bottom: 12px; font-size: clamp(32px, 9vw, 42px); }
+  .intro p { margin-bottom: 0; font-size: 1.25rem; }
+  .world-map::before { background-size: 52px 52px; }
+  .enter { bottom: clamp(10px, 2.2dvh, 22px); gap: 2px; }
 }
-
-</style> 
+@media (max-width: 768px) and (orientation: portrait) {
+  .world-map::after { width: 374dvh; }
+}
+@media (max-height: 500px) {
+  .site-title { font-size: 30px; margin-bottom: 4px; }
+  .intro p { font-size: 1rem; }
+  .enter { bottom: 5px; flex-direction: row; gap: 5px; min-height: 44px; }
+  .enter svg { width: 22px; animation: none; }
+}
+@media (max-width: 480px) {
+  .intro p { font-size: 1rem; }
+}
+@keyframes map-drift {
+  to { transform: translateX(-75%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-map::after { animation: map-drift 150s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter svg { animation: none; }
+  .landing-page, .world-map { transition: none; }
+}
+</style>

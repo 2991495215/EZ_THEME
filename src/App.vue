@@ -333,9 +333,41 @@ export default {
   overflow: hidden;
 }
 
+html:has(.login-page.can-return) { overscroll-behavior-y: contain; }
+.page-transition-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: var(--background-color);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .6s cubic-bezier(.4, 0, .2, 1);
+  &.active { opacity: 1; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-mask { transition: none; }
+}
+
 .app-shell {
   min-height: 100vh;
   background-color: var(--background-color);
+}
+
+@media (max-width: 768px), (max-height: 500px) {
+  body:has(.app-shell > :is(.landing-page, .login-page)) {
+    min-height: 100dvh;
+    #app, .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1 0 auto;
+    }
+    .public-compliance-footer {
+      padding: 5px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      font-size: 11px;
+    }
+  }
 }
 
 // Keep the scroll area just short of the viewport so Edge leaves its controls in place.

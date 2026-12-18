@@ -1,6 +1,8 @@
 <template>
 
-  <div class="auth-container">
+  <div class="auth-container login-page" :class="{ 'can-return': fromLanding }"
+    @wheel="returnWheel" @touchstart.passive="startReturn" @touchend.passive="finishReturn">
+    <div v-if="fromLanding" class="page-transition-mask" :class="{ active: returning }" aria-hidden="true"></div>
 
     <!-- 域名授权验证提示 -->
 
@@ -238,7 +240,7 @@
 
 <script>
 
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 
 import { useRouter } from 'vue-router';
 
@@ -374,6 +376,53 @@ export default {
 
 
     const showAuthPopup = ref(false);
+    const fromLanding = window.history.state?.back?.split(/[?#]/)[0] === '/landing';
+    const returning = ref(false);
+    let returnTimer, touchStart, lastWheel;
+    let distance = 0;
+    let scrolling = false;
+
+    function canReturn(event) {
+      return fromLanding && !returning.value && !loading.value && !showAuthPopup.value &&
+        !googleStep.value && !telegramStep.value && !formData.password &&
+        !document.activeElement?.matches('input, textarea, select') &&
+        !event.target.closest('.top-toolbar, input, textarea, select, [role="dialog"]');
+    }
+    function returnHome() {
+      returning.value = true;
+      const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600;
+      returnTimer = setTimeout(() => router.back(), delay);
+    }
+    onBeforeUnmount(() => clearTimeout(returnTimer));
+
+    function returnWheel(event) {
+      // A scroll that started below the top must finish before a new gesture can go back.
+      if (lastWheel == null || event.timeStamp - lastWheel > 200) {
+        scrolling = false;
+        distance = 0;
+      }
+      lastWheel = event.timeStamp;
+      if (window.scrollY > 1) scrolling = true;
+      if (scrolling || !canReturn(event) || event.ctrlKey || event.deltaY >= 0 || Math.abs(event.deltaX) >= -event.deltaY) {
+        distance = 0;
+        return;
+      }
+      // Read scrollY before the browser consumes this wheel event.
+      if (event.cancelable) event.preventDefault();
+      distance -= event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+      if (distance >= 80) returnHome();
+    }
+    function startReturn(event) {
+      touchStart = canReturn(event) && window.scrollY <= 1 && event.touches.length === 1 ? event.touches[0] : null;
+    }
+    function finishReturn(event) {
+      const start = touchStart;
+      touchStart = null;
+      if (!start || !canReturn(event) || event.touches.length || window.scrollY > 1) return;
+      const end = event.changedTouches[0];
+      const dy = end.clientY - start.clientY;
+      if (dy > 70 && dy > Math.abs(end.clientX - start.clientX) * 1.5) returnHome();
+    }
 
     const authPopupConfig = reactive({
 
@@ -620,6 +669,7 @@ export default {
     };
 
     return {
+      fromLanding, returning, returnWheel, startReturn, finishReturn,
 
       ...captcha,
       googleStep,
@@ -1254,4 +1304,25 @@ export default {
 
 }
 
+@media (max-width: 768px), (max-height: 500px) {
+  .login-page {
+    flex: 1 0 auto;
+    min-height: 0;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-left, 0px)) 12px max(12px, env(safe-area-inset-right, 0px));
+    overflow: visible;
+    .top-toolbar {
+      position: absolute;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      gap: 8px;
+    }
+    .auth-card { padding: 18px clamp(16px, 5vw, 24px); }
+    .auth-header { margin-bottom: 16px; }
+    .auth-logo { margin-bottom: 8px; }
+    .auth-logo img { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    .auth-form .form-control { font-size: 16px; }
+    .auth-form .form-group, .auth-form .form-options { margin-bottom: 12px; }
+    .auth-footer { margin-top: 14px; }
+  }
+}
 </style>

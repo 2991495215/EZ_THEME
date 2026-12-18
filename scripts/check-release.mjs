@@ -1160,13 +1160,10 @@ try {
   await page.mouse.move(0, 0);
   await page.locator('.toast-content').filter({ hasText: '订阅链接已复制到剪贴板' }).first().waitFor({ state: 'hidden' });
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-  await page.locator('.theme-toggle').click();
-  const themeOptions = page.locator('.theme-dropdown button');
-  assert.deepEqual(await themeOptions.allInnerTexts(), ['跟随系统', '浅色', '深色']);
-  await page.locator('.theme-dropdown button[value="dark"]').click();
-  await page.locator('.theme-toggle').click();
-  assert.equal(await page.locator('.theme-dropdown [aria-pressed=true]').getAttribute('value'), 'dark');
-  await page.locator('.theme-dropdown button[value="system"]').click();
+  for (const expected of ['light', 'dark', null]) {
+    await page.locator('.theme-toggle').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('theme')), expected);
+  }
   await page.locator('body.dark-theme').waitFor();
   assert(await page.evaluate(() => document.querySelector('.dashboard-container').getAnimations({ subtree: true }).length === 0));
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
