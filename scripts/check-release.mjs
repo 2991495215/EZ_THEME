@@ -784,9 +784,9 @@ try {
     assert(await page.locator('.node-summary-tag').evaluate(tag => {
       const label = tag.querySelector('.summary-label');
       const probe = document.querySelector('.node-probe-link');
-      return label.innerText === '在线' && tag.querySelector('.node-summary-count').innerText === '3' && label.offsetWidth > 0 &&
+      return label.innerText === '在线' && tag.querySelector('.node-summary-count').innerText === '7' && label.offsetWidth > 0 &&
         tag.getBoundingClientRect().right <= probe.getBoundingClientRect().left;
-    }), 'online account total should match online_total and fit: ' + width);
+    }), 'online device total should match online_devices and fit: ' + width);
     const guestLogin = page.getByRole('button', { name: '登录', exact: true });
     assert.equal(await guestLogin.innerText(), '');
     assert(await guestLogin.locator('svg').isVisible());
