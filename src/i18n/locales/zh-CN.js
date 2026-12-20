@@ -15,7 +15,7 @@ export default {
         "windows": "Windows",
         "macos": "macOS",
         "download": "客户端下载",
-        "onlineAccounts": "在线账号",
+        "onlineAccounts": "在线",
         "onlineAccountsHint": "同一账号连接多个节点只计一次。",
         "probeShort": "探针",
         "openProbe": "前往探针",
