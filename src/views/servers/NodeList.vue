@@ -82,10 +82,10 @@
       <div v-else-if="nodes.length > 0" class="nodes-content" :class="{ returning }">
 
         <div class="node-summary-bar" aria-live="polite">
-          <span class="node-summary-tag" :title="$t('site.onlineAccountsHint')">
+          <span class="node-summary-tag" :title="$t('site.siteOnlineDevicesHint')">
             <IconUsers :size="16" />
-            <span class="summary-label">{{ $t('site.onlineAccounts') }}</span>
-            <span class="node-summary-count">{{ onlineAccounts ?? '—' }}</span>
+            <span class="summary-label">{{ $t('site.siteOnlineDevices') }}</span>
+            <span class="node-summary-count">{{ siteOnlineDevices ?? '—' }}</span>
           </span>
           <a
             class="node-probe-link"
@@ -403,7 +403,7 @@ function measureNodeLines() {
 watch([nodeGrid, displayNodes, compactCards], measureNodeLines, { flush: 'post' });
 onActivated(() => document.fonts.ready.then(measureNodeLines));
 
-const { count: onlineAccounts, update: updateAccounts } = useOnlineDevices('site');
+const { count: siteOnlineDevices, update: updateSiteDevices } = useOnlineDevices('site');
 
 const showDetailModal = ref(false);
 
@@ -524,16 +524,16 @@ const fetchNodes = async () => {
   const snapshot = guestSnapshot('nodes');
   if (!freshUntil && Array.isArray(snapshot.value?.data)) {
     nodes.value = snapshot.value.data;
-    updateAccounts(snapshot.value);
+    updateSiteDevices(snapshot.value);
   }
   loading.value = !freshUntil && !nodes.value.length;
   error.value = '';
   try {
     const result = await fetchServerNodes();
     if (!Array.isArray(result?.data)) throw new Error(t('common.networkError'));
-    snapshot.save({ data: result.data, online_total: result.online_total });
+    snapshot.save({ data: result.data, online_devices: result.online_devices });
     nodes.value = result.data;
-    updateAccounts(result);
+    updateSiteDevices(result);
     freshUntil = Date.now() + guestCacheTTL['/guest/server/fetch'];
   } catch (err) {
     const message = err.response?.message || err.message || t('common.networkError');

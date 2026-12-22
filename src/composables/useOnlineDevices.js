@@ -6,7 +6,7 @@ const refreshMs = 15000;
 
 export function useOnlineDevices(scope) {
   const personal = scope === 'account';
-  const field = personal ? 'online_devices' : 'online_total';
+  const field = 'online_devices';
   const active = ref(false);
   const visibility = useDocumentVisibility();
   const count = ref(null);
