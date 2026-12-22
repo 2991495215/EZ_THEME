@@ -36,7 +36,7 @@ import {
   IconFileText, IconShoppingCart, IconUser, IconDevices, IconSettings, IconTicket,
   IconLogout, IconBrandTelegram, IconBrandGithub, IconBrandDiscord, IconBrandTwitter,
   IconMailForward, IconChevronRight, IconServer, IconMessages, IconChartBar, IconWallet,
-  IconUserPlus, IconArrowUpRight, IconReceipt, IconHeadset
+  IconUserPlus, IconArrowUpRight, IconReceipt, IconHeadset, IconAdjustmentsHorizontal
 } from '@tabler/icons-vue';
 import { TRAFFICLOG_CONFIG, isXiaoV2board, MORE_PAGE_CONFIG, NAVIGATION_CONFIG } from '@/utils/baseConfig';
 
@@ -61,7 +61,8 @@ const groups = computed(() => {
     id, title: t(title), items: items.filter(item => item && (!item.path || !topNav.includes(item.id)))
   });
   return [
-    group('services', [link('nodes', IconServer, '#1477ee', 'menu.nodes')]),
+    group('services', [link('nodes', IconServer, '#1477ee', 'menu.nodes'),
+      link('customize', IconAdjustmentsHorizontal, '#4263db', 'menu.customize')]),
     group('personal', [
       link('orders', IconReceipt, '#db650c', 'menu.orders'),
       TRAFFICLOG_CONFIG.enableTrafficLog && link('traffic', IconChartBar, '#009764', 'menu.traffic', '/trafficlog'),

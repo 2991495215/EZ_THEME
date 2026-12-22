@@ -7,6 +7,8 @@ import {randomBytes} from 'node:crypto';
 const demoEmail='test@example.test';
 const demoCode=randomBytes(16).toString('hex');
 const sessions=new Map();
+// Keep demo subscriptions in the local preview process, isolated by login session.
+const chains=new Map();
 const day=86400;
 const now=()=>Math.floor(Date.now()/1000);
 const plan={id:5,name:'Plus 增强',transfer_enable:2000,device_limit:20,month_price:388,currency:'USD',currency_symbol:'$'};
@@ -46,6 +48,12 @@ const origin='https://net.zinc.run';
 const allowed=new Set(['/api/v1/guest/notice/fetch','/api/v1/guest/plan/fetch','/api/v1/guest/knowledge/fetch','/api/v1/guest/server/fetch']);
 function installGuard(server) {
   server.middlewares.use(async (req,res,next) => {
+    if (req.url.startsWith('/s/c_')) {
+      const chain = [...chains.values()].find(item => item.path === req.url && item.expires > now());
+      if (!chain) return res.writeHead(404).end();
+      return res.writeHead(200, {'Content-Type':'text/yaml; charset=utf-8','Cache-Control':'private, no-store',
+        'Content-Disposition':'attachment; filename="ZINC-NET.yaml"','X-Content-Type-Options':'nosniff'}).end(chain.yaml);
+    }
     if (!req.url.startsWith('/api/')) return next();
     res.setHeader('Cache-Control','no-store');
     const error=(code,message)=>res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({message}));
@@ -57,11 +65,26 @@ function installGuard(server) {
         for await(const bytes of req){body+=bytes;if(body.length>8192)return error(413,'请求过长')}
         const fields=new URLSearchParams(body.startsWith('{') ? JSON.parse(body) : body);
         if(fields.get('email')!==demoEmail||fields.get('password')!==demoCode)return error(422,'组网预览请点击「使用 test 账号登录」');
-        for(const [key,expiry] of sessions)if(expiry<=now())sessions.delete(key);
+        for(const [key,expiry] of sessions)if(expiry<=now()){sessions.delete(key);chains.delete(key);}
         if(sessions.size>=512)sessions.delete(sessions.keys().next().value);
         const token='preview-'+randomBytes(24).toString('hex');
         sessions.set(token,now()+7*day);
         return json({token,auth_data:token,is_admin:false});
+      }
+      if(pathname==='/api/v1/user/chain' && ['GET','POST'].includes(req.method)){
+        const auth=req.headers.authorization;
+        if(!(sessions.get(auth)>now()))return error(401,'请重新登录预览账号');
+        let chain=chains.get(auth);
+        if(req.method==='POST'){
+          let body='';req.setEncoding('utf8');
+          for await(const chunk of req){body+=chunk;if(body.length>1600000)return error(413,'配置过长');}
+          const data=new URLSearchParams(body);
+          const profile=JSON.parse(data.get('profile')), yaml=data.get('yaml');
+          if(!profile?.relays?.length || !yaml?.startsWith('mode: rule'))return error(422,'配置有误');
+          chain={path:chain?.path || '/s/c_'+randomBytes(32).toString('hex'),profile,yaml,expires:sessions.get(auth)};
+          chains.set(auth,chain);
+        }
+        return json(chain?{url:chain.path,profile:chain.profile}:{});
       }
       if(req.method!=='GET'&&req.method!=='HEAD')return error(403,'预览账号仅供体验，不会提交修改');
       if(pathname==='/api/v1/passport/google/status'||pathname==='/api/v1/passport/telegram/status')return json({enabled:false});
@@ -73,6 +96,9 @@ function installGuard(server) {
         switch(action){
           case 'checkLogin':return json({is_login:true});
           case 'info':return json(profile);
+          case 'server/fetch':return json(['香港 01','美国 03','日本 02','新加坡 01'].map((name,id)=>({
+            id: id+1, name, type: id===2?'hysteria2':'vless', rate: 1, is_online: true
+          })));
           case 'getSubscribe':return json({...profile,online_devices:2,plan,reset_day:21,subscribe_url:demoSubscriptions[0],subscribe_urls:demoSubscriptions});
           case 'getStat':return json([0,0,0]);
           case 'getActiveSession':return json([{id:1,ua:req.headers['user-agent'],ip:'192.0.2.1',login_at:now()}]);
@@ -125,6 +151,26 @@ function installGuard(server) {
 
 export default context => {
   const config = baseConfig(context);
+  const names = {};
+  function exampleGroup(alias, prefix, regions, kind='manual') {
+    const lines = regions.map((region, i) => {
+      const host = prefix + (i+1) + '.zinc-demo.invalid';
+      names[host] = region;
+      return 'socks5://' + host + (kind === 'warp' ? ':40000' : ':1080');
+    });
+    return {kind, alias, text:lines.join('\n')};
+  }
+  config.define['import.meta.env.CHAIN_EXAMPLES'] = JSON.stringify({
+    relays: [
+      exampleGroup('自建机场', 'own', ['香港 01','日本 01','新加坡 01']),
+      exampleGroup('外部机场', 'other', ['新加坡 02','香港 02','台湾 01'])
+    ],
+    exits: [
+      exampleGroup('住宅代理', 'home', ['美国 01','美国 02','英国 01']),
+      exampleGroup('Cloudflare WARP', 'warp', ['WARP 01','WARP 02','WARP 03'], 'warp')
+    ]
+  });
+  config.define['import.meta.env.CHAIN_NODE_NAMES'] = JSON.stringify(names);
   config.plugins.unshift({
     name: 'read-only-theme-preview',
     configureServer: installGuard,

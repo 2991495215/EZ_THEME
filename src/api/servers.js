@@ -4,6 +4,20 @@
 
 
 
+export function fetchSubscribedNodes() {
+  if (!localStorage.getItem('token')) return Promise.resolve({ data: null });
+  return request({ url: '/user/server/fetch', method: 'get' });
+}
+
+export function fetchChain() {
+  if (!localStorage.getItem('token')) return Promise.resolve({ data: null });
+  return request({ url: '/user/chain', method: 'get' });
+}
+
+export function saveChain(profile, yaml) {
+  return request({ url: '/user/chain', method: 'post', data: { profile, yaml } });
+}
+
 export function fetchServerNodes() {
   return request({
     url: '/guest/server/fetch',

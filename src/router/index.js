@@ -69,6 +69,7 @@ const getActiveNavForRoute = (routeName) => {
     tickets: 'TicketList',
 
     nodes: 'NodeList',
+    customize: 'Customize',
 
     orders: 'OrderList',
 
@@ -86,6 +87,7 @@ const getActiveNavForRoute = (routeName) => {
     Invite: 'Invite',
     TicketList: 'Tickets',
     NodeList: 'Nodes',
+    Customize: 'Customize',
     OrderList: 'Orders',
     TrafficLog: 'Traffic',
     Deposit: 'Wallet',
@@ -474,6 +476,17 @@ const routes = [
 
       {
 
+        path: 'customize',
+        name: 'Customize',
+        component: () => import('@/views/servers/Customize.vue'),
+        meta: {
+          titleKey: 'menu.customize',
+          requiresAuth: false,
+          get activeNav() { return getActiveNavForRoute('Customize'); }
+        }
+      },
+
+      {
         path: 'orders',
 
         name: 'OrderList',
@@ -641,6 +654,8 @@ const routes = [
 
 
 export const loginPromptOpen = ref(false);
+// Carry the guest's edits across an in-app login only. Never persist node credentials.
+export const chainLogin = { draft: null };
 
 let initialHash = window.location.hash;
 const router = createRouter({
@@ -711,6 +726,10 @@ router.beforeEach(async (to, from, next) => {
   
 
   const token = localStorage.getItem('token');
+  if (from.name === 'Login' && chainLogin.draft !== null) {
+    if (token && to.name === 'Dashboard') return next({ name: 'Customize', replace: true });
+    if (to.name !== 'Customize') chainLogin.draft = null;
+  }
   if (to.meta.requiresAuth && !token) {
     if (from.name && from.name !== 'ApiValidation') {
       loginPromptOpen.value = true;

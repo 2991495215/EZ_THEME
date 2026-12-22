@@ -111,7 +111,7 @@ import IconMore from '@/components/icons/IconMore.vue';
 
 import {
 
-  IconServer,     
+  IconServer, IconAdjustmentsHorizontal,
 
   IconChartBar,
 
@@ -185,6 +185,7 @@ export default {
           },
 
           nodes: { title: 'Nodes', path: '/nodes', name: 'Nodes', icon: 'IconServer', i18nKey: 'nodes' },
+          customize: { title: 'Customize', path: '/customize', name: 'Customize', icon: 'IconAdjustmentsHorizontal', i18nKey: 'customize' },
 
           orders: { title: 'Orders', path: '/orders', name: 'Orders', icon: 'IconReceipt', i18nKey: 'orders' },
 
@@ -240,7 +241,7 @@ export default {
         : ['MobileTickets', 'TicketList'].includes(route.name) ? nav.tickets.path
         : route.matched.at(-1)?.path || route.path;
       return [
-        { key: 'services', links: [...navItems.value.slice(0, 2), nav.nodes] },
+        { key: 'services', links: [...navItems.value.slice(0, 2), nav.nodes, nav.customize] },
         { key: 'personal', links: [nav.orders, TRAFFICLOG_CONFIG.enableTrafficLog && nav.traffic,
           isXiaoV2board() && nav.wallet, nav.invite].filter(Boolean) },
         { key: 'support', links: [nav.docs, nav.tickets] }
@@ -266,6 +267,7 @@ export default {
         case 'IconHeadset': return IconHeadset;
 
         case 'IconServer': return IconServer;
+        case 'IconAdjustmentsHorizontal': return IconAdjustmentsHorizontal;
 
         case 'IconChartBar': return IconChartBar;
 
@@ -510,8 +512,9 @@ export default {
 
       padding: 6px 16px;
 
-      @media (min-width: 769px) and (max-width: 904px) {
-        padding-inline: 10px;
+      @media (min-width: 769px) and (max-width: 960px) {
+        padding-inline: clamp(7px, 5vw - 32px, 14px);
+        &:lang(en) .nav-icon { display: none; }
       }
 
       border-radius: 26px;

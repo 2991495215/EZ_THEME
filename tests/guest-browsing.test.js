@@ -3,7 +3,7 @@ import request from '../src/api/request';
 import { getUserInfo, getSubscribe, getNotices, getUserStats, getUserConfig } from '../src/api/dashboard';
 import { fetchPlans, fetchPlanById, getCommConfig } from '../src/api/shop';
 import { fetchKnowledgeList, fetchKnowledgeDetail } from '../src/api/docs';
-import { fetchServerNodes, fetchNodeMachine } from '../src/api/servers';
+import { fetchServerNodes, fetchNodeMachine, fetchSubscribedNodes, fetchChain } from '../src/api/servers';
 
 vi.mock('../src/api/request', () => ({
   default: vi.fn(async () => ({ data: [] }))
@@ -12,7 +12,7 @@ vi.mock('../src/api/request', () => ({
 test('guest browsing uses public APIs and never requests account or machine data', async () => {
   localStorage.clear();
   request.mockClear();
-  const privateReads = [getUserInfo, getSubscribe, getUserStats, () => fetchNodeMachine(1)];
+  const privateReads = [getUserInfo, getSubscribe, getUserStats, () => fetchNodeMachine(1), fetchSubscribedNodes, fetchChain];
   for (const read of privateReads) expect(await read()).toEqual({ data: null });
   expect(request).not.toHaveBeenCalled();
 
@@ -34,7 +34,7 @@ test('guest browsing uses public APIs and never requests account or machine data
   request.mockClear();
   for (const read of privateReads) await read();
   expect(request.mock.calls.map(([config]) => config.url)).toEqual([
-    '/user/info', '/user/getSubscribe', '/user/getStat', '/user/server/machine'
+    '/user/info', '/user/getSubscribe', '/user/getStat', '/user/server/machine', '/user/server/fetch', '/user/chain'
   ]);
   localStorage.clear();
 });
