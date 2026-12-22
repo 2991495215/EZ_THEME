@@ -122,7 +122,7 @@ export const handleLoginSuccess = (responseData, rememberMe) => {
     }
     
     const days = rememberMe ? 30 : 1; 
-    if (responseData.auth_data) {
+    if (responseData.auth_data && !window.EZ_CONFIG?.API_CONFIG?.staticBaseUrl?.[0]?.startsWith('https://admin-net.')) {
       setCookie('auth_data', responseData.auth_data, days);
     }
     

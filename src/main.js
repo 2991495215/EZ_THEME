@@ -11,6 +11,9 @@ const enableAntiDebugging = env.VUE_APP_DEBUGGING == "true";
       const res = await import('./config/index.js');
       if (typeof window !== 'undefined') {
         window.EZ_CONFIG = res.config || res.default || res;
+        if (window.EZ_CONFIG.API_CONFIG?.staticBaseUrl?.[0]?.startsWith('https://admin-net.')) {
+          document.cookie = 'auth_data=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+        }
       }
     }
     

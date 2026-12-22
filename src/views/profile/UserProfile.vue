@@ -502,7 +502,7 @@ import useToast from '@/hooks/useToast';
 
 import { reloadMessages } from '@/i18n';
 
-import { DASHBOARD_CONFIG, PROFILE_CONFIG } from '@/utils/baseConfig';
+import { API_BASE_URL, DASHBOARD_CONFIG, PROFILE_CONFIG } from '@/utils/baseConfig';
 import { formatDeviceName, formatProfileTimestamp, getDeviceType } from './composables/profileDevice';
 
 
@@ -809,7 +809,7 @@ const requestTelegramBinding = async (path) => {
   const session = getAuthSession();
   const authorization = await readAuthData();
   if (!authorization || session !== getAuthSession()) throw new Error();
-  const response = await fetch('/api/v1' + path, {
+  const response = await fetch(API_BASE_URL + path, {
     method: 'POST', headers: { Authorization: authorization, Accept: 'application/json' },
     credentials: 'same-origin', cache: 'no-store', redirect: 'error',
   });

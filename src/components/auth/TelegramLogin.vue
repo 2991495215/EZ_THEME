@@ -34,6 +34,7 @@
 </template>
 
 <script setup>
+import { API_BASE_URL } from '@/utils/baseConfig';
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -67,7 +68,7 @@ let resend;
 async function request(action, body) {
   const session = getAuthSession();
   const path = 'telegram/' + action;
-  const response = await fetch('/api/v1/passport/' + path, {
+  const response = await fetch(API_BASE_URL + '/passport/' + path, {
     method: body ? 'POST' : 'GET',
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,

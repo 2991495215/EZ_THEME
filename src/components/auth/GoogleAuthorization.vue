@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import { API_BASE_URL } from '@/utils/baseConfig';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -129,7 +130,7 @@ async function request(action, body) {
   if (body) headers['Content-Type'] = 'application/json';
   // Google uses a host-only cookie; keep these calls on the browser's origin.
   const path = action === 'email' ? 'passport/comm/sendEmailVerify' : (props.account ? 'user' : 'passport') + '/google/' + action;
-  const response = await fetch('/api/v1/' + path, {
+  const response = await fetch(API_BASE_URL + '/' + path, {
     method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined,
     headers, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
   });

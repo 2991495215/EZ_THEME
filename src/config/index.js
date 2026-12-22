@@ -29,7 +29,9 @@ export const config  = {
         // 支持字符串形式(单个API地址)或数组形式(多个备选API地址)
         // 多个地址时，会按顺序检测可用性，并使用第一个可用的地址
         staticBaseUrl: [
-            '/api/v1'
+            ['net.zinc.run', 'net.zinc-zinc.com'].includes(globalThis.location?.hostname)
+                ? 'https://admin-' + location.hostname + '/api/v1'
+                : '/api/v1'
         ],
       
         // 自动获取模式配置 (urlMode = 'auto'时使用)
